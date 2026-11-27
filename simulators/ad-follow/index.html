@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Follower ad · IT in 60 Seconds</title>
+<meta name="description" content="Short Facebook ad for IT in 60 Seconds: everyday tech and scam safety explained in plain words.">
+<style>
+  html, body { margin: 0; background: #0F1013; color: #F4F2EE; font: 18px/1.6 "Segoe UI", sans-serif; }
+  main { max-width: 640px; margin: 0 auto; padding: 32px 16px; }
+  a { color: #FFC24A; }
+  #stage { display: none; }
+  body.video { background: #000; display: grid; place-items: center; min-height: 100vh; overflow: hidden; }
+  body.video main { display: none; }
+  body.video #stage { display: block; width: min(100vw, calc(100vh * 9 / 16)); height: auto; aspect-ratio: 9 / 16; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Follower ad (video only)</h1>
+  <p>This page only renders the ad video. <a href="?video=1">Play it</a>. The start page for viewers is <a href="../about/">here</a>.</p>
+</main>
+<canvas id="stage" width="1080" height="1920" aria-label="IT in 60 Seconds follower ad"></canvas>
+<script src="../shared/video-kit.js"></script>
+<script src="frames.js"></script>
+<script>
+(() => {
+'use strict';
+function initVideo() {
+  const VK = window.VideoKit;
+  const { seg, easeOut, easeIn, easeInOut, spring } = VK;
+  const T = VK.T, BODY = VK.BODY;
+  const ctx = () => VK.ctx;
+  const IMG = {};
+  const waits = Object.entries(window.AD_FRAMES || {}).map(([k, src]) => { const im = new Image(); im.src = src; IMG[k] = im; return im.decode().catch(() => {}); });
+
+  // Feed ads crop 9:16 to 4:5 (keeps y 285-1635), so everything important stays inside that band.
+  // Value first (one real safety tip from video #106), then the promise, then the ask.
+  const CUES = [
+    { id: 'hook', d: 3.8, say: 'A crying call from your son, asking for money? It might be a cloned voice.',
+      cap: 'A crying call from your son, asking for money? It might be a cloned voice.' },
+    { id: 'tip', d: 3.4, say: 'Hang up, and call him back on the number you already have.',
+      cap: 'Hang up, and call him back on the number you already have.' },
+    { id: 'promise', d: 3.6, say: 'Every day, we explain one thing like this, in plain words.',
+      cap: 'Every day, we explain one thing like this, in plain words.' },
+    { id: 'cta', d: 3.2, say: "Follow IT in sixty seconds, so you don't miss the next one.", cap: "Follow IT in 60 Seconds, so you don't miss the next one." },
+  ];
+
+  function phone(cx, cy, w, img, k = 1, zoom = 1) {
+    const c = ctx(), h = w * 16 / 9, r = w * 0.09;
+    c.save(); c.translate(cx, cy); c.scale(k, k);
+    VK.card(-w / 2 - 16, -h / 2 - 16, w + 32, h + 32, r + 14);
+    c.beginPath(); c.roundRect(-w / 2, -h / 2, w, h, r); c.clip();
+    if (img) { c.scale(zoom, zoom); c.drawImage(img, -w / 2, -h / 2, w, h); }
+    c.restore();
+  }
+  // Big, readable crop of one of our video screens (source rows y0..y1 of the 1080x1920 frame).
+  function shot(img, y0, y1, top, k = 1, slide = 0, zoom = 1) {
+    if (k <= 0) return;
+    const W = 880, x = 540 - W / 2, sc = img.naturalWidth / 1080, H = (y1 - y0) * W / 1080, c = ctx();
+    c.save(); c.globalAlpha *= Math.min(1, k * 2); c.translate(slide, (1 - spring(k)) * 300);
+    VK.card(x - 14, top - 14, W + 28, H + 28, 48);
+    c.beginPath(); c.roundRect(x, top, W, H, 36); c.clip();
+    c.translate(540, top + H / 2); c.scale(zoom, zoom); c.translate(-540, -(top + H / 2));
+    c.drawImage(img, 0, y0 * sc, img.naturalWidth, (y1 - y0) * sc, x, top, W, H);
+    c.restore();
+  }
+  const HEAD = { hook: ['Crying call for money?', 'It may be a cloned voice.'], tip: ['Hang up. Call back.', 'On the number you have.'] };
+  function heads(id, lt, from = 0.08) {
+    VK.wordsIn(HEAD[id][0], 540, 385, 84, lt, from, { align: 'center', maxW: 960 });
+    VK.wordsIn(HEAD[id][1], 540, 485, 84, lt, from + 0.35, { align: 'center', color: T.accent, maxW: 960 });
+  }
+  function sceneHook({ lt, cd }) {
+    heads('hook', lt);
+    shot(IMG.scam, 440, 1300, 570, seg(lt, 0.05, 0.6), 0, 1 + 0.05 * seg(lt, 0, cd));
+  }
+  function sceneTip({ lt, cd }) {
+    const s = easeInOut(seg(lt, 0, 0.45));
+    VK.alpha(1 - seg(lt, 0, 0.18), () => { const c = ctx(); c.save(); c.translate(0, -40 * seg(lt, 0, 0.18)); heads('hook', 99); c.restore(); });
+    heads('tip', lt, 0.15);
+    if (s < 1) shot(IMG.scam, 440, 1300, 570, 1, -1100 * s, 1.05);
+    shot(IMG.callback, 420, 1260, 570, 1, 1100 * (1 - s), 1 + 0.04 * seg(lt, 0.45, cd));
+  }
+  function scenePromise({ lt, p }) {
+    VK.wordsIn('Every day:', 540, 385, 84, lt, 0.05, { align: 'center' });
+    VK.wordsIn('one thing, explained.', 540, 485, 84, lt, 0.3, { align: 'center', color: T.accent, maxW: 960 });
+    const keys = ['scam', 'password', 'restart', 'noise'], W = 215;
+    keys.forEach((k, i) => {
+      const off = i - 1.5, x = 540 + off * 232, y = 930 + Math.abs(off) * 28, kk = spring(seg(lt, 0.15 + i * 0.12, 0.6 + i * 0.12));
+      const c = ctx(); c.save(); c.translate(x, y); c.rotate(off * 0.06);
+      const hi = lt > 0.9 ? Math.max(0, 1 - Math.abs(((lt - 0.9) * 1.6) % 4 - i) * 1.4) : 0;   // spotlight moves phone to phone
+      VK.pop(kk * (1 + 0.1 * easeOut(hi)), 0, -30 * easeOut(hi), () => phone(0, 0, W, IMG[k], 1, 1 + 0.04 * Math.sin(lt * 1.5 + i)));
+      c.restore();
+    });
+    const labels = ['scams', 'passwords', 'your phone', 'gadgets'];
+    labels.forEach((l, i) => VK.alpha(seg(lt, 0.6 + i * 0.12, 0.9 + i * 0.12), () => VK.text(l, 540 + (i - 1.5) * 232, 1175 + Math.abs(i - 1.5) * 28, { size: 34, weight: 600, color: T.ink })));
+  }
+  function sceneCta({ lt, p }) {
+    const c = ctx();
+    c.save(); c.lineCap = 'round'; c.lineWidth = 22;
+    c.strokeStyle = 'rgba(255,194,74,0.16)'; c.beginPath(); c.arc(540, 640, 160, 0, Math.PI * 2); c.stroke();
+    c.strokeStyle = T.accent; c.beginPath(); c.arc(540, 640, 160, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.max(0.001, easeOut(seg(lt, 0, 0.9)))); c.stroke(); c.restore();
+    VK.pop(spring(seg(lt, 0.05, 0.5)), 540, 640, () => { VK.text('60', 0, -8, { size: 160, weight: 700 }); VK.text('seconds', 0, 86, { size: 38, weight: 600, color: T.sub }); });
+    VK.wordsIn('IT in 60 Seconds', 540, 930, 96, lt, 0.2, { align: 'center' });
+    const pulse = 1 + 0.04 * Math.sin(lt * 6);
+    VK.pop(spring(seg(lt, 0.45, 0.85)) * pulse, 540, 1110, () => {
+      VK.rrect(-300, -72, 600, 144, 72, T.accent);
+      VK.icon('user', -190, 0, 70, '#0F1013');
+      VK.text('Follow', 40, 4, { size: 70, weight: 700, color: '#0F1013' });
+    });
+    VK.alpha(seg(p, 0.45, 0.65), () => VK.text('New videos every day', 540, 1290, { size: 48, weight: 500, fam: BODY, color: T.ink }));
+    VK.alpha(seg(p, 0.55, 0.75), () => VK.text('Scams, passwords and your phone, in plain words', 540, 1370, { size: 36, weight: 500, fam: BODY, color: T.sub, maxW: 900 }));
+  }
+
+  const S = (layout, draw) => ({ layout, draw });
+  VK.start({
+    cues: CUES, theme: 'v2', noCaptions: ['cta'], waitFor: Promise.all(waits),
+    scenes: { hook: S('shot', sceneHook), tip: S('shot', sceneTip), promise: S('promise', scenePromise), cta: S('cta', sceneCta) },
+  });
+  window.SIM.cover = VK.cueStart('tip') - 0.1;   // the cloned-voice warning, fully shown
+}
+if (new URLSearchParams(location.search).get('video') === '1') initVideo();
+})();
+</script>
+</body>
+</html>

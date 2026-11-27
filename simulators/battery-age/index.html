@@ -1,0 +1,236 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Why old phone batteries die early · IT in 60 Seconds</title>
+<meta name="description" content="Every full charge cycle wears a phone battery a little. Apple rates older iPhone batteries to keep about 80% capacity after 500 full cycles. Try the slider, then check your battery health.">
+<style>
+  :root { --bg: #0F1013; --card: #181A20; --line: rgba(255,255,255,0.08); --track: #2A2D35; --ink: #F4F2EE; --sub: #9A9EA8; --accent: #FFC24A; --good: #5BD58A; --bad: #FF6B6B; --radius: 18px; }
+  * { box-sizing: border-box; }
+  html { color-scheme: dark; background: var(--bg); }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 17px/1.55 "Segoe UI Variable Text", "Segoe UI", Inter, Roboto, system-ui, sans-serif; }
+  main { max-width: 760px; margin: 0 auto; padding: 32px 16px 48px; }
+  .brand { margin: 0 0 8px; color: var(--accent); font: 600 14px Bahnschrift, "Segoe UI", sans-serif; letter-spacing: .06em; }
+  h1, h2 { font-family: Bahnschrift, "Segoe UI", sans-serif; font-weight: 700; }
+  h1 { margin: 0 0 8px; font-size: clamp(28px, 6vw, 40px); line-height: 1.15; }
+  h2 { margin: 0 0 8px; font-size: 20px; }
+  .lead { margin: 0 0 24px; color: var(--sub); }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 20px; margin: 0 0 16px; }
+  label { display: block; font-weight: 700; margin: 0 0 6px; }
+  input[type=range] { width: 100%; accent-color: var(--accent); }
+  .big { font: 700 34px Bahnschrift, sans-serif; margin: 12px 0 4px; }
+  .bar { height: 14px; border-radius: 7px; background: var(--track); overflow: hidden; }
+  .bar i { display: block; height: 100%; background: var(--good); }
+  .note { color: var(--sub); font-size: 14px; }
+  ul { margin: 0; padding-left: 20px; } li { margin: 6px 0; }
+  footer { color: var(--sub); font-size: 13px; }
+  a { color: var(--accent); }
+  #stage { display: none; }
+  body.video { background: #000; display: grid; place-items: center; min-height: 100vh; overflow: hidden; }
+  body.video main { display: none; }
+  body.video #stage { display: block; width: min(100vw, calc(100vh * 9 / 16)); height: auto; aspect-ratio: 9 / 16; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <p class="brand">IT in 60 Seconds</p>
+    <h1>Your 2-year-old phone dies by lunch. Why?</h1>
+    <p class="lead">Phone batteries wear a little with every full charge cycle, and heat speeds it up. Apple rates older iPhone batteries to keep about 80% of their capacity after 500 full cycles (newer iPhone 15 models: 1,000).</p>
+  </header>
+  <section class="card">
+    <label for="c">Full charge cycles: <span id="cv">0</span> <span class="note">(about <span id="yr">0</span> of daily charging)</span></label>
+    <input id="c" type="range" min="0" max="1000" step="10" value="0">
+    <p class="big" id="cap">100%</p>
+    <div class="bar"><i id="bar" style="width:100%"></i></div>
+    <p class="note">Rough model based on Apple's 500-cycle rating for older iPhones, under ideal conditions. Real batteries vary with heat and use.</p>
+  </section>
+  <section class="card">
+    <h2>What helps</h2>
+    <ul>
+      <li>Avoid heat: hot cars, direct sun, charging under a pillow.</li>
+      <li>Check battery health in your settings (iPhone: Settings → Battery → Battery Health).</li>
+      <li>If it's low, replacing the battery costs much less than a new phone.</li>
+    </ul>
+  </section>
+  <footer>
+    <p>Sources: Apple support, "About the battery and performance of iPhone"; Apple battery service page.</p>
+    <p><a href="?video=1">Watch the video version</a></p>
+  </footer>
+</main>
+
+<canvas id="stage" width="1080" height="1920" aria-label="Battery aging animation"></canvas>
+<script src="../shared/video-kit.js"></script>
+<script>
+(() => {
+'use strict';
+const $ = s => document.querySelector(s);
+const capAt = cycles => Math.max(60, 100 - 20 * cycles / 500);   // rough linear model of Apple's rating
+function initInteractive() {
+  const up = () => {
+    const c = Number($('#c').value), cap = capAt(c), years = c / 365;
+    $('#cv').textContent = c; $('#yr').textContent = years < 1 ? `${Math.round(years * 12)} months` : `${years.toFixed(1)} years`;
+    $('#cap').textContent = `${Math.round(cap)}% of its original capacity`;
+    $('#bar').style.width = `${cap}%`;
+    $('#bar').style.background = cap > 85 ? 'var(--good)' : cap > 78 ? 'var(--accent)' : 'var(--bad)';
+  };
+  $('#c').addEventListener('input', up); up();
+}
+
+function initVideo() {
+  const VK = window.VideoKit;
+  const { seg, easeOut, easeInOut, spring, clamp } = VK;
+  const T = VK.T, BODY = VK.BODY;
+  const ctx = () => VK.ctx;
+
+  const CUES = [
+    { id: 'hook', d: 5.0, say: 'Your phone is two years old, and the battery is dead by lunch. Did it really get worse?',
+      cap: 'Your phone is two years old, and the battery is dead by lunch. Did it really get worse?' },
+    { id: 'cycle', d: 5.6, say: 'Yes. Every full charge cycle wears the battery a little. One cycle means using a hundred percent, even spread over a few days.',
+      cap: 'Yes. Every full charge cycle wears the battery a little. One cycle means using 100 percent, even spread over a few days.' },
+    { id: 'rating', d: 6.6, say: "Apple rates older iPhone batteries to keep about eighty percent of their capacity after five hundred full cycles. That's around a year and a half of daily charging.",
+      cap: "Apple rates older iPhone batteries to keep about 80 percent of their capacity after 500 full cycles. That's around a year and a half of daily charging." },
+    { id: 'tank', d: 3.4, say: 'So the same day drains a smaller tank, and it runs out sooner.', cap: 'So the same day drains a smaller tank, and it runs out sooner.' },
+    { id: 'heat', d: 5.0, say: "Heat wears it out faster. Don't leave your phone in a hot car or in direct sun, especially while charging.",
+      cap: "Heat wears it out faster. Don't leave your phone in a hot car or in direct sun, especially while charging." },
+    { id: 'tip', d: 5.0, say: "Check battery health in your settings. If it's low, a new battery costs much less than a new phone.",
+      cap: "Check battery health in your settings. If it's low, a new battery costs much less than a new phone." },
+    { id: 'lesson', d: 3.4, say: 'Batteries age with every charge. Heat makes it faster.', cap: 'Batteries age with every charge. Heat makes it faster.' },
+    { id: 'outro', d: 2.6, say: 'Follow for more IT in sixty seconds.', cap: 'Follow for more IT in 60 Seconds.' },
+  ];
+  const CX = 90, CW = 900;
+
+  // big battery: x,y top-left, w,h; level 0..1; cap = how much of the shell still holds charge
+  function battery(x, y, w, h, level, cap = 1, col) {
+    const c = ctx(), r = h * 0.18;
+    VK.rrect(x, y, w, h, r, 'rgba(255,255,255,0.04)', T.ink, 8);
+    VK.rrect(x + w + 6, y + h * 0.32, w * 0.06, h * 0.36, 8, T.ink);
+    const pad = 16, iw = w - 2 * pad, ih = h - 2 * pad;
+    if (cap < 1) {   // worn part: hatched, can't hold charge any more
+      c.save(); c.beginPath(); c.roundRect(x + pad + iw * cap, y + pad, iw * (1 - cap), ih, r * 0.5); c.clip();
+      c.fillStyle = 'rgba(255,107,107,0.12)'; c.fillRect(x, y, w, h);
+      c.strokeStyle = 'rgba(255,107,107,0.35)'; c.lineWidth = 6; c.beginPath();
+      for (let d = -h; d < w + h; d += 26) { c.moveTo(x + d, y + h); c.lineTo(x + d + h, y); } c.stroke(); c.restore();
+    }
+    const fill = iw * cap * clamp(level, 0, 1);
+    const colr = col ?? (level > 0.5 ? T.good : level > 0.2 ? T.accent : T.bad);
+    if (fill > 4) VK.rrect(x + pad, y + pad, fill, ih, r * 0.5, colr);
+  }
+
+  function sceneHook({ p, lt, cd }) {
+    VK.wordsIn('2 years old.', 90, 300, 100, lt, 0.05);
+    VK.wordsIn('Dead by lunch?', 90, 418, 100, lt, 0.35 * cd, { color: T.accent });
+    VK.rise(seg(lt, 0, 0.6), () => {
+      VK.card(CX, 500, CW, 760, 48);
+      const hour = 7 + 5 * easeInOut(seg(p, 0.1, 0.85));       // 7 AM to 12 PM
+      const hh = Math.floor(hour), mm = Math.floor((hour - hh) * 60);
+      VK.disc('clock', 220, 620, 56, T.sub);
+      VK.text(`${hh > 12 ? hh - 12 : hh}:${String(mm).padStart(2, '0')} ${hh >= 12 ? 'PM' : 'AM'}`, 310, 622, { size: 58, weight: 700, align: 'left' });
+      const level = 1 - 0.97 * easeInOut(seg(p, 0.1, 0.85));
+      battery(220, 760, 600, 300, level, 1);
+      VK.text(`${Math.max(3, Math.round(level * 100))}%`, 520, 1150, { size: 64, weight: 700, color: level < 0.2 ? T.bad : T.ink });
+    });
+  }
+  function sceneCycle({ p, lt }) {
+    VK.headline('Every full charge wears it', 'one cycle = 100% used, even over a few days', lt);
+    VK.rise(seg(lt, 0.1, 0.6), () => {
+      VK.card(CX, 440, CW, 820, 48);
+      const n = p * 6, frac = n % 1, cycles = Math.floor(n);
+      const level = frac < 0.5 ? 1 - frac * 2 : (frac - 0.5) * 2;   // drain, then charge
+      const cap = 1 - 0.012 * n;
+      battery(220, 560, 600, 300, level, cap);
+      VK.text(cycles === 1 ? 'full cycle' : 'full cycles', 380, 990, { size: 40, weight: 600, color: T.sub, align: 'left' });
+      VK.text(String(cycles), 330, 990, { size: 80, weight: 700, color: T.accent, align: 'right' });
+      VK.alpha(seg(p, 0.4, 0.55), () => {
+        VK.rrect(140, 1080, 800, 110, 26, 'rgba(255,107,107,0.08)', T.bad, 2);
+        VK.text('each cycle: a tiny bit of capacity lost', 540, 1137, { size: 38, weight: 600, color: T.bad, maxW: 760 });
+      });
+    });
+  }
+  function sceneRating({ p, lt }) {
+    VK.headline('About 80% after 500 cycles', "Apple's rating for older iPhones", lt);
+    VK.rise(seg(lt, 0.1, 0.6), () => {
+      VK.card(CX, 440, CW, 820, 48);
+      const x0 = 210, y0 = 1040, w = 680, h = 420, c = ctx();
+      VK.rrect(x0, y0, w, 3, 1, T.border); VK.rrect(x0, y0 - h, 3, h, 1, T.border);
+      VK.text('100%', x0 - 20, y0 - h, { size: 30, weight: 600, color: T.sub, align: 'right' });
+      VK.text('80%', x0 - 20, y0 - h * 0.2 / 0.4 * 0 - h + h * (20 / 40), { size: 30, weight: 600, color: T.sub, align: 'right' });
+      VK.text('0', x0, y0 + 40, { size: 30, weight: 600, color: T.sub });
+      VK.text('500 cycles', x0 + w, y0 + 40, { size: 30, weight: 600, color: T.sub, align: 'right' });
+      // capacity line from 100% to 80% (axis shows 60%-100%)
+      const yOf = cap => y0 - h * (cap - 60) / 40, k = easeOut(seg(p, 0.15, 0.6));
+      c.save(); c.strokeStyle = T.accent; c.lineWidth = 8; c.lineCap = 'round'; c.shadowColor = T.accent; c.shadowBlur = 20;
+      c.beginPath(); c.moveTo(x0, yOf(100)); c.lineTo(x0 + w * k, yOf(100 - 20 * k)); c.stroke(); c.restore();
+      if (k > 0.98) VK.pop(spring(seg(p, 0.6, 0.7)), x0 + w, yOf(80), () => { VK.rrect(-16, -16, 32, 32, 16, T.accent); });
+      VK.alpha(seg(p, 0.7, 0.8), () => VK.pill('about 1.5 years of daily charging', 540, 1170, T.accent, 'rgba(15,16,19,0.95)', 30));
+    });
+  }
+  function sceneTank({ p, lt }) {
+    VK.headline('Smaller tank, same day', '', lt);
+    VK.card(CX, 440, CW, 820, 48);
+    VK.text('New', 160, 560, { size: 40, weight: 700, align: 'left' });
+    battery(160, 600, 640, 210, 1 - 0.6 * easeInOut(seg(p, 0.2, 0.9)), 1);
+    VK.text('2 years later', 160, 900, { size: 40, weight: 700, align: 'left' });
+    battery(160, 940, 640, 210, 1 - 0.75 * easeInOut(seg(p, 0.2, 0.9)), 0.78);
+    VK.alpha(seg(p, 0.6, 0.75), () => VK.text('empty sooner', 900, 1200, { size: 36, weight: 700, color: T.bad, align: 'right' }));
+  }
+  function sceneHeat({ p, lt }) {
+    VK.headline('Heat wears it faster', 'hot car, direct sun, charging in the heat', lt);
+    VK.rise(seg(lt, 0.1, 0.6), () => {
+      VK.card(CX, 440, CW, 820, 48);
+      const t = easeOut(seg(p, 0.1, 0.6));
+      VK.disc('thermo', 540, 640, 110, t > 0.5 ? T.bad : T.accent);
+      const c = ctx();
+      for (let i = 0; i < 3; i++) {   // heat waves
+        const ph = (lt * 0.8 + i / 3) % 1;
+        c.save(); c.globalAlpha *= (1 - ph) * t; c.strokeStyle = T.bad; c.lineWidth = 6; c.lineCap = 'round';
+        c.beginPath(); for (let x = 0; x <= 260; x += 10) { const y = 820 - ph * 60 + Math.sin(x * 0.05 + lt * 4) * 10; x ? c.lineTo(410 + x, y) : c.moveTo(410, y); } c.stroke(); c.restore();
+      }
+      [['Hot car', 'bus'], ['Direct sun', 'warn'], ['Charging in heat', 'battery']].forEach(([lab, ic], i) => {
+        const x = 540 + (i - 1) * 280, k = seg(p, 0.35 + i * 0.12, 0.47 + i * 0.12);
+        VK.pop(spring(k), x, 1020, () => { VK.disc(ic, 0, 0, 56, T.bad); VK.text(lab, 0, 100, { size: 32, weight: 600, maxW: 260 }); });
+      });
+    });
+  }
+  function sceneTip({ p, lt }) {
+    VK.headline('Check battery health', "in your phone's settings", lt);
+    VK.rise(seg(lt, 0.1, 0.6), () => {
+      VK.card(CX, 440, CW, 470, 44);
+      VK.text('Battery Health', 140, 520, { size: 44, weight: 700, align: 'left' });
+      VK.text('Maximum capacity', 140, 620, { size: 36, weight: 500, fam: BODY, color: T.sub, align: 'left' });
+      const v = Math.round(100 - 22 * easeOut(seg(p, 0.15, 0.45)));
+      VK.text(`${v}%`, 940, 620, { size: 56, weight: 700, color: v < 80 ? T.bad : T.ink, align: 'right' });
+      VK.rrect(140, 680, 800, 26, 13, T.track);
+      VK.rrect(140, 680, 800 * v / 100, 26, 13, v < 80 ? T.bad : T.good);
+      VK.alpha(seg(p, 0.45, 0.55), () => VK.text('Low? The battery can be replaced.', 140, 800, { size: 38, weight: 600, color: T.accent, align: 'left', maxW: 800 }));
+    });
+    VK.rise(seg(p, 0.55, 0.7), () => {
+      VK.card(CX, 960, CW, 300, 40);
+      VK.text('New battery', 140, 1040, { size: 38, weight: 700, align: 'left' });
+      VK.rrect(140, 1070, 180, 34, 17, T.good);
+      VK.text('New phone', 140, 1150, { size: 38, weight: 700, align: 'left' });
+      VK.rrect(140, 1180, 800 * easeOut(seg(p, 0.65, 0.85)), 34, 17, T.bad);
+      VK.text('costs much less', 940, 1040, { size: 34, weight: 600, color: T.good, align: 'right' });
+    }, 100);
+  }
+  function sceneLesson({ p, lt }) {
+    VK.pop(spring(seg(lt, 0, 0.5)), 540, 650, () => battery(-190, -95, 380, 190, 0.7, 0.8));
+    VK.wordsIn('Batteries age', 540, 980, 92, lt, 0.2, { align: 'center' });
+    VK.wordsIn('with every charge.', 540, 1090, 92, lt, 0.4, { align: 'center', color: T.accent, maxW: 960 });
+    VK.alpha(seg(p, 0.5, 0.6), () => VK.text('Heat makes it faster.', 540, 1195, { size: 48, weight: 500, fam: BODY, color: T.sub }));
+  }
+
+  const S = (layout, draw) => ({ layout, draw });
+  VK.start({
+    cues: CUES, theme: 'v2', noCaptions: ['hook', 'outro'],
+    scenes: { hook: S('hook', sceneHook), cycle: S('cycle', sceneCycle), rating: S('rating', sceneRating), tank: S('tank', sceneTank),
+      heat: S('heat', sceneHeat), tip: S('tip', sceneTip), lesson: S('lesson', sceneLesson), outro: S('outro', VK.sceneOutro) },
+  });
+  window.SIM.cover = VK.cueStart('cycle') - 0.1;
+}
+if (new URLSearchParams(location.search).get('video') === '1') initVideo(); else initInteractive();
+})();
+</script>
+</body>
+</html>

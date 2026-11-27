@@ -1,0 +1,327 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mbps vs MB/s · IT in 60 Seconds</title>
+<meta name="description" content="Why a 100 Mbps plan downloads at about 12.5 MB/s: bits vs bytes. Type your plan speed and see your real download speed and time.">
+<style>
+  :root {
+    --bg: #070b14; --bg2: #0e1830; --card: #111c33; --field: #0a1224; --line: #22314f;
+    --text: #eef3ff; --dim: #93a1c3; --cyan: #38d9ff; --orange: #ff9f2e; --green: #39ff88; --yellow: #ffd23f;
+    --radius: 16px;
+  }
+  * { box-sizing: border-box; }
+  html { color-scheme: dark; background: var(--bg2); }
+  body { margin: 0; background: linear-gradient(180deg, var(--bg), var(--bg2)) fixed; color: var(--text);
+    font: 16px/1.5 "Segoe UI", Inter, Roboto, system-ui, sans-serif; }
+  main { max-width: 760px; margin: 0 auto; padding: 32px 16px 48px; }
+  .brand { margin: 0 0 8px; color: var(--cyan); font-weight: 800; letter-spacing: .12em; text-transform: uppercase; font-size: 13px; }
+  h1 { margin: 0 0 8px; font-size: clamp(28px, 6vw, 40px); line-height: 1.15; }
+  h2 { margin: 0 0 8px; font-size: 20px; }
+  .lead { margin: 0 0 24px; color: var(--dim); }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 20px; margin: 0 0 16px; }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; }
+  label { display: block; font-weight: 700; margin: 0 0 8px; }
+  input, select, button { font: inherit; color: inherit; }
+  input, select { padding: 12px 14px; border-radius: 12px; border: 1px solid var(--line); background: var(--field); }
+  input { width: 160px; font-family: Consolas, monospace; font-size: 20px; }
+  button { padding: 8px 14px; border-radius: 12px; border: 1px solid var(--line); background: #16233f; cursor: pointer; font-weight: 800; }
+  input:focus, select:focus, button:focus-visible { outline: 2px solid var(--cyan); outline-offset: 2px; }
+  .result { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; margin-top: 16px; }
+  .result div { background: var(--field); border: 1px solid var(--line); border-radius: 12px; padding: 14px; }
+  .result span { display: block; color: var(--dim); font-size: 14px; }
+  .result b { font-size: 28px; font-variant-numeric: tabular-nums; }
+  #mbs { color: var(--orange); } #time { color: var(--yellow); }
+  .note { color: var(--dim); font-size: 14px; margin: 12px 0 0; }
+  ul { margin: 0; padding-left: 20px; } li { margin: 6px 0; }
+  footer { color: var(--dim); font-size: 13px; }
+  a { color: var(--cyan); }
+
+  #stage { display: none; }
+  body.video { background: #000; display: grid; place-items: center; min-height: 100vh; overflow: hidden; }
+  body.video main { display: none; }
+  body.video #stage { display: block; width: min(100vw, calc(100vh * 9 / 16)); height: auto; aspect-ratio: 9 / 16; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <p class="brand">IT in 60 Seconds</p>
+    <h1>You pay for 100 Mbps. Why does it download at 12?</h1>
+    <p class="lead">Internet plans are sold in megabits (small b). Downloads show megabytes (big B). One byte is 8 bits, so divide your plan by 8.</p>
+  </header>
+
+  <section class="card">
+    <div class="row" style="align-items:end">
+      <div>
+        <label for="plan">Your plan (Mbps)</label>
+        <input id="plan" inputmode="decimal" value="100" autocomplete="off">
+      </div>
+      <div>
+        <label for="size">What are you downloading?</label>
+        <select id="size">
+          <option value="5">A song (about 5 MB)</option>
+          <option value="1000" selected>A small game (1 GB)</option>
+          <option value="4000">An HD movie (about 4 GB)</option>
+          <option value="50000">A big game (50 GB)</option>
+        </select>
+      </div>
+    </div>
+    <div class="row" style="margin-top:12px" aria-label="Common plan speeds">
+      <button type="button" data-plan="25">25</button><button type="button" data-plan="50">50</button>
+      <button type="button" data-plan="100">100</button><button type="button" data-plan="200">200</button>
+      <button type="button" data-plan="500">500</button><button type="button" data-plan="1000">1,000</button>
+    </div>
+    <div class="result" aria-live="polite">
+      <div><span>Best-case download speed</span><b id="mbs">12.5 MB/s</b></div>
+      <div><span>Best-case download time</span><b id="time">1 min 20 s</b></div>
+    </div>
+    <p class="note">Real downloads are a little slower: some data is used to manage the connection, and the server or Wi-Fi may be slower than your plan.</p>
+  </section>
+
+  <section class="card">
+    <h2>Small b vs big B</h2>
+    <ul>
+      <li><strong>b = bit:</strong> one on/off signal. Internet speed is sold in megabits per second (Mbps).</li>
+      <li><strong>B = byte:</strong> 8 bits. Files and downloads are measured in megabytes (MB).</li>
+      <li>100 Mbps ÷ 8 = <strong>12.5 MB/s</strong>. Same speed, different unit.</li>
+    </ul>
+  </section>
+
+  <footer>
+    <p>1 GB is counted here as 1,000 MB, the way internet speeds and drive makers count.</p>
+    <p><a href="?video=1">Watch the video version</a></p>
+  </footer>
+</main>
+
+<canvas id="stage" width="1080" height="1920" aria-label="Bits vs bytes animation"></canvas>
+
+<script src="../shared/video-kit.js"></script>
+<script>
+(() => {
+'use strict';
+const $ = s => document.querySelector(s);
+const fmt = v => Math.round(v).toLocaleString('en-US');
+const fmtN = v => (Math.round(v * 100) / 100).toLocaleString('en-US');   // 12.5, 6.25, 125
+function duration(s) {
+  if (s < 60) return `${Math.max(1, Math.round(s))} s`;
+  if (s < 3600) { const m = Math.floor(s / 60), r = Math.round(s % 60); return r ? `${m} min ${r} s` : `${m} min`; }
+  const h = Math.floor(s / 3600), m = Math.round((s % 3600) / 60);
+  return m ? `${h} h ${m} min` : `${h} h`;
+}
+
+// ============ interactive mode ============
+function initInteractive() {
+  const plan = $('#plan'), size = $('#size');
+  function update() {
+    const mbps = Number(plan.value.replace(/[,\s]/g, ''));
+    if (!(mbps > 0)) { $('#mbs').textContent = '-'; $('#time').textContent = '-'; return; }
+    const MBs = mbps / 8;
+    $('#mbs').textContent = `${fmtN(MBs)} MB/s`;
+    $('#time').textContent = duration(Number(size.value) / MBs);
+  }
+  plan.addEventListener('input', update);
+  size.addEventListener('change', update);
+  document.querySelectorAll('[data-plan]').forEach(b => b.addEventListener('click', () => { plan.value = b.dataset.plan; update(); }));
+  update();
+}
+
+// ============ video mode (?video=1) ============
+function initVideo() {
+  const VK = window.VideoKit;
+  const { COL, seg, easeOut, easeInOut, easeBack, clamp } = VK;
+  const PLAN = 100, MBS = PLAN / 8, GAME_MB = 1000, GAME_S = GAME_MB / MBS;   // 12.5 MB/s, 80 s
+  const PLANS = [50, 100, 200, 1000];
+  const BITS = [];                                                          // fixed 0/1 pattern for the cable
+  for (let i = 0, s = 2026; i < 48; i++) { s = (Math.imul(s, 1103515245) + 12345) >>> 0; BITS.push((s >>> 16) & 1); }
+  const BYTE = [0, 1, 1, 0, 1, 0, 0, 1];
+
+  const CUES = [
+    { id: 'hook', d: 4.4, say: 'You pay for one hundred megabits per second. So why does your download say twelve?',
+      cap: 'You pay for 100 megabits per second. So why does your download say 12?' },
+    { id: 'cheat', d: 3.8, say: 'Are you being cheated? Look closely. One letter is different.',
+      cap: 'Are you being cheated? Look closely. One letter is different.' },
+    { id: 'bits', d: 5.2, say: 'Internet speed is sold in bits, with a small b. One bit is a single on or off signal.',
+      cap: 'Internet speed is sold in bits, with a small b. One bit is a single on or off signal.' },
+    { id: 'bytes', d: 4.6, say: 'Downloads are measured in bytes, with a big B. One byte is eight bits.',
+      cap: 'Downloads are measured in bytes, with a big B. One byte is 8 bits.' },
+    { id: 'divide', d: 5.6, say: 'So one hundred megabits, divided by eight, is twelve and a half megabytes per second.',
+      cap: 'So 100 megabits, divided by 8, is 12.5 megabytes per second.' },
+    { id: 'real', d: 5.4, say: 'Same speed, different unit. A one gigabyte game still downloads in about eighty seconds.',
+      cap: 'Same speed, different unit. A 1 gigabyte game still downloads in about 80 seconds.' },
+    { id: 'tip', d: 3.8, say: 'So to know your real download speed, divide your plan by eight.',
+      cap: 'So to know your real download speed, divide your plan by 8.' },
+    { id: 'lesson', d: 4.6, say: 'Small b, bits. Big B, bytes. One letter makes an eight times difference.',
+      cap: 'Small b, bits. Big B, bytes. One letter makes an 8 times difference.' },
+    { id: 'outro', d: 2.6, say: 'Follow for more IT in sixty seconds.', cap: 'Follow for more IT in 60 seconds.' },
+  ];
+
+  // "100 M" + "b" + "ps" drawn as one centered word; returns the x center of the middle part.
+  function unitText(parts, x, y, size, color, hiColor) {
+    const ctx = VK.ctx;
+    VK.font(size, 900, VK.MONO);
+    const ws = parts.map(s => ctx.measureText(s).width), tw = ws.reduce((a, b) => a + b, 0);
+    let cx = x - tw / 2, mid = x;
+    ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+    parts.forEach((s, i) => {
+      ctx.fillStyle = i === 1 && hiColor ? hiColor : color;
+      ctx.fillText(s, cx, y);
+      if (i === 1) mid = cx + ws[i] / 2;
+      cx += ws[i];
+    });
+    return mid;
+  }
+  function ring(x, y, r, k, color) {
+    if (k <= 0) return;
+    const ctx = VK.ctx;
+    ctx.save(); ctx.globalAlpha *= k; ctx.strokeStyle = color; ctx.lineWidth = 9;
+    ctx.beginPath(); ctx.arc(x, y, r * (1.6 - 0.6 * k), 0, Math.PI * 2); ctx.stroke(); ctx.restore();
+  }
+  function cell(x, y, s, on) {
+    VK.rrect(x - s / 2, y - s / 2, s, s, s * 0.18, on ? COL.cyan : 'rgba(141,155,189,0.16)', on ? null : 'rgba(141,155,189,0.5)', 3);
+    VK.text(on ? '1' : '0', x, y + 2, { size: s * 0.55, weight: 900, mono: true, color: on ? COL.dark : COL.dim });
+  }
+
+  function sceneHook({ lt }) {
+    VK.pop(easeBack(seg(lt, -0.1, 0.2)), 540, 420, () => VK.text('YOU PAY FOR', 0, 0, { size: 52, color: COL.dim }));
+    VK.pop(easeBack(seg(lt, 0.05, 0.35)), 540, 545, () => VK.text('100 Mbps', 0, 0, { size: 150, weight: 900, mono: true, color: COL.cyan }));
+    VK.pop(easeBack(seg(lt, 0.3, 0.6)), 540, 710, () => VK.text('YOUR DOWNLOAD SAYS', 0, 0, { size: 52, color: COL.dim }));
+    VK.pop(easeBack(seg(lt, 0.4, 0.7)), 540, 835, () => VK.text('12.5 MB/s', 0, 0, { size: 150, weight: 900, mono: true, color: COL.orange }));
+    VK.alpha(seg(lt, 0.5, 0.8), () => {
+      const k = seg(lt, 0.5, 4.5);
+      VK.rrect(140, 960, 800, 40, 20, 'rgba(141,155,189,0.25)');
+      VK.rrect(140, 960, 800 * (0.08 + 0.25 * k), 40, 20, COL.orange);
+    });
+    VK.pop(easeBack(seg(lt, 0.8, 1.1)), 540, 1130, () => VK.text('CHEATED?', 0, 0, { size: 130, weight: 900, color: COL.red }));
+  }
+  function sceneCheat({ p }) {
+    VK.alpha(seg(p, 0, 0.1), () => VK.text('CHEATED?', 540, 380, { size: 56, weight: 900, color: COL.red }));
+    const hiB = p > 0.58, hiBB = p > 0.7;
+    const bx = unitText(['100 M', 'b', 'ps'], 540, 560, 150, COL.cyan, hiB ? COL.yellow : null);
+    const Bx = unitText(['12.5 M', 'B', '/s'], 540, 830, 150, COL.orange, hiBB ? COL.yellow : null);
+    ring(bx, 565, 72, easeOut(seg(p, 0.58, 0.7)), COL.yellow);
+    ring(Bx, 835, 72, easeOut(seg(p, 0.7, 0.82)), COL.yellow);
+    VK.alpha(seg(p, 0.62, 0.72), () => VK.text('small b', bx, 675, { size: 42, weight: 900, color: COL.yellow }));
+    VK.alpha(seg(p, 0.74, 0.84), () => VK.text('big B', Bx, 945, { size: 42, weight: 900, color: COL.yellow }));
+    VK.alpha(seg(p, 0.35, 0.45), () => VK.text('look closely', 540, 1100, { size: 56, weight: 900, color: COL.dim }));
+  }
+  function sceneBits({ p, lt }) {
+    VK.text('INTERNET SPEED IS SOLD IN', 540, 380, { size: 44, color: COL.dim });
+    VK.text('BITS', 540, 475, { size: 130, weight: 900, color: COL.cyan });
+    VK.text('small b', 540, 570, { size: 42, weight: 900, color: COL.dim });
+    const ctx = VK.ctx, y = 720, step = 84, speed = 260;
+    VK.rrect(40, y - 62, 1000, 124, 62, 'rgba(10,18,36,0.95)', COL.cyan, 4);
+    ctx.save(); ctx.beginPath(); ctx.roundRect(44, y - 58, 992, 116, 58); ctx.clip();
+    const n = Math.floor((lt * speed) / step), off = lt * speed - n * step;
+    for (let i = -1; i < 13; i++) {
+      const idx = (((i - n) % BITS.length) + BITS.length) % BITS.length;
+      cell(60 + i * step + off, y, 66, BITS[idx]);
+    }
+    ctx.restore();
+    VK.alpha(seg(p, 0.5, 0.62), () => {
+      cell(360, 960, 150, 1); cell(720, 960, 150, 0);
+      VK.text('ON', 360, 1090, { size: 46, weight: 900, color: COL.cyan });
+      VK.text('OFF', 720, 1090, { size: 46, weight: 900, color: COL.dim });
+    });
+    VK.alpha(seg(p, 0.62, 0.74), () => VK.text('1 bit = one tiny on/off signal', 540, 1200, { size: 48, weight: 800, maxW: 940 }));
+  }
+  function sceneBytes({ p }) {
+    VK.text('DOWNLOADS ARE MEASURED IN', 540, 380, { size: 44, color: COL.dim });
+    VK.text('BYTES', 540, 475, { size: 130, weight: 900, color: COL.orange });
+    VK.text('big B', 540, 570, { size: 42, weight: 900, color: COL.dim });
+    const k = easeInOut(seg(p, 0.5, 0.78)), boxX = 150, boxW = 780, cs = 80, gap = (boxW - 8 * cs) / 9, by = 900;
+    VK.alpha(seg(p, 0.66, 0.8), () => VK.rrect(boxX - 20, by - 72, boxW + 40, 144, 30, 'rgba(255,159,46,0.12)', COL.orange, 5));
+    BYTE.forEach((b, i) => {
+      const sx = 95 + i * 127, sy = 700 + (i % 2 ? 50 : 0);
+      const ex = boxX + gap + cs / 2 + i * (cs + gap);
+      cell(sx + (ex - sx) * k, sy + (by - sy) * k, cs, b);
+    });
+    VK.alpha(seg(p, 0.76, 0.86), () => VK.text('1 BYTE', 540, 1030, { size: 64, weight: 900, color: COL.orange }));
+    VK.alpha(seg(p, 0.8, 0.9), () => VK.text('8 bits = 1 byte', 540, 1170, { size: 84, weight: 900, color: COL.yellow }));
+  }
+  function sceneDivide({ p }) {
+    const ctx = VK.ctx, cols = 8, sp = 58, r = 19, x0 = 540 - ((cols - 1) * sp) / 2, y0 = 470, rowH = 50;
+    const shown = Math.round(100 * easeOut(seg(p, 0.02, 0.3)));
+    const rowsDone = 12.5 * seg(p, 0.36, 0.78);
+    VK.text(`${shown} megabits`, 540, 375, { size: 64, weight: 900, mono: true, color: COL.cyan });
+    for (let row = 0; row < 13; row++) {
+      const need = row < 12 ? 1 : 0.5, k = clamp(rowsDone - row, 0, need) / need;
+      if (k <= 0) continue;
+      VK.alpha(k, () => VK.rrect(x0 - sp / 2, y0 + row * rowH - rowH / 2 + 3, (row < 12 ? cols : 4) * sp, rowH - 6, 22,
+        'rgba(255,159,46,0.2)', COL.orange, 3));
+    }
+    for (let d = 0; d < shown; d++) {
+      ctx.fillStyle = COL.cyan;
+      ctx.beginPath(); ctx.arc(x0 + (d % cols) * sp, y0 + Math.floor(d / cols) * rowH, r, 0, Math.PI * 2); ctx.fill();
+    }
+    VK.alpha(seg(rowsDone, 0.6, 1), () => VK.text('= 1 megabyte', x0 + cols * sp - 10, y0, { size: 32, weight: 900, align: 'left', color: COL.orange }));
+    VK.alpha(seg(p, 0.36, 0.42), () => {
+      const mb = rowsDone >= 12.5 ? '12.5' : String(Math.floor(rowsDone));
+      VK.text(`${mb} megabytes`, 540, y0 + 12 * rowH + 85, { size: 64, weight: 900, mono: true, color: COL.orange });
+    });
+    VK.alpha(seg(p, 0.8, 0.9), () => VK.text('100 ÷ 8 = 12.5', 540, y0 + 12 * rowH + 200, { size: 84, weight: 900, color: COL.yellow }));
+  }
+  function sceneReal({ p }) {
+    VK.text('SAME SPEED', 540, 390, { size: 100, weight: 900 });
+    VK.text('DIFFERENT UNIT', 540, 495, { size: 66, weight: 900, color: COL.cyan });
+    const k = seg(p, 0.38, 0.9);
+    VK.alpha(seg(p, 0.32, 0.42), () => {
+      VK.rrect(90, 600, 900, 330, 30, COL.panel, COL.line, 3);
+      VK.text('1 GB GAME', 140, 675, { size: 52, weight: 900, align: 'left' });
+      VK.text(`${MBS} MB/s`, 940, 675, { size: 46, weight: 900, align: 'right', mono: true, color: COL.orange });
+      VK.rrect(140, 745, 800, 52, 26, 'rgba(141,155,189,0.25)');
+      if (800 * k > 52) VK.rrect(140, 745, 800 * k, 52, 26, COL.green);
+      VK.text(`${fmt(GAME_MB * k)} / 1,000 MB`, 140, 865, { size: 40, weight: 800, align: 'left', mono: true, color: COL.dim });
+      VK.text(`${Math.round(GAME_S * k)} s`, 940, 865, { size: 60, weight: 900, align: 'right', mono: true, color: COL.yellow });
+    });
+    VK.alpha(seg(p, 0.86, 0.95), () => {
+      VK.text(`about ${GAME_S} seconds`, 540, 1040, { size: 76, weight: 900, color: COL.yellow });
+      VK.text('a little longer in real life', 540, 1125, { size: 40, color: COL.dim });
+    });
+  }
+  function sceneTip({ p }) {
+    VK.pop(easeBack(seg(p, 0, 0.15)), 540, 400, () => VK.text('DIVIDE BY 8', 0, 0, { size: 124, weight: 900, color: COL.yellow }));
+    VK.text('YOUR PLAN', 300, 545, { size: 36, weight: 800, color: COL.dim });
+    VK.text('REAL DOWNLOAD', 780, 545, { size: 36, weight: 800, color: COL.dim });
+    PLANS.forEach((mbps, i) => {
+      const y = 660 + i * 130;
+      VK.alpha(easeOut(seg(p, 0.25 + i * 0.13, 0.37 + i * 0.13)), () => {
+        VK.rrect(90, y - 54, 900, 108, 24, COL.panel, mbps === PLAN ? COL.cyan : COL.line, 3);
+        VK.text(`${fmt(mbps)} Mbps`, 300, y, { size: 52, weight: 900, mono: true, color: COL.cyan, maxW: 380 });
+        VK.text('→', 540, y, { size: 52, weight: 900, color: COL.dim });
+        VK.text(`${fmtN(mbps / 8)} MB/s`, 780, y, { size: 52, weight: 900, mono: true, color: COL.orange, maxW: 380 });
+      });
+    });
+  }
+  function sceneLesson({ p }) {
+    VK.pop(easeBack(seg(p, 0, 0.12)), 300, 560, () => VK.text('b', 0, 0, { size: 320, weight: 900, mono: true, color: COL.cyan }));
+    VK.alpha(seg(p, 0.08, 0.18), () => {
+      VK.text('bit', 300, 780, { size: 60, weight: 900, color: COL.cyan });
+      VK.text('internet plans', 300, 850, { size: 36, color: COL.dim });
+    });
+    VK.pop(easeBack(seg(p, 0.25, 0.37)), 780, 560, () => VK.text('B', 0, 0, { size: 320, weight: 900, mono: true, color: COL.orange }));
+    VK.alpha(seg(p, 0.32, 0.42), () => {
+      VK.text('byte', 780, 780, { size: 60, weight: 900, color: COL.orange });
+      VK.text('downloads', 780, 850, { size: 36, color: COL.dim });
+    });
+    VK.pop(easeBack(seg(p, 0.6, 0.72)), 540, 1060, () => VK.text('8x', 0, 0, { size: 200, weight: 900, color: COL.yellow }));
+  }
+
+  const S = (layout, draw) => ({ layout, draw });
+  VK.start({
+    cues: CUES, cover: 1.3, noCaptions: ['hook'],
+    scenes: {
+      hook: S('hook', sceneHook), cheat: S('cheat', sceneCheat), bits: S('bits', sceneBits), bytes: S('bytes', sceneBytes),
+      divide: S('divide', sceneDivide), real: S('real', sceneReal), tip: S('tip', sceneTip), lesson: S('lesson', sceneLesson),
+      outro: S('outro', VK.sceneOutro),
+    },
+  });
+  window.BYTES_STATS = { plan: PLAN, MBs: MBS, gameMB: GAME_MB, gameSeconds: GAME_S, plans: PLANS.map(m => `${m}->${m / 8}`).join(' ') };
+}
+
+if (new URLSearchParams(location.search).get('video') === '1') initVideo(); else initInteractive();
+})();
+</script>
+</body>
+</html>

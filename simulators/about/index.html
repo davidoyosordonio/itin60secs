@@ -1,0 +1,275 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Start here · IT in 60 Seconds</title>
+<meta name="description" content="IT in 60 Seconds: short videos that explain everyday technology and online safety in plain words, with simulations you can try yourself. Made for every age.">
+<style>
+  :root { --bg: #0F1013; --card: #181A20; --line: rgba(255,255,255,0.08); --ink: #F4F2EE; --sub: #9A9EA8; --accent: #FFC24A; --radius: 18px; }
+  * { box-sizing: border-box; }
+  html { color-scheme: dark; background: var(--bg); }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 18px/1.6 "Segoe UI Variable Text", "Segoe UI", Inter, Roboto, system-ui, sans-serif; }
+  main { max-width: 760px; margin: 0 auto; padding: 32px 16px 48px; }
+  .brand { margin: 0 0 8px; color: var(--accent); font: 600 14px Bahnschrift, "Segoe UI", sans-serif; letter-spacing: .06em; }
+  h1, h2 { font-family: Bahnschrift, "Segoe UI", sans-serif; font-weight: 700; }
+  h1 { margin: 0 0 8px; font-size: clamp(30px, 6vw, 44px); line-height: 1.15; }
+  h2 { margin: 0 0 8px; font-size: 22px; }
+  .lead { margin: 0 0 24px; color: var(--sub); }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 20px; margin: 0 0 16px; }
+  ul { margin: 0; padding-left: 22px; } li { margin: 8px 0; }
+  a { color: var(--accent); }
+  footer { color: var(--sub); font-size: 14px; }
+  #stage { display: none; }
+  body.video { background: #000; display: grid; place-items: center; min-height: 100vh; overflow: hidden; }
+  body.video main { display: none; }
+  body.video #stage { display: block; width: min(100vw, calc(100vh * 9 / 16)); height: auto; aspect-ratio: 9 / 16; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <p class="brand">IT in 60 Seconds</p>
+    <h1>Start here: what is IT in 60 Seconds?</h1>
+    <p class="lead">IT means information technology: our phones, computers and the internet. Each short video explains one everyday thing in plain words, in about a minute. Made for grandparents, parents and kids.</p>
+  </header>
+  <section class="card">
+    <h2>Everyday questions</h2>
+    <ul>
+      <li><a href="../call-freeze/">Why does a video call freeze?</a></li>
+      <li><a href="../maps-traffic/">How does your map know there's traffic?</a></li>
+      <li><a href="../restart/">Why does turning it off and on again work?</a></li>
+      <li><a href="../noise-cancel/">How do noise-canceling earbuds work?</a></li>
+    </ul>
+  </section>
+  <section class="card">
+    <h2>Staying safe</h2>
+    <ul>
+      <li><a href="../otp-scam/">Never share your OTP</a></li>
+      <li><a href="../password-reuse/">Don't reuse passwords</a></li>
+      <li><a href="../voice-scam/">Don't trust a voice alone</a></li>
+    </ul>
+  </section>
+  <footer><p>Every topic has a small simulation you can try. Facts are checked before we post. <a href="?video=1">Watch the video version</a></p></footer>
+</main>
+
+<canvas id="stage" width="1080" height="1920" aria-label="IT in 60 Seconds introduction"></canvas>
+
+<script src="../shared/video-kit.js"></script>
+<script src="frames.js"></script>
+<script>
+(() => {
+'use strict';
+function initVideo() {
+  const VK = window.VideoKit;
+  const { seg, easeOut, easeIn, easeInOut, spring, clamp } = VK;
+  const T = VK.T, BODY = VK.BODY, HEAD = VK.HEAD;
+  const ctx = () => VK.ctx;
+  const FRAMES = (window.ABOUT_FRAMES || []).map(f => { const img = new Image(); img.src = f.src; return { img, label: f.label }; });
+  const imagesReady = Promise.all(FRAMES.map(f => f.img.decode().catch(() => {})));
+
+  const CUES = [
+    { id: 'hook', d: 6.4, say: 'Your phone does amazing things every day. But how does it work? And how do you stay safe?',
+      cap: 'Your phone does amazing things every day. But how does it work? And how do you stay safe?' },
+    { id: 'what', d: 6.8, say: 'This is IT in sixty seconds. IT means information technology: our phones, computers, and the internet.',
+      cap: 'This is IT in 60 Seconds. IT means information technology: our phones, computers, and the internet.' },
+    { id: 'promise', d: 5.0, say: 'Each video explains one everyday thing, in plain words, in about a minute.',
+      cap: 'Each video explains one everyday thing, in plain words, in about a minute.' },
+    { id: 'examples', d: 7.0, say: "Like why your video call freezes, how your map knows there's traffic, or why turning it off and on again works.",
+      cap: "Like why your video call freezes, how your map knows there's traffic, or why turning it off and on again works." },
+    { id: 'safety', d: 7.2, say: "And how to stay safe from scams: never share your O-T-P, don't reuse passwords, and don't trust a voice alone.",
+      cap: "And how to stay safe from scams: never share your OTP, don't reuse passwords, and don't trust a voice alone." },
+    { id: 'build', d: 6.4, say: "We don't just talk about it. We build a small simulation for every topic, so you can see how it works.",
+      cap: "We don't just talk about it. We build a small simulation for every topic, so you can see how it works." },
+    { id: 'checked', d: 3.0, say: 'Every fact is checked before we post.', cap: 'Every fact is checked before we post.' },
+    { id: 'who', d: 6.6, say: "It's made for everyone: grandparents, parents, and kids. If you can use a phone, you can follow along.",
+      cap: "It's made for everyone: grandparents, parents, and kids. If you can use a phone, you can follow along." },
+    { id: 'share', d: 4.2, say: 'If a video helps you, share it with someone in your family.',
+      cap: 'If a video helps you, share it with someone in your family.' },
+    { id: 'outro', d: 3.8, say: 'New videos every day. Follow IT in sixty seconds.', cap: 'New videos every day. Follow IT in 60 Seconds.' },
+  ];
+
+  const CX = 90, CW = 900;
+  function rise(k, fn, dy = 160) {
+    if (k <= 0) return;
+    const c = ctx(); c.save(); c.globalAlpha *= Math.min(1, k * 2); c.translate(0, (1 - spring(k)) * dy); fn(); c.restore();
+  }
+  function disc(kind, x, y, r, col) { VK.rrect(x - r, y - r, 2 * r, 2 * r, r, col + '24', col, 3); VK.icon(kind, x, y, r * 1.05, col); }
+  function ring(x, y, r, k, lw = 22) {
+    const c = ctx(); c.save(); c.lineCap = 'round'; c.lineWidth = lw;
+    c.strokeStyle = 'rgba(255,194,74,0.16)'; c.beginPath(); c.arc(x, y, r, 0, Math.PI * 2); c.stroke();
+    c.strokeStyle = T.accent; c.beginPath(); c.arc(x, y, r, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.max(0.001, easeOut(k))); c.stroke(); c.restore();
+  }
+
+  // ---------- hook: a phone with everything it does around it ----------
+  const ORBIT = [['wifi', T.accent2], ['pin', '#FF8A6B'], ['chat', T.good], ['lock', T.accent], ['video', '#C59BFF'], ['bank', T.good], ['mail', T.accent2], ['music', '#56D4E0']];
+  function sceneHook({ p, lt, cd }) {
+    const c = ctx(), swap = seg(p, 0.66, 0.72);
+    VK.wordsIn('Your phone does a lot.', 90, 300, 84, lt, 0.05, { maxW: 900 });
+    VK.alpha(1 - swap, () => VK.wordsIn('How does it work?', 90, 410, 84, lt, 0.42 * cd, { color: T.accent }));
+    if (p > 0.66) VK.wordsIn('How do you stay safe?', 90, 410, 84, lt, 0.7 * cd, { color: T.accent, maxW: 900 });
+    const k = spring(seg(lt, 0.1, 0.8));
+    c.save(); c.translate(540, 960 + (1 - k) * 300); c.globalAlpha *= Math.min(1, k * 2);
+    VK.card(-170, -320, 340, 640, 54);
+    VK.rrect(-152, -302, 304, 604, 40, '#121318');
+    VK.rrect(-40, -288, 80, 18, 9, '#000');
+    for (let i = 0; i < 9; i++) VK.rrect(-110 + (i % 3) * 80, -220 + Math.floor(i / 3) * 90, 60, 60, 18, ORBIT[i % 8][1] + '55');
+    c.restore();
+    ORBIT.forEach(([kind, col], i) => {
+      const a = (i / ORBIT.length) * Math.PI * 2 + lt * 0.35, kk = spring(seg(lt, 0.3 + i * 0.12, 0.8 + i * 0.12));
+      VK.pop(kk, 540 + Math.cos(a) * 390, 960 + Math.sin(a) * 360, () => disc(kind, 0, 0, 52, col));
+    });
+  }
+
+  // ---------- what IT means ----------
+  function sceneWhat({ p, lt }) {
+    ring(540, 600, 150, seg(lt, 0, 1.2));
+    VK.pop(spring(seg(lt, 0.1, 0.6)), 540, 600, () => { VK.text('60', 0, -8, { size: 150, weight: 700 }); VK.text('seconds', 0, 80, { size: 36, weight: 600, color: T.sub }); });
+    VK.wordsIn('IT in 60 Seconds', 540, 870, 92, lt, 0.3, { align: 'center' });
+    rise(seg(p, 0.35, 0.5), () => {
+      VK.card(CX, 950, CW, 380, 44);
+      VK.text('IT = Information Technology', 540, 1020, { size: 50, weight: 700, color: T.accent, maxW: 820 });
+      [['phone', 'phones', 0.6], ['laptop', 'computers', 0.72], ['globe', 'the internet', 0.84]].forEach(([kind, label, t0], i) => {
+        const x = 260 + i * 280;
+        VK.pop(spring(seg(p, t0, t0 + 0.08)), x, 1150, () => disc(kind, 0, 0, 62, T.accent2));
+        VK.alpha(seg(p, t0, t0 + 0.08), () => VK.text(label, x, 1265, { size: 36, weight: 500, fam: BODY, color: T.ink }));
+      });
+    }, 120);
+  }
+
+  // ---------- the promise ----------
+  function scenePromise({ p, lt }) {
+    VK.headline('One topic. Plain words.', 'short videos anyone can follow', lt);
+    const rows = [
+      { y: 430, t0: 0.12, icon: 'phone', title: 'One everyday thing', sub: 'something you use every day' },
+      { y: 720, t0: 0.42, icon: 'chat', title: 'In plain words', sub: 'no tech words left unexplained' },
+      { y: 1010, t0: 0.66, icon: 'clock', title: 'In about a minute', sub: 'short enough for a coffee break' },
+    ];
+    rows.forEach(r => rise(seg(p, r.t0, r.t0 + 0.14), () => {
+      VK.card(CX, r.y, CW, 250, 40);
+      disc(r.icon, 200, r.y + 125, 60, T.accent);
+      VK.text(r.title, 300, r.y + 100, { size: 54, weight: 700, align: 'left', maxW: 640 });
+      VK.text(r.sub, 300, r.y + 165, { size: 36, weight: 500, fam: BODY, color: T.sub, align: 'left', maxW: 640 });
+    }, 100));
+  }
+
+  // ---------- topic tiles: everyday (left) and safety (right) ----------
+  const LEFT = [['video', 'Why video calls', 'freeze'], ['pin', 'How maps know', 'there\'s traffic'], ['power', 'Why restarting', 'works']];
+  const RIGHT = [['lock', 'Never share', 'your OTP'], ['key', 'Don\'t reuse', 'passwords'], ['mic', 'Don\'t trust', 'a voice alone']];
+  function tile(x, y, [kind, l1, l2], col, k, dim) {
+    if (k <= 0) return;
+    const c = ctx(); c.save(); c.globalAlpha *= Math.min(1, k * 2) * (dim ? 0.45 : 1);
+    c.translate(x + 215, y + 130); c.scale(spring(k), spring(k)); c.translate(-(x + 215), -(y + 130));
+    VK.card(x, y, 430, 260, 36);
+    disc(kind, x + 80, y + 80, 46, col);
+    VK.text(l1, x + 40, y + 165, { size: 40, weight: 700, align: 'left', maxW: 360 });
+    VK.text(l2, x + 40, y + 215, { size: 40, weight: 700, color: col, align: 'left', maxW: 360 });
+    c.restore();
+  }
+  function sceneExamples({ p, lt }) {
+    VK.headline('Everyday questions', 'how the tech you use really works', lt);
+    LEFT.forEach((t, i) => tile(90, 430 + i * 290, t, T.accent2, seg(p, 0.1 + i * 0.22, 0.24 + i * 0.22)));
+  }
+  function sceneSafety({ p, lt }) {
+    VK.headline('And staying safe', 'from scams that target families', lt);
+    LEFT.forEach((t, i) => tile(90, 430 + i * 290, t, T.accent2, 1, true));
+    RIGHT.forEach((t, i) => tile(560, 430 + i * 290, t, T.accent, seg(p, 0.3 + i * 0.2, 0.44 + i * 0.2)));
+  }
+
+  // ---------- we build simulations: real frames from our videos ----------
+  function sceneBuild({ p, lt, cd }) {
+    VK.headline('We build it, so you can see it', 'a small simulation for every topic', lt);
+    if (!FRAMES.length) return;
+    const c = ctx(), per = cd / FRAMES.length, f = Math.min(FRAMES.length - 1, Math.floor(lt / per)), lf = lt - f * per;
+    const slide = easeInOut(seg(lf, 0, 0.35));
+    const PW = 432, PH = 768, px = 540 - PW / 2, py = 440;
+    rise(seg(lt, 0.05, 0.6), () => {
+      // neighbours peeking at the sides
+      [-1, 1].forEach(side => {
+        const n = FRAMES[(f + side + FRAMES.length) % FRAMES.length];
+        c.save(); c.globalAlpha *= 0.35; c.translate(540 + side * 420, py + PH / 2); c.scale(0.72, 0.72);
+        c.beginPath(); c.roundRect(-PW / 2, -PH / 2, PW, PH, 36); c.clip(); c.drawImage(n.img, -PW / 2, -PH / 2, PW, PH); c.restore();
+      });
+      VK.card(px - 20, py - 20, PW + 40, PH + 40, 56);
+      c.save(); c.beginPath(); c.roundRect(px, py, PW, PH, 40); c.clip();
+      const prev = FRAMES[(f - 1 + FRAMES.length) % FRAMES.length];
+      if (f > 0 && slide < 1) c.drawImage(prev.img, px - PW * slide, py, PW, PH);
+      c.drawImage(FRAMES[f].img, px + (f > 0 ? PW * (1 - slide) : 0), py, PW, PH);
+      c.restore();
+      VK.pop(spring(seg(lf, 0.15, 0.5)), 540, 1290, () => VK.pill(FRAMES[f].label, 0, 0, T.accent, 'rgba(15,16,19,0.95)', 32));
+    });
+  }
+
+  // ---------- checked ----------
+  function sceneChecked({ p, lt }) {
+    VK.headline('Every fact is checked', 'before anything is posted', lt);
+    const rows = ['Facts checked with trusted sources', 'Sources saved with every script', 'Every video watched before posting'];
+    rise(seg(lt, 0.05, 0.5), () => {
+      VK.card(CX, 430, CW, 600, 48);
+      rows.forEach((r, i) => {
+        const y = 560 + i * 170, k = seg(p, 0.15 + i * 0.22, 0.3 + i * 0.22);
+        VK.rrect(140, y - 60, 800, 120, 28, 'rgba(255,255,255,0.03)', T.border, 2);
+        VK.text(r, 190, y + 2, { size: 40, weight: 600, align: 'left', maxW: 600 });
+        VK.pop(spring(k), 870, y, () => { VK.rrect(-40, -40, 80, 80, 40, T.good + '22', T.good, 4); VK.icon('check', 0, 0, 48, T.good); });
+      });
+    });
+  }
+
+  // ---------- who it's for ----------
+  function person(x, y, s, col, k, label) {
+    VK.pop(spring(k), x, y, () => {
+      const c = ctx();
+      c.fillStyle = col; c.beginPath(); c.arc(0, -70 * s, 52 * s, 0, Math.PI * 2); c.fill();
+      c.beginPath(); c.roundRect(-80 * s, 0, 160 * s, 150 * s, [80 * s, 80 * s, 20 * s, 20 * s]); c.fill();
+    });
+    VK.alpha(k, () => VK.text(label, x, 920, { size: 40, weight: 600, color: T.ink }));
+  }
+  function sceneWho({ p, lt }) {
+    VK.headline('Made for everyone', 'every age, no tech background needed', lt);
+    person(250, 700, 1.15, '#C9B8A6', seg(p, 0.12, 0.22), 'Grandparents');
+    person(540, 700, 1.05, T.accent2, seg(p, 0.22, 0.32), 'Parents');
+    person(830, 740, 0.8, T.accent, seg(p, 0.3, 0.4), 'Kids');
+    rise(seg(p, 0.5, 0.62), () => {
+      VK.card(CX, 1030, CW, 230, 40);
+      disc('phone', 200, 1145, 56, T.good);
+      VK.text('If you can use a phone,', 290, 1110, { size: 48, weight: 700, align: 'left', maxW: 660 });
+      VK.text('you can follow along.', 290, 1180, { size: 48, weight: 700, color: T.good, align: 'left', maxW: 660 });
+    }, 100);
+  }
+
+  // ---------- share with family ----------
+  function sceneShare({ p, lt }) {
+    VK.headline('Share it with family', 'someone who uses a phone', lt);
+    const c = ctx(), src = [300, 820];
+    rise(seg(lt, 0.05, 0.5), () => { VK.card(170, 600, 260, 440, 44); disc('share', 300, 820, 80, T.accent); });
+    [[780, 560, '#C9B8A6'], [800, 820, T.accent2], [780, 1080, T.accent]].forEach(([x, y, col], i) => {
+      const k = seg(p, 0.3 + i * 0.12, 0.5 + i * 0.12);
+      if (k <= 0) return;
+      c.save(); c.strokeStyle = 'rgba(255,194,74,0.5)'; c.lineWidth = 6; c.setLineDash([14, 14]); c.lineDashOffset = -lt * 60;
+      c.beginPath(); c.moveTo(430, src[1]); c.lineTo(430 + (x - 90 - 430) * easeOut(k), src[1] + (y - src[1]) * easeOut(k)); c.stroke(); c.restore();
+      VK.pop(spring(seg(k, 0.6, 1)), x, y, () => { VK.rrect(-80, -80, 160, 160, 80, col + '30', col, 4); VK.icon('user', 0, 6, 90, col); });
+    });
+  }
+
+  function sceneOutro(args) {
+    VK.sceneOutro(args);
+    VK.alpha(seg(args.lt, 0.6, 1), () => VK.text('New videos every day', 540, 1270, { size: 44, weight: 500, fam: BODY, color: T.sub }));
+  }
+
+  const S = (layout, draw) => ({ layout, draw });
+  VK.start({
+    cues: CUES, theme: 'v2', noCaptions: ['hook', 'outro'], waitFor: imagesReady,
+    scenes: {
+      hook: S('hook', sceneHook), what: S('what', sceneWhat), promise: S('promise', scenePromise),
+      examples: S('tiles', sceneExamples), safety: S('tiles', sceneSafety), build: S('build', sceneBuild),
+      checked: S('checked', sceneChecked), who: S('who', sceneWho), share: S('share', sceneShare), outro: S('outro', sceneOutro),
+    },
+  });
+  window.SIM.cover = VK.cueStart('promise') - 0.1;    // logo + "IT = Information Technology"
+}
+
+if (new URLSearchParams(location.search).get('video') === '1') initVideo();
+})();
+</script>
+</body>
+</html>

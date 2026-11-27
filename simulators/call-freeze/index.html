@@ -1,0 +1,334 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Why Video Calls Freeze · IT in 60 Seconds</title>
+<meta name="description" content="Why the picture freezes on a video call while the sound keeps going. Slide the connection speed and watch which data still fits.">
+<style>
+  :root {
+    --bg: #070b14; --bg2: #0e1830; --card: #111c33; --field: #0a1224; --line: #22314f;
+    --text: #eef3ff; --dim: #93a1c3; --cyan: #38d9ff; --blue: #5b8cff; --green: #39ff88; --red: #ff3b5c; --yellow: #ffd23f;
+    --radius: 16px;
+  }
+  * { box-sizing: border-box; }
+  html { color-scheme: dark; background: var(--bg2); }
+  body { margin: 0; background: linear-gradient(180deg, var(--bg), var(--bg2)) fixed; color: var(--text);
+    font: 16px/1.5 "Segoe UI", Inter, Roboto, system-ui, sans-serif; }
+  main { max-width: 760px; margin: 0 auto; padding: 32px 16px 48px; }
+  .brand { margin: 0 0 8px; color: var(--cyan); font-weight: 800; letter-spacing: .12em; text-transform: uppercase; font-size: 13px; }
+  h1 { margin: 0 0 8px; font-size: clamp(28px, 6vw, 40px); line-height: 1.15; }
+  h2 { margin: 0 0 8px; font-size: 20px; }
+  .lead { margin: 0 0 24px; color: var(--dim); }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 20px; margin: 0 0 16px; }
+  label { display: block; font-weight: 700; margin: 0 0 8px; }
+  input[type=range] { width: 100%; accent-color: var(--cyan); }
+  input:focus-visible { outline: 2px solid var(--cyan); outline-offset: 2px; }
+  canvas.road { display: block; width: 100%; height: auto; aspect-ratio: 1000 / 260; margin-top: 12px; }
+  .status { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; margin-top: 12px; }
+  .status div { background: var(--field); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; }
+  .status span { display: block; color: var(--dim); font-size: 14px; }
+  .status b { font-size: 22px; }
+  .ok { color: var(--green); } .bad { color: var(--red); } .warn { color: var(--yellow); }
+  .speed { font-variant-numeric: tabular-nums; color: var(--cyan); }
+  ul { margin: 0; padding-left: 20px; } li { margin: 6px 0; }
+  footer { color: var(--dim); font-size: 13px; }
+  a { color: var(--cyan); }
+
+  #stage { display: none; }
+  body.video { background: #000; display: grid; place-items: center; min-height: 100vh; overflow: hidden; }
+  body.video main { display: none; }
+  body.video #stage { display: block; width: min(100vw, calc(100vh * 9 / 16)); height: auto; aspect-ratio: 9 / 16; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <p class="brand">IT in 60 Seconds</p>
+    <h1>Why does the video freeze, but the sound keeps going?</h1>
+    <p class="lead">A call is sent as small packets of data. Video needs far more data than your voice, so on a weak connection the video is the first to go.</p>
+  </header>
+
+  <section class="card">
+    <label for="speed">Your connection: <span class="speed" id="speedLabel">2,000 kbps</span></label>
+    <input id="speed" type="range" min="50" max="2500" step="10" value="2000">
+    <canvas id="road" class="road" width="1000" height="260" aria-label="Packets of voice and video traveling through the connection"></canvas>
+    <div class="status" aria-live="polite">
+      <div><span>Your voice (about 80 kbps)</span><b id="voice" class="ok">Clear</b></div>
+      <div><span>Video (600 to 1,200 kbps)</span><b id="video" class="ok">HD</b></div>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>What's happening</h2>
+    <ul>
+      <li>Voice is light: about 60 to 80 kbps. HD video (720p) needs about 1,200 kbps, roughly 15 times more.</li>
+      <li>When the connection can't carry everything, many apps keep the voice and lower or drop the video.</li>
+      <li>Your screen keeps showing the last picture that arrived. That's the freeze.</li>
+      <li>Weak signal? Turn your camera off, or move closer to the Wi-Fi router.</li>
+    </ul>
+  </section>
+
+  <footer>
+    <p>Data figures: Zoom's published bandwidth needs for 1:1 calls (audio 60 to 80 kbps, high-quality video 600 kbps, 720p HD 1.2 Mbps). Other apps differ.</p>
+    <p><a href="?video=1">Watch the video version</a></p>
+  </footer>
+</main>
+
+<canvas id="stage" width="1080" height="1920" aria-label="Video call freeze animation"></canvas>
+
+<script src="../shared/video-kit.js"></script>
+<script>
+(() => {
+'use strict';
+const $ = s => document.querySelector(s);
+const fmt = v => Math.round(v).toLocaleString('en-US');
+const VOICE_KBPS = 80, SD_KBPS = 600, HD_KBPS = 1200;   // Zoom's published 1:1 figures
+const BLUE = '#5b8cff';
+
+// What a call app keeps at a given connection speed: voice first, then as much video as fits.
+function plan(kbps) {
+  const voice = kbps >= VOICE_KBPS;
+  const room = kbps - VOICE_KBPS;
+  const video = room >= HD_KBPS ? 'HD' : room >= SD_KBPS ? 'lower quality' : 'frozen';
+  return { voice, video };
+}
+
+// ============ interactive mode ============
+function initInteractive() {
+  const slider = $('#speed'), cv = $('#road'), ctx = cv.getContext('2d');
+  function setStatus() {
+    const k = Number(slider.value), p = plan(k);
+    $('#speedLabel').textContent = `${fmt(k)} kbps`;
+    const v = $('#voice'), vd = $('#video');
+    v.textContent = p.voice ? 'Clear' : 'Breaking up'; v.className = p.voice ? 'ok' : 'bad';
+    vd.textContent = p.video === 'HD' ? 'HD' : p.video === 'frozen' ? 'Frozen' : 'Lower quality';
+    vd.className = p.video === 'HD' ? 'ok' : p.video === 'frozen' ? 'bad' : 'warn';
+  }
+  function draw(now) {
+    const t = now / 1000, k = Number(slider.value), p = plan(k);
+    const h = 40 + 140 * Math.min(1, k / 2000);
+    ctx.clearRect(0, 0, cv.width, cv.height);
+    ctx.fillStyle = '#0a1224'; ctx.beginPath(); ctx.roundRect(60, 130 - h / 2, 880, h, h / 2); ctx.fill();
+    ctx.save(); ctx.beginPath(); ctx.roundRect(60, 130 - h / 2, 880, h, h / 2); ctx.clip();
+    if (p.video !== 'frozen') {
+      const every = p.video === 'HD' ? 0.18 : 0.36;
+      for (let i = 0; i < 40; i++) {
+        const x = 60 + ((t * 260 + i * every * 260) % 940);
+        ctx.fillStyle = BLUE; ctx.beginPath(); ctx.roundRect(x - 26, 130 - Math.min(60, h * 0.3) - 10, 52, Math.min(60, h * 0.4), 8); ctx.fill();
+      }
+    }
+    if (p.voice) {
+      for (let i = 0; i < 20; i++) {
+        const x = 60 + (((t * 260) + i * 110) % 940);
+        ctx.fillStyle = '#39ff88'; ctx.beginPath(); ctx.arc(x, 130 + Math.min(40, h * 0.25), 12, 0, Math.PI * 2); ctx.fill();
+      }
+    }
+    ctx.restore();
+    ctx.strokeStyle = '#38d9ff'; ctx.lineWidth = 3; ctx.beginPath(); ctx.roundRect(60, 130 - h / 2, 880, h, h / 2); ctx.stroke();
+    ctx.font = '700 22px "Segoe UI", Arial, sans-serif'; ctx.textBaseline = 'middle';
+    ctx.fillStyle = '#39ff88'; ctx.fillText('voice', 70, 240); ctx.fillStyle = BLUE; ctx.fillText('video', 160, 240);
+    requestAnimationFrame(draw);
+  }
+  slider.addEventListener('input', setStatus);
+  setStatus(); requestAnimationFrame(draw);
+}
+
+// ============ video mode (?video=1) ============
+function initVideo() {
+  const VK = window.VideoKit;
+  const { COL, seg, easeOut, easeInOut, easeBack, clamp } = VK;
+  const RATIO = HD_KBPS / VOICE_KBPS;   // 15
+
+  const CUES = [
+    { id: 'hook', d: 3.8, say: 'Your video call freezes, but you can still hear them. Why?',
+      cap: 'Your video call freezes, but you can still hear them. Why?' },
+    { id: 'packets', d: 5.0, say: 'A call travels as tiny packets of data, like cars on a road between your phones.',
+      cap: 'A call travels as tiny packets of data, like cars on a road between your phones.' },
+    { id: 'sizes', d: 4.6, say: 'Your voice is light. HD video needs about fifteen times more data.',
+      cap: 'Your voice is light. HD video needs about 15 times more data.' },
+    { id: 'weak', d: 4.8, say: 'When your signal gets weak, the road gets narrow, and not everything fits.',
+      cap: 'When your signal gets weak, the road gets narrow, and not everything fits.' },
+    { id: 'choice', d: 4.4, say: 'So many apps keep your voice first, and drop video to make room.',
+      cap: 'So many apps keep your voice first, and drop video to make room.' },
+    { id: 'freeze', d: 5.0, say: "Your screen keeps showing the last picture that made it through. That's the freeze.",
+      cap: "Your screen keeps showing the last picture that made it through. That's the freeze." },
+    { id: 'tip', d: 4.4, say: 'Tip: on a weak signal, turn your camera off. Your voice gets more room.',
+      cap: 'Tip: on a weak signal, turn your camera off. Your voice gets more room.' },
+    { id: 'lesson', d: 5.0, say: "Voice first, video second. That's why the picture stops, but the sound keeps going.",
+      cap: "Voice first, video second. That's why the picture stops, but the sound keeps going." },
+    { id: 'outro', d: 2.6, say: 'Follow for more IT in sixty seconds.', cap: 'Follow for more IT in 60 seconds.' },
+  ];
+
+  // ---------- call window: illustrated person (not a real person) + live sound bars ----------
+  function callWindow(x, y, w, h, t, o = {}) {
+    const ctx = VK.ctx, frozen = o.frozenAt !== undefined, vt = frozen ? o.frozenAt : t;
+    VK.rrect(x, y, w, h, 36, '#0b1426', COL.line, 4);
+    const vx = x + 24, vy = y + 24, vw = w - 48, vh = h - 170;
+    const g = ctx.createLinearGradient(0, vy, 0, vy + vh);
+    g.addColorStop(0, '#24496f'); g.addColorStop(1, '#142a45');
+    VK.rrect(vx, vy, vw, vh, 24, g);
+    ctx.save(); ctx.beginPath(); ctx.roundRect(vx, vy, vw, vh, 24); ctx.clip();
+    const cx = vx + vw / 2 + Math.sin(vt * 1.7) * 16, cy = vy + vh * 0.42 + Math.sin(vt * 2.3) * 8, hr = vh * 0.17;
+    ctx.fillStyle = '#3a7bd5'; ctx.beginPath(); ctx.ellipse(cx, vy + vh + vh * 0.05, vw * 0.3, vh * 0.36, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#e8a87c'; ctx.fillRect(cx - hr * 0.35, cy + hr * 0.6, hr * 0.7, hr * 0.8);
+    ctx.beginPath(); ctx.arc(cx, cy, hr, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#2b1d16'; ctx.beginPath(); ctx.arc(cx, cy - hr * 0.15, hr * 1.03, Math.PI * 1.05, Math.PI * 1.95); ctx.fill();
+    ctx.fillStyle = '#1b1b2a';
+    ctx.beginPath(); ctx.arc(cx - hr * 0.38, cy + hr * 0.05, hr * 0.09, 0, Math.PI * 2); ctx.arc(cx + hr * 0.38, cy + hr * 0.05, hr * 0.09, 0, Math.PI * 2); ctx.fill();
+    const mouth = hr * (0.06 + 0.16 * Math.abs(Math.sin(vt * 11)));
+    ctx.fillStyle = '#7a2e2e'; ctx.beginPath(); ctx.ellipse(cx, cy + hr * 0.48, hr * 0.26, mouth, 0, 0, Math.PI * 2); ctx.fill();
+    if (frozen) { ctx.fillStyle = 'rgba(6,16,28,0.35)'; ctx.fillRect(vx, vy, vw, vh); }
+    ctx.restore();
+    const tag = frozen ? 'FROZEN' : 'LIVE', tagC = frozen ? COL.red : COL.green;
+    VK.pill(tag, vx + vw - 120, vy + 50, tagC, 'rgba(6,16,28,0.85)', 28);
+    // sound bars always follow real time
+    const sy = vy + vh + 72, bars = 20, x0 = vx + 170, bw = (vw - 180) / bars;
+    VK.text('SOUND', vx + 14, sy, { size: 36, weight: 900, align: 'left', color: COL.green });
+    for (let i = 0; i < bars; i++) {
+      const a = Math.abs(Math.sin(t * 9 + i * 0.7) * Math.sin(t * 3.1 + i * 1.3));
+      const bh = 14 + 76 * a;
+      VK.rrect(x0 + i * bw + 3, sy - bh / 2, bw - 6, bh, 4, COL.green);
+    }
+  }
+
+  // ---------- the "road": packets between two phones ----------
+  const DX0 = 90, DX1 = 990, PX0 = 215, PX1 = 900, PY = 780, SPEED = 300, ENTER = PX0 - 20;
+  const VIDEO_EVERY = 0.3, VOICE_EVERY = 0.33;
+  const pipeH = tt => {
+    const a = VK.cueStart('weak'), d = VK.cueDur('weak');
+    return 170 - 100 * easeInOut(seg(tt, a + d * 0.15, a + d * 0.6));
+  };
+  const cameraOffAt = () => VK.cueStart('tip') + VK.cueDur('tip') * 0.45;
+  function phoneIcon(x, y, label) {
+    VK.rrect(x - 46, y - 82, 92, 164, 18, '#0b1426', COL.dim, 4);
+    VK.rrect(x - 34, y - 64, 68, 120, 8, 'rgba(56,217,255,0.15)');
+    VK.text(label, x, y + 125, { size: 32, weight: 900, color: COL.dim });
+  }
+  function road(t, o = {}) {
+    const ctx = VK.ctx, h = pipeH(t);
+    const voiceY = PY + ((h - 70) / 100) * 50, videoY = PY - ((h - 70) / 100) * 28;
+    VK.rrect(PX0, PY - h / 2, PX1 - PX0, h, h / 2, 'rgba(10,18,36,0.95)');
+    const travel = (DX1 - DX0) / SPEED;
+    for (let k = Math.ceil((t - travel - 2) / VIDEO_EVERY); k <= Math.floor(t / VIDEO_EVERY); k++) {
+      const spawn = k * VIDEO_EVERY;
+      if (o.cameraOff && spawn >= cameraOffAt()) continue;
+      const tEnter = spawn + (ENTER - DX0) / SPEED, blocked = pipeH(tEnter) < 95 && t > tEnter;
+      let x = DX0 + (t - spawn) * SPEED, y = videoY, a = 1;
+      if (blocked) {
+        const stuck = t - tEnter;
+        x = ENTER - (k % 2) * 16; y = videoY + Math.sin(k * 7 + t * 30) * 5;
+        if (stuck > 0.35) { const f = stuck - 0.35; y += 520 * f * f; a = clamp(1 - f * 1.1, 0, 1); }
+        if (a <= 0) continue;
+      } else if (x > DX1) continue;
+      VK.alpha(a, () => VK.rrect(x - 30, y - 40, 60, 80, 12, blocked ? COL.red : BLUE));
+    }
+    for (let k = Math.ceil((t - travel) / VOICE_EVERY); k <= Math.floor(t / VOICE_EVERY); k++) {
+      const spawn = k * VOICE_EVERY + 0.1;
+      const x = DX0 + (t - spawn) * SPEED;
+      if (spawn > t || x > DX1) continue;
+      ctx.fillStyle = COL.green; ctx.beginPath(); ctx.arc(x, voiceY, 15, 0, Math.PI * 2); ctx.fill();
+    }
+    VK.rrect(PX0, PY - h / 2, PX1 - PX0, h, h / 2, null, COL.cyan, 4);
+    phoneIcon(DX0 - 10, PY, 'THEM'); phoneIcon(DX1 + 10, PY, 'YOU');
+    if (o.legend !== false) {
+      ctx.fillStyle = COL.green; ctx.beginPath(); ctx.arc(330, 1010, 15, 0, Math.PI * 2); ctx.fill();
+      VK.text('voice', 360, 1010, { size: 38, weight: 800, align: 'left', color: COL.green });
+      VK.rrect(580, 985, 40, 50, 8, BLUE);
+      VK.text('video', 640, 1010, { size: 38, weight: 800, align: 'left', color: BLUE });
+    }
+    return h;
+  }
+  function signalBars(x, y, lit) {
+    for (let i = 0; i < 4; i++) {
+      const bh = 22 + i * 18;
+      VK.rrect(x + i * 26, y - bh, 18, bh, 4, i < lit ? COL.green : 'rgba(141,155,189,0.3)');
+    }
+  }
+
+  function sceneHook({ lt, t }) {
+    VK.pop(easeBack(seg(lt, -0.1, 0.2)), 540, 380, () => VK.text('THE VIDEO FREEZES', 0, 0, { size: 84, weight: 900, maxW: 960 }));
+    VK.pop(easeBack(seg(lt, 0.25, 0.55)), 540, 480, () => VK.text('BUT YOU CAN STILL HEAR THEM', 0, 0, { size: 60, weight: 900, color: COL.cyan, maxW: 960 }));
+    const start = VK.cueStart('hook');
+    callWindow(110, 580, 860, 700, t, lt > 0.5 ? { frozenAt: start + 0.5 } : {});
+  }
+  function scenePackets({ t, p }) {
+    VK.text('A CALL = TINY PACKETS', 540, 400, { size: 72, weight: 900, maxW: 960 });
+    VK.alpha(seg(p, 0.5, 0.65), () => VK.text('like cars on a road', 540, 490, { size: 48, weight: 800, color: COL.dim }));
+    road(t);
+  }
+  function sceneSizes({ p }) {
+    VK.text('DATA NEEDED EVERY SECOND', 540, 390, { size: 46, weight: 800, color: COL.dim });
+    const x0 = 120, wMax = 840;
+    VK.alpha(easeOut(seg(p, 0.03, 0.15)), () => {
+      VK.text('YOUR VOICE', x0, 520, { size: 52, weight: 900, align: 'left', color: COL.green });
+      VK.rrect(x0, 565, wMax * VOICE_KBPS / HD_KBPS, 76, 18, COL.green);
+      VK.text(`about ${VOICE_KBPS} kbps`, x0 + 90, 603, { size: 40, weight: 800, align: 'left' });
+    });
+    const k = easeOut(seg(p, 0.42, 0.72));
+    VK.alpha(seg(p, 0.4, 0.5), () => {
+      VK.text('HD VIDEO', x0, 760, { size: 52, weight: 900, align: 'left', color: BLUE });
+      VK.rrect(x0, 805, Math.max(40, wMax * k), 76, 18, BLUE);
+      VK.text(`about ${fmt(HD_KBPS * k)} kbps`, x0, 935, { size: 40, weight: 800, align: 'left' });
+    });
+    VK.pop(easeBack(seg(p, 0.72, 0.85)), 540, 1100, () => VK.text(`${RATIO}x MORE DATA`, 0, 0, { size: 104, weight: 900, color: COL.yellow, maxW: 960 }));
+    VK.alpha(seg(p, 0.8, 0.9), () => VK.text("figures: Zoom's published needs", 540, 1200, { size: 32, color: COL.dim }));
+  }
+  function sceneWeak({ t, p }) {
+    VK.text('WEAK SIGNAL', 540, 400, { size: 84, weight: 900, color: COL.orange });
+    VK.text('= a narrow road', 540, 490, { size: 52, weight: 800, color: COL.dim });
+    const h = road(t);
+    signalBars(880, 640, h > 150 ? 4 : h > 120 ? 3 : h > 90 ? 2 : 1);
+    VK.alpha(seg(p, 0.7, 0.82), () => VK.text('NOT EVERYTHING FITS', 540, 1130, { size: 64, weight: 900, color: COL.red, maxW: 960 }));
+  }
+  function sceneChoice({ t, p }) {
+    VK.pop(easeBack(seg(p, 0.05, 0.25)), 540, 420, () => VK.pill('VOICE FIRST', 0, 0, COL.green, 'rgba(6,16,28,0.92)', 56));
+    road(t);
+    signalBars(880, 640, 1);
+    VK.alpha(seg(p, 0.55, 0.7), () => VK.text('video dropped', ENTER + 20, 1130, { size: 48, weight: 900, color: COL.red, align: 'left' }));
+  }
+  function sceneFreeze({ t, p }) {
+    VK.text('THE LAST PICTURE', 540, 380, { size: 72, weight: 900 });
+    VK.text('THAT MADE IT THROUGH', 540, 465, { size: 56, weight: 900, color: COL.dim });
+    callWindow(110, 560, 860, 700, t, { frozenAt: 3.1 });
+    VK.alpha(seg(p, 0.4, 0.55), () => VK.text('sound is still live', 540, 1320, { size: 44, weight: 900, color: COL.green }));
+  }
+  function cameraOff(x, y, k) {
+    const ctx = VK.ctx;
+    VK.pop(k, x, y, () => {
+      VK.rrect(-110, -70, 160, 140, 24, '#0b1426', COL.text, 6);
+      ctx.fillStyle = COL.text; ctx.beginPath(); ctx.moveTo(60, -20); ctx.lineTo(120, -55); ctx.lineTo(120, 55); ctx.lineTo(60, 20); ctx.closePath(); ctx.fill();
+      ctx.strokeStyle = COL.red; ctx.lineWidth = 14; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(-130, -95); ctx.lineTo(140, 95); ctx.stroke();
+    });
+  }
+  function sceneTip({ t, p }) {
+    VK.text('TIP', 540, 370, { size: 52, weight: 900, color: COL.yellow });
+    VK.text('TURN YOUR CAMERA OFF', 540, 450, { size: 70, weight: 900, maxW: 960 });
+    cameraOff(540, 590, easeBack(seg(p, 0.3, 0.45)));
+    road(t, { cameraOff: true });
+    VK.alpha(seg(p, 0.75, 0.88), () => VK.text('your voice gets more room', 540, 1130, { size: 52, weight: 900, color: COL.green }));
+  }
+  function sceneLesson({ t, p }) {
+    VK.pop(easeBack(seg(p, 0, 0.12)), 540, 400, () => VK.text('VOICE FIRST', 0, 0, { size: 104, weight: 900, color: COL.green }));
+    VK.pop(easeBack(seg(p, 0.12, 0.25)), 540, 510, () => VK.text('VIDEO SECOND', 0, 0, { size: 84, weight: 900, color: BLUE }));
+    VK.alpha(seg(p, 0.3, 0.42), () => callWindow(170, 620, 740, 620, t, { frozenAt: 3.1 }));
+  }
+
+  const S = (layout, draw) => ({ layout, draw });
+  VK.start({
+    cues: CUES, cover: 1.3, noCaptions: ['hook'],
+    scenes: {
+      hook: S('hook', sceneHook), packets: S('road', scenePackets), sizes: S('sizes', sceneSizes), weak: S('road', sceneWeak),
+      choice: S('road', sceneChoice), freeze: S('freeze', sceneFreeze), tip: S('road', sceneTip), lesson: S('lesson', sceneLesson),
+      outro: S('outro', VK.sceneOutro),
+    },
+  });
+  window.CALL_STATS = { voiceKbps: VOICE_KBPS, hdKbps: HD_KBPS, ratio: RATIO };
+}
+
+if (new URLSearchParams(location.search).get('video') === '1') initVideo(); else initInteractive();
+})();
+</script>
+</body>
+</html>

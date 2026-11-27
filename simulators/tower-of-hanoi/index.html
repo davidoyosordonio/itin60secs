@@ -1,0 +1,453 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tower of Hanoi · IT in 60 Seconds</title>
+<meta name="description" content="Play the Tower of Hanoi, watch it solve itself, and see why 64 disks would take 585 billion years.">
+<style>
+  :root {
+    --bg: #070b14; --bg2: #0e1830; --card: #111c33; --field: #0a1224; --line: #22314f;
+    --text: #eef3ff; --dim: #93a1c3; --cyan: #38d9ff; --orange: #ff9f2e; --green: #39ff88; --red: #ff3b5c;
+    --radius: 16px;
+  }
+  * { box-sizing: border-box; }
+  html { color-scheme: dark; background: var(--bg2); }
+  body { margin: 0; background: linear-gradient(180deg, var(--bg), var(--bg2)) fixed; color: var(--text);
+    font: 16px/1.5 "Segoe UI", Inter, Roboto, system-ui, sans-serif; }
+  main { max-width: 760px; margin: 0 auto; padding: 32px 16px 48px; }
+  .brand { margin: 0 0 8px; color: var(--cyan); font-weight: 800; letter-spacing: .12em; text-transform: uppercase; font-size: 13px; }
+  h1 { margin: 0 0 8px; font-size: clamp(28px, 6vw, 40px); line-height: 1.15; }
+  h2 { margin: 0 0 8px; font-size: 20px; }
+  .lead { margin: 0 0 24px; color: var(--dim); }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 20px; margin: 0 0 16px; }
+  canvas.board { display: block; width: 100%; height: auto; aspect-ratio: 1000 / 520; background: var(--field); border-radius: 12px; cursor: pointer; touch-action: manipulation; }
+  .stats { display: flex; justify-content: center; gap: 24px; flex-wrap: wrap; margin: 12px 0 0; font-variant-numeric: tabular-nums; }
+  .stats b { font-size: 20px; }
+  .msg { text-align: center; min-height: 1.5em; margin: 8px 0 0; color: var(--dim); }
+  .msg.bad { color: var(--red); } .msg.good { color: var(--green); }
+  .controls { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; align-items: end; }
+  @media (max-width: 520px) { .controls { grid-template-columns: 1fr; } }
+  label { display: block; font-weight: 700; margin: 0 0 8px; }
+  select, button { font: inherit; color: inherit; }
+  select { width: 100%; padding: 12px; border-radius: 12px; border: 1px solid var(--line); background: var(--field); }
+  .buttons { display: flex; gap: 8px; grid-column: 1 / -1; flex-wrap: wrap; }
+  button { padding: 12px 20px; border-radius: 12px; border: 1px solid var(--line); background: #16233f; cursor: pointer; font-weight: 800; }
+  button.primary { background: var(--cyan); border-color: var(--cyan); color: #04121a; }
+  select:focus, button:focus-visible, canvas:focus-visible { outline: 2px solid var(--cyan); outline-offset: 2px; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; font-variant-numeric: tabular-nums; }
+  th, td { text-align: left; padding: 8px 6px; border-bottom: 1px solid var(--line); }
+  th { color: var(--dim); font-weight: 700; }
+  ul { margin: 0; padding-left: 20px; } li { margin: 6px 0; }
+  footer { color: var(--dim); font-size: 13px; }
+  a { color: var(--cyan); }
+
+  #stage { display: none; }
+  body.video { background: #000; display: grid; place-items: center; min-height: 100vh; overflow: hidden; }
+  body.video main { display: none; }
+  body.video #stage { display: block; width: min(100vw, calc(100vh * 9 / 16)); height: auto; aspect-ratio: 9 / 16; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <p class="brand">IT in 60 Seconds</p>
+    <h1>Tower of Hanoi</h1>
+    <p class="lead">Move every disk to the right pole. One disk at a time, and never put a bigger disk on a smaller one.</p>
+  </header>
+
+  <section class="card">
+    <canvas id="board" class="board" width="1000" height="520" tabindex="0" aria-label="Puzzle board. Click a pole to pick up its top disk, then click another pole to drop it."></canvas>
+    <p id="msg" class="msg" aria-live="polite">Click a pole to pick up its top disk, then click where to drop it.</p>
+    <div class="stats">
+      <span>Moves <b id="moves">0</b></span>
+      <span>Best possible <b id="best">7</b></span>
+    </div>
+  </section>
+
+  <section class="card controls">
+    <div>
+      <label for="n">Disks</label>
+      <select id="n"><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option><option>8</option></select>
+    </div>
+    <div>
+      <label for="speed">Auto-solve speed</label>
+      <select id="speed"><option value="2">Slow</option><option value="6" selected>Normal</option><option value="30">Fast</option></select>
+    </div>
+    <div class="buttons">
+      <button id="solve" class="primary" type="button">Auto-solve</button>
+      <button id="reset" type="button">Reset</button>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>Every disk doubles the work</h2>
+    <p class="note" style="color:var(--dim);margin:0 0 10px">The fewest moves for n disks is 2ⁿ − 1.</p>
+    <table>
+      <thead><tr><th>Disks</th><th>Fewest moves</th><th>At 1 move / second</th><th>At 1 billion / second</th></tr></thead>
+      <tbody id="growth"></tbody>
+    </table>
+  </section>
+
+  <section class="card">
+    <h2>How the auto-solver works</h2>
+    <ul>
+      <li>To move a stack of n disks: move the top n − 1 out of the way, move the biggest disk, then move the n − 1 back on top.</li>
+      <li>Each extra disk means doing the whole smaller job <strong>twice</strong>, plus one move. That's why the work doubles: <strong>exponential growth</strong>.</li>
+    </ul>
+  </section>
+
+  <footer>
+    <p>Times assume a non-stop mover. Age of the universe ≈ 13.8 billion years.</p>
+    <p><a href="?video=1">Watch the video version</a></p>
+  </footer>
+</main>
+
+<canvas id="stage" width="1080" height="1920" aria-label="Tower of Hanoi animation"></canvas>
+
+<script src="../shared/video-kit.js"></script>
+<script>
+(() => {
+'use strict';
+const $ = s => document.querySelector(s);
+const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
+const easeInOut = x => (x < 0.5 ? 4 * x * x * x : 1 - (-2 * x + 2) ** 3 / 2);
+const YEAR = 31557600;
+
+// ---------- puzzle logic (shared) ----------
+function solveMoves(n, from = 0, to = 2, via = 1, out = []) {
+  if (n === 0) return out;
+  solveMoves(n - 1, from, via, to, out);
+  out.push([from, to]);
+  solveMoves(n - 1, via, to, from, out);
+  return out;
+}
+const startPegs = n => [Array.from({ length: n }, (_, i) => n - i), [], []]; // bottom -> top, size n..1
+function pegsAfter(n, moves, k) {
+  const pegs = startPegs(n);
+  for (let i = 0; i < k; i++) { const [a, b] = moves[i]; pegs[b].push(pegs[a].pop()); }
+  return pegs;
+}
+
+// Draw 3 poles + disks. moving = { disk, from, to, f } animates one disk along a lift-over-and-drop path.
+function diskColor(size, n) { return `hsl(${200 - (size - 1) * (170 / Math.max(1, n - 1))}, 90%, 60%)`; }
+function drawTowers(ctx, r, n, pegs, o = {}) {
+  const baseY = r.y + r.h - 16, poleH = r.h * 0.78, poleTop = baseY - poleH;
+  const cx = i => r.x + r.w * (i * 2 + 1) / 6;
+  const dh = Math.min(o.maxDiskH ?? 44, (poleH - 24) / Math.max(n, 3));
+  const minW = r.w * 0.075, maxW = r.w * 0.31;
+  const dw = s => (n === 1 ? maxW : minW + ((maxW - minW) * (s - 1)) / (n - 1));
+  ctx.fillStyle = 'rgba(141,155,189,0.55)';
+  ctx.beginPath(); ctx.roundRect(r.x + r.w * 0.02, baseY, r.w * 0.96, 14, 7); ctx.fill();
+  for (let i = 0; i < 3; i++) {
+    ctx.fillStyle = o.highlightPeg === i ? '#38d9ff' : 'rgba(141,155,189,0.7)';
+    ctx.beginPath(); ctx.roundRect(cx(i) - 6, poleTop, 12, poleH, 6); ctx.fill();
+  }
+  const disk = (s, x, y, extra = {}) => {
+    const w = dw(s);
+    ctx.fillStyle = extra.color || diskColor(s, n);
+    ctx.beginPath(); ctx.roundRect(x - w / 2, y - dh + 3, w, dh - 6, Math.min(14, dh / 2)); ctx.fill();
+    if (extra.ring) { ctx.lineWidth = 4; ctx.strokeStyle = extra.ring; ctx.stroke(); }
+    if (o.labels && dh >= 26) {
+      ctx.fillStyle = '#06101c'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.font = `900 ${Math.round(dh * 0.5)}px "Segoe UI", Arial, sans-serif`; ctx.fillText(String(s), x, y - dh / 2 + 1);
+    }
+  };
+  pegs.forEach((stack, i) => stack.forEach((s, h) => {
+    const lifted = o.selected && o.selected.peg === i && h === stack.length - 1;
+    disk(s, cx(i), lifted ? poleTop - 20 : baseY - h * dh, lifted ? { ring: '#ffffff' } : {});
+  }));
+  if (o.moving) {
+    const { disk: s, from, to, f } = o.moving;
+    const y0 = baseY - pegs[from].length * dh, y1 = baseY - pegs[to].length * dh, lift = poleTop - 24;
+    let x = cx(from), y = y0;
+    if (f < 0.3) y = y0 + (lift - y0) * easeInOut(f / 0.3);
+    else if (f < 0.7) { y = lift; x = cx(from) + (cx(to) - cx(from)) * easeInOut((f - 0.3) / 0.4); }
+    else { x = cx(to); y = lift + (y1 - lift) * easeInOut((f - 0.7) / 0.3); }
+    disk(s, x, y, { ring: o.movingRing });
+  }
+}
+// State at progress x (in moves) with the current move animated.
+function drawSolve(ctx, r, n, moves, x, o = {}) {
+  const k = Math.min(Math.floor(x), moves.length), pegs = pegsAfter(n, moves, k);
+  if (k < moves.length && !o.noAnim) {
+    const [a, b] = moves[k];
+    const s = pegs[a].pop();
+    drawTowers(ctx, r, n, pegs, { ...o, moving: { disk: s, from: a, to: b, f: x - k } });
+  } else drawTowers(ctx, r, n, pegs, o);
+  return k;
+}
+const fmtInt = v => (typeof v === 'bigint' ? v.toLocaleString('en-US') : Math.round(v).toLocaleString('en-US'));
+function fmtDuration(sec) {
+  if (sec < 60) return `${Math.round(sec)} seconds`;
+  if (sec < 3600) return `${Math.round(sec / 60)} minutes`;
+  if (sec < 86400) return `${(sec / 3600).toFixed(1)} hours`;
+  if (sec < YEAR) return `${(sec / 86400).toFixed(1)} days`;
+  const y = sec / YEAR;
+  if (y < 1e3) return `${y.toFixed(1)} years`;
+  if (y < 1e6) return `${Math.round(y).toLocaleString('en-US')} years`;
+  if (y < 1e9) return `${(y / 1e6).toFixed(1)} million years`;
+  return `${(y / 1e9).toFixed(1)} billion years`;
+}
+
+// ============ interactive mode ============
+function initInteractive() {
+  const board = $('#board'), ctx = board.getContext('2d'), msg = $('#msg');
+  const movesEl = $('#moves'), bestEl = $('#best'), nSel = $('#n'), speedSel = $('#speed'), solveBtn = $('#solve');
+  const R = { x: 20, y: 30, w: 960, h: 470 };
+  let n, pegs, moves, selected = null, solving = false, solveX = 0, solveMovesList = [], last = 0;
+  const say = (text, cls = '') => { msg.textContent = text; msg.className = 'msg ' + cls; };
+
+  function draw() {
+    ctx.clearRect(0, 0, board.width, board.height);
+    if (solving) drawSolve(ctx, R, n, solveMovesList, solveX, { labels: n <= 6 });
+    else drawTowers(ctx, R, n, pegs, { labels: n <= 6, selected });
+    movesEl.textContent = (solving ? Math.min(Math.floor(solveX), solveMovesList.length) : moves).toLocaleString('en-US');
+  }
+  function reset() {
+    n = Number(nSel.value); pegs = startPegs(n); moves = 0; selected = null; solving = false;
+    solveBtn.textContent = 'Auto-solve';
+    bestEl.textContent = (2 ** n - 1).toLocaleString('en-US');
+    say('Click a pole to pick up its top disk, then click where to drop it.');
+    draw();
+  }
+  function pegAt(evt) {
+    const rect = board.getBoundingClientRect();
+    const x = ((evt.clientX - rect.left) / rect.width) * board.width;
+    return clamp(Math.floor(((x - R.x) / R.w) * 3), 0, 2);
+  }
+  function tryPeg(i) {
+    if (solving) return;
+    if (!selected) {
+      if (!pegs[i].length) return say('That pole is empty.', 'bad');
+      selected = { peg: i }; say(`Picked up disk ${pegs[i][pegs[i].length - 1]}. Now choose a pole.`);
+    } else {
+      const from = selected.peg, s = pegs[from][pegs[from].length - 1], top = pegs[i][pegs[i].length - 1];
+      selected = null;
+      if (i === from) say('Put it back.');
+      else if (top !== undefined && top < s) say(`Not allowed: disk ${s} is bigger than disk ${top}.`, 'bad');
+      else {
+        pegs[i].push(pegs[from].pop()); moves++;
+        if (pegs[2].length === n) say(moves === 2 ** n - 1 ? `Solved in ${moves} moves. That's perfect!` : `Solved in ${moves} moves. The best possible is ${2 ** n - 1}.`, 'good');
+        else say('');
+      }
+    }
+    draw();
+  }
+  board.addEventListener('click', e => tryPeg(pegAt(e)));
+  board.addEventListener('keydown', e => { if (['1', '2', '3'].includes(e.key)) tryPeg(Number(e.key) - 1); });
+  function frame(now) {
+    if (!solving) return;
+    solveX = Math.min(solveMovesList.length, solveX + Number(speedSel.value) * Math.min(0.1, (now - last) / 1000));
+    last = now; draw();
+    if (solveX >= solveMovesList.length) {
+      solving = false; pegs = pegsAfter(n, solveMovesList, solveMovesList.length); moves = solveMovesList.length;
+      solveBtn.textContent = 'Auto-solve'; say(`Solved in ${moves} moves, the fewest possible.`, 'good'); draw(); return;
+    }
+    requestAnimationFrame(frame);
+  }
+  solveBtn.addEventListener('click', () => {
+    if (solving) { reset(); return; }
+    n = Number(nSel.value); solveMovesList = solveMoves(n); solveX = 0; solving = true; selected = null;
+    solveBtn.textContent = 'Stop'; say('Solving: move n − 1 disks aside, move the biggest, move them back on top.');
+    last = performance.now(); requestAnimationFrame(frame);
+  });
+  $('#reset').addEventListener('click', reset);
+  nSel.addEventListener('change', reset);
+  $('#growth').innerHTML = [3, 10, 20, 30, 64].map(d => {
+    const m = 2n ** BigInt(d) - 1n, s = Number(m);
+    return `<tr><td>${d}</td><td>${fmtInt(m)}</td><td>${fmtDuration(s)}</td><td>${fmtDuration(s / 1e9)}</td></tr>`;
+  }).join('');
+  reset();
+}
+
+// ============ video mode (?video=1) ============
+function initVideo() {
+  const VK = window.VideoKit;
+  const { COL, seg, easeOut, easeIn, easeBack } = VK;
+  const M64 = 2n ** 64n - 1n, M64_STR = M64.toLocaleString('en-US');          // 18,446,744,073,709,551,615
+  const YEARS64 = Number(M64) / YEAR;                                            // ~584.5 billion
+  const UNIVERSE = 13.8e9, TIMES = YEARS64 / UNIVERSE;                           // ~42.4
+  const CPU_YEARS = Number(M64) / 1e9 / YEAR;                                    // ~584.5
+  const DAYS20 = (2 ** 20 - 1) / 86400;                                          // ~12.1
+  const MOVES3 = solveMoves(3), MOVES10 = solveMoves(10);
+
+  const CUES = [
+    { id: 'hook', d: 3.4, say: 'This simple puzzle would take five hundred eighty-five billion years to finish.',
+      cap: 'This simple puzzle would take 585 billion years to finish.' },
+    { id: 'rules', d: 8.0, say: "It's called the Tower of Hanoi. Move all the disks to the last pole. Two rules: one disk at a time, and never put a big disk on a small one.",
+      cap: "It's called the Tower of Hanoi. Move all the disks to the last pole. Two rules: one disk at a time, and never put a big disk on a small one." },
+    { id: 'three', d: 3.2, say: 'Three disks? Seven moves. Easy.', cap: 'Three disks? Seven moves. Easy.' },
+    { id: 'double', d: 2.6, say: 'But every extra disk doubles the work.', cap: 'But every extra disk doubles the work.' },
+    { id: 'ten', d: 2.8, say: 'Ten disks: over a thousand moves.', cap: '10 disks: over a thousand moves.' },
+    { id: 'twenty', d: 5.0, say: "Twenty disks: over a million. That's twelve days, at one move per second.",
+      cap: "20 disks: over a million. That's 12 days, at one move per second." },
+    { id: 'sixtyfour', d: 7.5, say: "Sixty-four disks: eighteen quintillion moves. That's five hundred eighty-five billion years, about forty-two times the age of the universe.",
+      cap: "64 disks: 18 quintillion moves. That's 585 billion years, about 42 times the age of the universe." },
+    { id: 'computer', d: 5.0, say: 'Even a computer doing a billion moves per second would need five hundred eighty-five years.',
+      cap: 'Even a computer doing a billion moves per second would need 585 years.' },
+    { id: 'lesson', d: 4.6, say: "That's exponential growth, and it's why some problems are too big, even for computers.",
+      cap: "That's exponential growth, and it's why some problems are too big, even for computers." },
+    { id: 'outro', d: 2.6, say: 'Follow for more IT in sixty seconds.', cap: 'Follow for more IT in 60 seconds.' },
+  ];
+
+  function sceneHook({ lt }) {
+    VK.pop(easeBack(seg(lt, -0.15, 0.15)), 540, 390, () => VK.text('THIS PUZZLE TAKES', 0, 0, { size: 64, weight: 900, color: COL.dim }));
+    VK.pop(easeBack(seg(lt, 0.05, 0.4)), 540, 520, () => VK.text('585,000,000,000', 0, 0, { size: 128, weight: 900, mono: true, color: COL.orange, maxW: 960, glow: 'rgba(255,159,46,0.5)' }));
+    VK.pop(easeBack(seg(lt, 0.25, 0.55)), 540, 650, () => VK.text('YEARS', 0, 0, { size: 110, weight: 900 }));
+    drawTowers(VK.ctx, { x: 90, y: 760, w: 900, h: 520 }, 8, startPegs(8), {});
+  }
+  function ruleCard(y, num, title, color, a, drawIcon) {
+    VK.alpha(a, () => {
+      VK.rrect(90, y, 900, 170, 28, COL.panel, color, 4);
+      VK.text(num, 160, y + 87, { size: 80, weight: 900, color });
+      VK.text(title, 240, y + 87, { size: 52, weight: 900, align: 'left', maxW: 560 });
+      VK.ctx.save(); VK.ctx.translate(880, y + 85); drawIcon(); VK.ctx.restore();
+    });
+  }
+  function sceneRules({ lt, p }) {
+    const ctx = VK.ctx, R = { x: 90, y: 330, w: 900, h: 430 };
+    VK.text('TOWER OF HANOI', 540, 330, { size: 64, weight: 900, color: COL.cyan });
+    // show the goal: a ghost stack on the right pole and an arrow
+    drawTowers(ctx, { ...R, y: 380 }, 3, startPegs(3), { labels: true });
+    VK.alpha(seg(p, 0.15, 0.3), () => {
+      ctx.globalAlpha *= 0.35; drawTowers(ctx, { ...R, y: 380 }, 3, [[], [], [3, 2, 1]], {});
+    });
+    VK.alpha(seg(p, 0.15, 0.3), () => {
+      ctx.strokeStyle = COL.yellow; ctx.lineWidth = 8; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(240, 470); ctx.quadraticCurveTo(540, 380, 820, 470); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(820, 470); ctx.lineTo(790, 440); ctx.moveTo(820, 470); ctx.lineTo(784, 478); ctx.stroke();
+      VK.text('GOAL', 540, 415, { size: 40, weight: 900, color: COL.yellow });
+    });
+    ruleCard(860, '1', 'One disk at a time', COL.green, easeOut(seg(p, 0.5, 0.62)), () => {
+      ctx.fillStyle = diskColor(1, 3); ctx.beginPath(); ctx.roundRect(-50, -18, 100, 36, 14); ctx.fill();
+    });
+    ruleCard(1060, '2', 'Never big on small', COL.red, easeOut(seg(p, 0.7, 0.82)), () => {
+      ctx.fillStyle = diskColor(3, 3); ctx.beginPath(); ctx.roundRect(-60, -44, 120, 30, 12); ctx.fill();
+      ctx.fillStyle = diskColor(1, 3); ctx.beginPath(); ctx.roundRect(-28, 8, 56, 30, 12); ctx.fill();
+      ctx.strokeStyle = COL.red; ctx.lineWidth = 10; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(-46, -50); ctx.lineTo(46, 46); ctx.moveTo(46, -50); ctx.lineTo(-46, 46); ctx.stroke();
+    });
+  }
+  function solveScene(n, moves, x, label, ff) {
+    const R = { x: 90, y: 360, w: 900, h: 720 };
+    VK.text(label, 540, 330, { size: 64, weight: 900, color: COL.cyan });
+    drawSolve(VK.ctx, R, n, moves, x, { labels: n <= 4, noAnim: ff, maxDiskH: 90 });
+    const k = Math.min(Math.floor(x), moves.length), done = k >= moves.length;
+    VK.text(`${k.toLocaleString('en-US')} ${k === 1 ? 'MOVE' : 'MOVES'}`, 540, 1180, { size: 96, weight: 900, mono: true, color: done ? COL.green : COL.text });
+    if (ff && !done) VK.pill('FAST-FORWARD >>', 540, 1280, COL.orange, 'rgba(6,16,28,0.92)', 34);
+  }
+  // counters must reach 7 / 1,023 while "Seven moves" / "over a thousand moves" is being said
+  function sceneThree({ p }) { solveScene(3, MOVES3, MOVES3.length * seg(p, 0.06, 0.55), '3 DISKS', false); }
+  function sceneTen({ p }) { solveScene(10, MOVES10, MOVES10.length * easeIn(seg(p, 0.03, 0.58)), '10 DISKS', true); }
+  function sceneDouble({ p }) {
+    const ctx = VK.ctx;
+    VK.text('EVERY DISK DOUBLES THE WORK', 540, 350, { size: 56, weight: 900, maxW: 940 });
+    const ns = [3, 4, 5, 6, 7, 8, 9, 10], base = 1230, maxH = 720, slot = 110, x0 = 540 - (ns.length * slot) / 2;
+    ns.forEach((n, i) => {
+      const a = easeOut(seg(p, 0.05 + i * 0.09, 0.15 + i * 0.09));
+      if (a <= 0) return;
+      const m = 2 ** n - 1, h = Math.max(6, (m / 1023) * maxH) * a, x = x0 + i * slot + 14;
+      ctx.fillStyle = `hsl(${200 - i * 22}, 90%, 60%)`;
+      ctx.beginPath(); ctx.roundRect(x, base - h, slot - 28, h, 10); ctx.fill();
+      VK.alpha(a, () => {
+        VK.text(m.toLocaleString('en-US'), x + (slot - 28) / 2, base - h - 26, { size: 30, weight: 900 });
+        VK.text(`${n}`, x + (slot - 28) / 2, base + 36, { size: 34, weight: 900, color: COL.dim });
+      });
+    });
+    VK.text('disks', 540, base + 82, { size: 30, color: COL.dim });
+  }
+  function sceneTwenty({ p }) {
+    VK.text('20 DISKS', 540, 380, { size: 72, weight: 900, color: COL.cyan });
+    VK.text((2 ** 20 - 1).toLocaleString('en-US'), 540, 520, { size: 130, weight: 900, mono: true, maxW: 940 });
+    VK.text('moves', 540, 620, { size: 48, color: COL.dim });
+    VK.alpha(seg(p, 0.35, 0.5), () => {
+      VK.text('at 1 move per second', 540, 720, { size: 44, color: COL.dim });
+      VK.text(`= ${Math.round(DAYS20)} DAYS`, 540, 830, { size: 110, weight: 900, color: COL.orange });
+      const ctx = VK.ctx, filled = Math.floor(12 * seg(p, 0.45, 0.85));
+      for (let i = 0; i < 12; i++) {
+        const x = 150 + (i % 6) * 135, y = 940 + Math.floor(i / 6) * 135;
+        VK.rrect(x, y, 110, 110, 18, i < filled ? 'rgba(255,159,46,0.85)' : 'rgba(255,255,255,0.06)', COL.line, 3);
+        VK.text(`${i + 1}`, x + 55, y + 57, { size: 40, weight: 900, color: i < filled ? COL.dark : COL.dim });
+      }
+    });
+  }
+  function sceneSixtyFour({ p, lt }) {
+    const ctx = VK.ctx;
+    VK.text('64 DISKS', 540, 360, { size: 72, weight: 900, color: COL.cyan });
+    const digits = M64_STR.length, shown = Math.floor(digits * easeOut(seg(p, 0.02, 0.22)));
+    const rnd = i => '0123456789'[Math.floor((Math.sin((lt * 30 + i) * 12.9898) * 43758.5453 % 1 + 1) % 1 * 10)];
+    const str = M64_STR.split('').map((c, i) => (i < shown || c === ',' ? c : rnd(i))).join('');
+    VK.text(str, 540, 470, { size: 64, weight: 900, mono: true, maxW: 940 });
+    VK.text('moves  (18 quintillion)', 540, 545, { size: 38, color: COL.dim });
+    VK.alpha(seg(p, 0.3, 0.42), () => {
+      VK.text(`${Math.round(YEARS64 / 1e9)} BILLION YEARS`, 540, 660, { size: 92, weight: 900, color: COL.orange, maxW: 960, glow: 'rgba(255,159,46,0.45)' });
+      VK.text('at 1 move per second', 540, 740, { size: 38, color: COL.dim });
+    });
+    // 42 universes, one dot per 13.8-billion-year universe lifetime
+    const shownU = Math.floor(Math.round(TIMES) * seg(p, 0.55, 0.9));
+    VK.alpha(seg(p, 0.52, 0.6), () => {
+      VK.text(`= ${Math.round(TIMES)}x THE AGE OF THE UNIVERSE`, 540, 830, { size: 50, weight: 900, color: COL.yellow, maxW: 940 });
+      for (let i = 0; i < Math.round(TIMES); i++) {
+        const x = 195 + (i % 7) * 115, y = 920 + Math.floor(i / 7) * 70;
+        const g = ctx.createRadialGradient(x, y, 2, x, y, 28);
+        g.addColorStop(0, i < shownU ? '#ffffff' : 'rgba(255,255,255,0.15)');
+        g.addColorStop(0.4, i < shownU ? 'rgba(180,140,255,0.9)' : 'rgba(180,140,255,0.08)');
+        g.addColorStop(1, 'rgba(56,217,255,0)');
+        ctx.fillStyle = g; ctx.beginPath(); ctx.ellipse(x, y, 34, 22, -0.4, 0, Math.PI * 2); ctx.fill();
+      }
+    });
+  }
+  function sceneComputer({ p }) {
+    const ctx = VK.ctx;
+    VK.text('A COMPUTER', 540, 380, { size: 72, weight: 900, color: COL.cyan });
+    VK.text('1,000,000,000 moves per second', 540, 465, { size: 46, weight: 800, color: COL.dim, maxW: 940 });
+    // chip icon
+    ctx.save(); ctx.translate(540, 700);
+    VK.rrect(-150, -150, 300, 300, 30, 'rgba(56,217,255,0.12)', COL.cyan, 6);
+    ctx.strokeStyle = COL.cyan; ctx.lineWidth = 10; ctx.lineCap = 'round';
+    for (let i = -2; i <= 2; i++) {
+      const o = i * 50;
+      ctx.beginPath(); ctx.moveTo(o, -150); ctx.lineTo(o, -195); ctx.moveTo(o, 150); ctx.lineTo(o, 195);
+      ctx.moveTo(-150, o); ctx.lineTo(-195, o); ctx.moveTo(150, o); ctx.lineTo(195, o); ctx.stroke();
+    }
+    VK.text('CPU', 0, 4, { size: 90, weight: 900, color: COL.cyan });
+    ctx.restore();
+    VK.alpha(seg(p, 0.55, 0.7), () => {
+      VK.text('still needs', 540, 990, { size: 48, color: COL.dim });
+      VK.text(`${Math.round(CPU_YEARS)} YEARS`, 540, 1100, { size: 130, weight: 900, color: COL.orange, glow: 'rgba(255,159,46,0.45)' });
+    });
+  }
+  function sceneLesson({ p, lt }) {
+    const ctx = VK.ctx;
+    VK.pop(easeBack(seg(lt, 0, 0.3)), 540, 380, () => VK.text('EXPONENTIAL GROWTH', 0, 0, { size: 76, weight: 900, color: COL.orange, maxW: 940 }));
+    const x0 = 150, y0 = 1180, w = 800, h = 680, k = easeOut(seg(p, 0.1, 0.7));
+    ctx.strokeStyle = 'rgba(141,155,189,0.5)'; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.moveTo(x0, y0 - h); ctx.lineTo(x0, y0); ctx.lineTo(x0 + w, y0); ctx.stroke();
+    ctx.strokeStyle = COL.orange; ctx.lineWidth = 10; ctx.lineCap = 'round'; ctx.beginPath();
+    for (let i = 0; i <= 100 * k; i++) {
+      const t = i / 100, y = y0 - h * ((2 ** (t * 10) - 1) / 1023);
+      i === 0 ? ctx.moveTo(x0 + t * w, y) : ctx.lineTo(x0 + t * w, y);
+    }
+    ctx.stroke();
+    VK.text('each step doubles', 600, 1230, { size: 38, color: COL.dim });
+    VK.alpha(seg(p, 0.6, 0.75), () => VK.text('too big even for computers', 540, 520, { size: 48, weight: 900, color: COL.text, maxW: 900 }));
+  }
+
+  const S = (layout, draw) => ({ layout, draw });
+  VK.start({
+    cues: CUES, cover: 1.2, noCaptions: ['hook'],
+    scenes: {
+      hook: S('hook', sceneHook), rules: S('rules', sceneRules), three: S('solve', sceneThree), double: S('double', sceneDouble),
+      ten: S('solve10', sceneTen), twenty: S('twenty', sceneTwenty), sixtyfour: S('64', sceneSixtyFour),
+      computer: S('cpu', sceneComputer), lesson: S('lesson', sceneLesson), outro: S('outro', VK.sceneOutro),
+    },
+  });
+  window.HANOI_STATS = { moves64: M64_STR, years64: YEARS64, timesUniverse: TIMES, cpuYears: CPU_YEARS, days20: DAYS20, moves3: MOVES3.length, moves10: MOVES10.length };
+}
+
+if (new URLSearchParams(location.search).get('video') === '1') initVideo(); else initInteractive();
+})();
+</script>
+</body>
+</html>

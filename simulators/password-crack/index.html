@@ -1,0 +1,812 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Password Crack Timer · IT in 60 Seconds</title>
+<meta name="description" content="Type a password and see how long a brute-force attack would take. Runs only in your browser.">
+<style>
+  :root {
+    --bg: #070b14; --bg2: #0e1830; --card: #111c33; --field: #0a1224; --line: #22314f;
+    --text: #eef3ff; --dim: #93a1c3;
+    --cyan: #38d9ff; --green: #39ff88; --yellow: #ffd23f; --orange: #ff9f2e; --red: #ff3b5c;
+    --radius: 16px;
+  }
+  * { box-sizing: border-box; }
+  html { color-scheme: dark; background: var(--bg2); }
+  body {
+    margin: 0; background: linear-gradient(180deg, var(--bg), var(--bg2)) fixed; color: var(--text);
+    font: 16px/1.5 "Segoe UI", Inter, Roboto, system-ui, sans-serif;
+  }
+  main { max-width: 640px; margin: 0 auto; padding: 32px 16px 48px; }
+  .brand { margin: 0 0 8px; color: var(--cyan); font-weight: 800; letter-spacing: .12em; text-transform: uppercase; font-size: 13px; }
+  h1 { margin: 0 0 8px; font-size: clamp(28px, 6vw, 40px); line-height: 1.15; }
+  h2 { margin: 0 0 8px; font-size: 20px; }
+  .lead { margin: 0 0 24px; color: var(--dim); }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 20px; margin: 0 0 16px; }
+  label { display: block; font-weight: 700; margin: 0 0 8px; }
+  .field { display: flex; gap: 8px; }
+  input, select, button { font: inherit; color: inherit; }
+  input {
+    flex: 1; min-width: 0; padding: 14px 16px; border-radius: 12px; border: 1px solid var(--line);
+    background: var(--field); font-family: Consolas, "Cascadia Mono", monospace; font-size: 20px;
+  }
+  select { width: 100%; padding: 12px; border-radius: 12px; border: 1px solid var(--line); background: var(--field); }
+  button { padding: 0 16px; border-radius: 12px; border: 1px solid var(--line); background: #16233f; cursor: pointer; font-weight: 700; }
+  input:focus, select:focus, button:focus-visible { outline: 2px solid var(--cyan); outline-offset: 2px; }
+  .privacy { font-size: 14px; color: var(--dim); margin: 10px 0 18px; }
+  .k { margin: 0; color: var(--dim); font-size: 13px; text-transform: uppercase; letter-spacing: .08em; font-weight: 700; }
+  .time { margin: 4px 0 6px; font-size: clamp(32px, 8vw, 52px); font-weight: 900; line-height: 1.1; }
+  .red { color: var(--red); } .orange { color: var(--orange); } .yellow { color: var(--yellow); } .green { color: var(--green); }
+  .note { margin: 0 0 12px; color: var(--dim); font-size: 14px; min-height: 1px; }
+  .warn { background: rgba(255, 59, 92, .12); border: 1px solid rgba(255, 59, 92, .5); border-radius: 12px; padding: 12px 14px; margin: 0 0 14px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 14px; }
+  .chip { padding: 6px 12px; border-radius: 999px; border: 1px solid var(--line); color: var(--dim); font-family: Consolas, monospace; font-weight: 700; }
+  .chip.on { background: var(--cyan); border-color: var(--cyan); color: #04121a; }
+  .stats { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 0; }
+  .stats div { background: var(--field); border-radius: 12px; padding: 10px 12px; }
+  .stats dt { font-size: 13px; color: var(--dim); }
+  .stats dd { margin: 0; font-weight: 800; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+  .bars .row { display: grid; grid-template-columns: 112px 1fr; gap: 10px; align-items: center; margin: 8px 0; font-size: 14px; }
+  .bars .row.cur span:first-child { color: var(--cyan); font-weight: 800; }
+  .bars .track { background: var(--field); border-radius: 8px; height: 30px; position: relative; overflow: hidden; }
+  .bars .fill { height: 100%; border-radius: 8px; opacity: .85; }
+  .fill.red { background: var(--red); } .fill.orange { background: var(--orange); } .fill.yellow { background: var(--yellow); } .fill.green { background: var(--green); }
+  .bars .val { position: absolute; left: 10px; top: 50%; transform: translateY(-50%); font-weight: 800; white-space: nowrap; text-shadow: 0 1px 3px #000, 0 0 2px #000; }
+  .tips { margin: 0; padding-left: 20px; }
+  .tips li { margin: 6px 0; }
+  footer { color: var(--dim); font-size: 13px; }
+  a { color: var(--cyan); }
+
+  /* video mode: 1080x1920 canvas, scaled to fit the window */
+  #stage { display: none; }
+  body.video { background: #000; display: grid; place-items: center; min-height: 100vh; overflow: hidden; }
+  body.video main { display: none; }
+  body.video #stage { display: block; width: min(100vw, calc(100vh * 9 / 16)); height: auto; aspect-ratio: 9 / 16; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <p class="brand">IT in 60 Seconds</p>
+    <h1>How fast can your password be cracked?</h1>
+    <p class="lead">Type a password to see how long a brute-force attack would take to guess it.</p>
+  </header>
+
+  <section class="card">
+    <label for="pw">Password to test</label>
+    <div class="field">
+      <input id="pw" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Type a password…">
+      <button id="toggle" type="button" aria-pressed="false">Show</button>
+    </div>
+    <p class="privacy">🔒 Runs only in your browser. Nothing is sent or saved. Tip: test a password <em>like</em> yours, not your real one.</p>
+    <label for="speed">Attacker speed</label>
+    <select id="speed">
+      <option value="1e10" selected>Fast offline attack: 10 billion guesses/sec</option>
+      <option value="1e12">Big GPU cluster: 1 trillion guesses/sec</option>
+      <option value="1e3">Online login attack: 1,000 guesses/sec</option>
+    </select>
+  </section>
+
+  <section class="card" aria-live="polite">
+    <p class="k">Time to crack</p>
+    <p id="time" class="time">—</p>
+    <p id="note" class="note"></p>
+    <div id="warn" class="warn" hidden></div>
+    <div id="chips" class="chips" aria-label="Character types used"></div>
+    <dl class="stats">
+      <div><dt>Length</dt><dd id="st-len">0</dd></div>
+      <div><dt id="st-pool-label">Choices per character</dt><dd id="st-pool">—</dd></div>
+      <div><dt>Combinations</dt><dd id="st-combos">—</dd></div>
+      <div><dt>Brute-force time (worst case)</dt><dd id="st-brute">—</dd></div>
+    </dl>
+  </section>
+
+  <section class="card">
+    <h2>What if it were longer?</h2>
+    <p class="note">Same character types, different lengths. Each bar step is about 10× longer.</p>
+    <div id="lengths" class="bars"></div>
+  </section>
+
+  <section class="card">
+    <h2>Stay safe</h2>
+    <ul class="tips">
+      <li><strong>Use a password manager.</strong> It makes and remembers long random passwords for you.</li>
+      <li><strong>Length beats complexity.</strong> 16 random lowercase letters beat 8 characters full of symbols.</li>
+      <li><strong>Turn on two-factor login.</strong> A stolen password alone is then not enough.</li>
+      <li><strong>Never reuse passwords.</strong> One leaked site shouldn't unlock the rest.</li>
+    </ul>
+  </section>
+
+  <footer>
+    <p>How this is calculated: worst case, the attacker tries every combination of the character types you used. On average they'd find it in half the time. Real speed depends on the hardware and on how the website stored the password (slow hashes like bcrypt are far harder to crack). The common-password check uses a short built-in list; real attackers use lists with billions of leaked passwords.</p>
+    <p><a href="?video=1">Watch the video version</a></p>
+  </footer>
+</main>
+
+<canvas id="stage" width="1080" height="1920" aria-label="Password crack animation"></canvas>
+
+<script>
+(() => {
+'use strict';
+const $ = s => document.querySelector(s);
+const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
+const params = new URLSearchParams(location.search);
+
+// ============ password math (shared by both modes) ============
+const CHARSETS = [
+  { label: 'a–z', size: 26, re: /[a-z]/ },
+  { label: 'A–Z', size: 26, re: /[A-Z]/ },
+  { label: '0–9', size: 10, re: /[0-9]/ },
+  { label: '#$!', size: 33, re: /[^A-Za-z0-9]/ },
+];
+const YEAR = 31557600;          // seconds in a 365.25-day year
+const UNIVERSE_YEARS = 1.38e10; // ~13.8 billion years
+
+function analyze(pw) {
+  const chars = Array.from(pw);
+  const on = CHARSETS.map(c => chars.some(ch => c.re.test(ch)));
+  const pool = CHARSETS.reduce((s, c, i) => s + (on[i] ? c.size : 0), 0);
+  const len = chars.length;
+  return { on, pool, len, log10Combos: len ? len * Math.log10(pool) : 0 };
+}
+
+const SUP = '⁰¹²³⁴⁵⁶⁷⁸⁹';
+const sup = n => String(n).split('').map(d => SUP[+d]).join('');
+const sig3 = x => Number(x.toPrecision(3)).toLocaleString('en-US');
+const BIG = [[33, 'decillion'], [30, 'nonillion'], [27, 'octillion'], [24, 'septillion'], [21, 'sextillion'],
+             [18, 'quintillion'], [15, 'quadrillion'], [12, 'trillion'], [9, 'billion'], [6, 'million']];
+
+// l = log10(value)
+function formatBig(l) {
+  if (l < 6) return Math.round(10 ** l).toLocaleString('en-US');
+  if (l >= 36) { const e = Math.floor(l); return `${(10 ** (l - e)).toFixed(1)} × 10${sup(e)}`; }
+  for (const [e, name] of BIG) if (l >= e) return `${sig3(10 ** (l - e))} ${name}`;
+  return sig3(10 ** l);
+}
+
+const plural = (n, unit) => `${n.toLocaleString('en-US')} ${unit}${n === 1 ? '' : 's'}`;
+// l = log10(seconds)
+function formatDuration(l) {
+  if (l < 0) return 'Instantly';
+  const s = 10 ** l;
+  if (s < 60) return plural(Math.round(s), 'second');
+  if (s < 3600) return plural(Math.round(s / 60), 'minute');
+  if (s < 86400) return plural(Math.round(s / 3600), 'hour');
+  if (s < YEAR) return plural(Math.round(s / 86400), 'day');
+  const yl = l - Math.log10(YEAR);
+  if (yl < 3) return plural(Math.round(10 ** yl), 'year');
+  if (yl < 6) return `${sig3(10 ** yl)} years`;
+  return `${formatBig(yl)} years`;
+}
+
+// Tiny "attackers try these first" check. Real attackers use lists with billions of entries.
+const COMMON = new Set(('123456 password 123456789 12345678 12345 qwerty 1234567 111111 123123 abc123 ' +
+  'password1 password123 1234567890 000000 iloveyou qwerty123 1q2w3e4r 1qaz2wsx admin admin123 letmein ' +
+  'welcome monkey dragon football baseball sunshine princess master shadow superman michael trustno1 ' +
+  '654321 666666 121212 qwertyuiop asdfghjkl zxcvbnm starwars whatever hello freedom login charlie ' +
+  'aa123456 987654321 computer secret summer').split(' '));
+const WORDS = ('password sunshine dragon monkey princess football baseball soccer welcome admin qwerty ' +
+  'letmein master shadow summer winter hello secret iloveyou flower angel freedom cookie pizza batman ' +
+  'superman starwars pokemon michael jordan charlie ninja mustang trustno whatever computer internet ' +
+  'login money family happy lucky chocolate banana orange purple tiger killer hunter ranger jessica ' +
+  'ashley daniel thomas andrew robert blessed forever love').split(' ');
+const LEET = { 0: 'o', 1: 'i', 3: 'e', 4: 'a', 5: 's', 7: 't', '@': 'a', $: 's', '!': 'i' };
+const deleet = s => s.replace(/[013457@$!]/g, c => LEET[c]);
+const SEQS = ['0123456789', 'abcdefghijklmnopqrstuvwxyz', 'qwertyuiop', 'asdfghjkl', 'zxcvbnm'];
+
+function commonReason(pw) {
+  const p = pw.toLowerCase();
+  if (!p) return null;
+  if (COMMON.has(p)) return 'This is on lists of the most-used passwords.';
+  if (p.length >= 3 && /^(.)\1+$/.test(p)) return 'This is one character repeated.';
+  if (p.length >= 4 && SEQS.some(s => s.includes(p) || [...s].reverse().join('').includes(p))) {
+    return 'This is a simple keyboard or number sequence.';
+  }
+  const stripped = p.replace(/[^a-z]+$/, '');
+  const variants = [p, stripped, deleet(p), deleet(stripped)];
+  if (variants.some(v => COMMON.has(v))) return 'This is a common password with small changes.';
+  for (const w of WORDS) {
+    if (variants.some(v => (w.length >= 5 ? v.includes(w) : v === w))) return `This contains the common word “${w}”.`;
+  }
+  return null;
+}
+
+// ============ interactive mode ============
+function initInteractive() {
+  const pw = $('#pw'), speed = $('#speed'), toggle = $('#toggle');
+  const timeEl = $('#time'), noteEl = $('#note'), warn = $('#warn'), chips = $('#chips'), bars = $('#lengths');
+  const stLen = $('#st-len'), stPool = $('#st-pool'), stCombos = $('#st-combos'), stBrute = $('#st-brute');
+  chips.innerHTML = CHARSETS.map(c => `<span class="chip">${c.label}</span>`).join('');
+
+  const level = l => l < Math.log10(3600) ? 'red' : l < Math.log10(YEAR) ? 'orange'
+    : l < Math.log10(YEAR * 1e3) ? 'yellow' : 'green';
+
+  function renderBars(pool, sp, cur) {
+    const lens = [...new Set([8, 12, 16, 20, cur].filter(n => n > 0 && n <= 64))].sort((a, b) => a - b);
+    bars.innerHTML = lens.map(n => {
+      const l = n * Math.log10(pool) - Math.log10(sp);
+      const w = clamp((l + 2) / 27 * 100, 3, 100);
+      const lab = `${n} chars${n === cur ? ' (yours)' : ''}`;
+      return `<div class="row${n === cur ? ' cur' : ''}"><span>${lab}</span><div class="track">` +
+        `<div class="fill ${level(l)}" style="width:${w.toFixed(1)}%"></div><span class="val">${formatDuration(l)}</span></div></div>`;
+    }).join('');
+  }
+
+  function update() {
+    const v = pw.value, sp = Number(speed.value), a = analyze(v);
+    [...chips.children].forEach((el, i) => el.classList.toggle('on', a.on[i]));
+    if (!a.len) {
+      timeEl.textContent = '—'; timeEl.className = 'time'; noteEl.textContent = ''; warn.hidden = true;
+      stLen.textContent = '0'; stPool.textContent = stCombos.textContent = stBrute.textContent = '—';
+      $('#st-pool-label').textContent = 'Choices per character';
+      renderBars(26, sp, 0);
+      return;
+    }
+    // Passphrases are attacked word by word: assume each word came from a 7,776-word (diceware-size) list.
+    const words = v.trim().split(/[\s\-_.]+/).filter(Boolean);
+    const passphrase = words.length >= 3 && words.every(w => /^[a-z]+$/i.test(w));
+    const log10Combos = passphrase ? Math.min(a.log10Combos, words.length * Math.log10(7776)) : a.log10Combos;
+    const l = log10Combos - Math.log10(sp);
+    const brute = formatDuration(l);
+    const reason = commonReason(v);
+    stLen.textContent = a.len;
+    $('#st-pool-label').textContent = passphrase ? 'Words' : 'Choices per character';
+    stPool.textContent = passphrase ? words.length : a.pool;
+    stCombos.textContent = formatBig(log10Combos); stBrute.textContent = brute;
+    if (reason) {
+      timeEl.textContent = 'Almost instantly'; timeEl.className = 'time red'; warn.hidden = false;
+      warn.textContent = `${reason} Attackers try leaked lists and common words first, so the brute-force math below doesn't protect it.`;
+    } else {
+      timeEl.textContent = brute; timeEl.className = 'time ' + level(l); warn.hidden = true;
+    }
+    const yl = l - Math.log10(YEAR);
+    noteEl.textContent = passphrase && !reason
+      ? `Looks like a passphrase. Attackers guess whole words, so this assumes each word was picked at random from a 7,776-word list. Add more random words to make it stronger.`
+      : !reason && yl > Math.log10(UNIVERSE_YEARS) ? 'That is longer than the universe has existed (about 13.8 billion years).' : '';
+    renderBars(a.pool, sp, a.len);
+  }
+
+  toggle.addEventListener('click', () => {
+    const show = pw.type === 'password';
+    pw.type = show ? 'text' : 'password';
+    toggle.textContent = show ? 'Hide' : 'Show';
+    toggle.setAttribute('aria-pressed', String(show));
+  });
+  pw.addEventListener('input', update);
+  speed.addEventListener('change', update);
+  update();
+}
+
+// ============ video mode (?video=1) ============
+// Every frame is a pure function of time t, so the pipeline can render frame-by-frame.
+// URL options: d=3.6,3.6,...  cue durations (from TTS audio) | sp=... speech length per cue (caption timing)
+//              captions=0 | manual=1 | t=12.5 (still frame)
+const W = 1080, H = 1920;
+const COL = {
+  text: '#eef3ff', dim: '#8d9bbd', faint: 'rgba(141,155,189,0.35)', cyan: '#38d9ff', green: '#39ff88',
+  yellow: '#ffd23f', orange: '#ff9f2e', red: '#ff3b5c', panel: 'rgba(16,26,48,0.94)',
+  line: 'rgba(120,160,255,0.28)', dark: '#06101c',
+};
+const SANS = '"Segoe UI", Inter, Roboto, Arial, sans-serif';
+const MONO = 'Consolas, "Cascadia Mono", "Courier New", monospace';
+
+// One cue = one narration line. `say` goes to TTS, `cap` is the burned-in caption, `d` = default seconds.
+const CUES = [
+  { id: 'hook', d: 3.6, say: "How fast can a hacker crack your password? Let's test it.",
+    cap: "How fast can a hacker crack your password? Let's test it." },
+  { id: 'speed', d: 3.6, say: 'Say a computer tries ten billion guesses every second.',
+    cap: 'Say a computer tries 10 billion guesses every second.' },
+  { id: 'lower8', d: 5.0, say: 'A random eight-letter password, lowercase only? Cracked in twenty-one seconds.',
+    cap: 'A random 8-letter password, lowercase only? Cracked in 21 seconds.' },
+  { id: 'mixed8', d: 3.4, say: 'Add capitals and numbers: about six hours.',
+    cap: 'Add capitals and numbers: about 6 hours.' },
+  { id: 'symbol8', d: 2.8, say: 'Add symbols: about eight days.', cap: 'Add symbols: about 8 days.' },
+  { id: 'lengthIntro', d: 2.2, say: 'Now watch what length does.', cap: 'Now watch what length does.' },
+  { id: 'lower12', d: 3.4, say: 'Twelve lowercase letters: about a hundred and ten days.',
+    cap: '12 lowercase letters: about 110 days.' },
+  { id: 'lower16', d: 4.0, say: 'Sixteen lowercase letters: over a hundred thousand years.',
+    cap: '16 lowercase letters: over 100,000 years.' },
+  { id: 'lesson', d: 2.2, say: 'Length beats complexity.', cap: 'Length beats complexity.' },
+  { id: 'common', d: 6.0, say: 'But real words and common passwords, like password one two three, get tried first, and fall instantly.',
+    cap: 'But real words and common passwords, like password123, get tried first and fall instantly.' },
+  { id: 'tips', d: 4.2, say: 'Use a password manager, and turn on two-factor login.',
+    cap: 'Use a password manager, and turn on two-factor login.' },
+  // "IT" phonemizes as "I-T"; "I.T." adds sentence-break pauses
+  { id: 'outro', d: 3.0, say: 'Follow for more IT in sixty seconds.', cap: 'Follow for more IT in 60 seconds.' },
+];
+
+let ctx, durations, starts, total, captionsOn, CAP, SPEECH = [];
+
+const seg = (x, a, b) => clamp((x - a) / (b - a), 0, 1);
+const easeOut = x => 1 - (1 - x) ** 3;
+const easeIn = x => x * x * x;
+const easeInOut = x => (x < 0.5 ? 4 * x * x * x : 1 - (-2 * x + 2) ** 3 / 2);
+const easeBack = x => 1 + 2.70158 * (x - 1) ** 3 + 1.70158 * (x - 1) ** 2;
+
+function font(size, weight = 800, fam = SANS) { ctx.font = `${weight} ${size}px ${fam}`; }
+function text(str, x, y, o = {}) {
+  const fam = o.mono ? MONO : SANS, weight = o.weight ?? 800;
+  let size = o.size ?? 48;
+  font(size, weight, fam);
+  if (o.maxW) {
+    const w = ctx.measureText(str).width;
+    if (w > o.maxW) { size = Math.floor(size * o.maxW / w); font(size, weight, fam); }
+  }
+  ctx.textAlign = o.align ?? 'center';
+  ctx.textBaseline = 'middle';
+  if (o.glow) { ctx.shadowColor = o.glow; ctx.shadowBlur = o.blur ?? 28; }
+  if (o.stroke) { ctx.lineJoin = 'round'; ctx.lineWidth = o.strokeW ?? 10; ctx.strokeStyle = o.stroke; ctx.strokeText(str, x, y); }
+  ctx.fillStyle = o.color ?? COL.text;
+  ctx.fillText(str, x, y);
+  ctx.shadowBlur = 0; ctx.shadowColor = 'transparent';
+}
+function rrect(x, y, w, h, r, fill, stroke, lw = 3) {
+  ctx.beginPath(); ctx.roundRect(x, y, w, h, r);
+  if (fill) { ctx.fillStyle = fill; ctx.fill(); }
+  if (stroke) { ctx.lineWidth = lw; ctx.strokeStyle = stroke; ctx.stroke(); }
+}
+function alpha(a, fn) { if (a <= 0) return; ctx.save(); ctx.globalAlpha *= a; fn(); ctx.restore(); }
+function pop(k, x, y, fn) { if (k <= 0) return; ctx.save(); ctx.translate(x, y); ctx.scale(k, k); fn(); ctx.restore(); }
+function shakeAt(lt, start, mag = 16, dur = 0.35) {
+  const k = (lt - start) / dur;
+  if (k < 0 || k > 1) return;
+  const m = mag * (1 - k);
+  ctx.translate(Math.sin(lt * 90) * m, Math.cos(lt * 70) * m);
+}
+function rng(seed) {
+  let t = (seed + 0x6D2B79F5) | 0;
+  t = Math.imul(t ^ (t >>> 15), t | 1);
+  t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+  return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+}
+function randStr(seed, len, abc) {
+  let s = '';
+  for (let i = 0; i < len; i++) s += abc[Math.floor(rng(seed * 131 + i * 7919) * abc.length)];
+  return s;
+}
+const LOWER = 'abcdefghijklmnopqrstuvwxyz', UPPER = LOWER.toUpperCase(), DIG = '0123456789', SYM = '!@#$%&*?+=';
+const abcFor = pool => (pool <= 26 ? LOWER : pool <= 62 ? LOWER + UPPER + DIG : LOWER + UPPER + DIG + SYM);
+
+// ---------- shared pieces ----------
+function drawBackground(t) {
+  const g = ctx.createLinearGradient(0, 0, 0, H);
+  g.addColorStop(0, '#060a14'); g.addColorStop(1, '#0d1730');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  const rg = ctx.createRadialGradient(540, 760, 50, 540, 760, 900);
+  rg.addColorStop(0, 'rgba(56,217,255,0.10)'); rg.addColorStop(1, 'rgba(56,217,255,0)');
+  ctx.fillStyle = rg; ctx.fillRect(0, 0, W, H);
+  ctx.strokeStyle = 'rgba(90,140,255,0.07)'; ctx.lineWidth = 2;
+  const off = (t * 24) % 90;
+  ctx.beginPath();
+  for (let x = 0; x <= W; x += 90) { ctx.moveTo(x + 0.5, 0); ctx.lineTo(x + 0.5, H); }
+  for (let y = -90 + off; y <= H; y += 90) { ctx.moveTo(0, y); ctx.lineTo(W, y); }
+  ctx.stroke();
+}
+function drawBrand(id) {
+  if (id === 'outro') return;
+  ctx.save();
+  ctx.letterSpacing = '6px';
+  text('IT IN 60 SECONDS', 540, 250, { size: 32, color: 'rgba(56,217,255,0.85)' });
+  ctx.restore();
+}
+function pill(str, y, color, bg) {
+  font(34, 800);
+  const w = ctx.measureText(str).width + 70;
+  rrect(540 - w / 2, y - 34, w, 68, 34, bg, color, 3);
+  text(str, 540, y + 2, { size: 34, color });
+}
+function drawPassword(str, cx, cy, size, changed, cursor, lt) {
+  font(size, 700, MONO);
+  const cw = ctx.measureText('M').width, total = cw * str.length, x = cx - total / 2;
+  ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+  for (let i = 0; i < str.length; i++) {
+    ctx.fillStyle = changed.includes(i) ? COL.yellow : COL.text;
+    ctx.fillText(str[i], x + i * cw, cy);
+  }
+  if (cursor && Math.floor(lt * 2.5) % 2 === 0) {
+    ctx.fillStyle = COL.cyan; ctx.fillRect(x + total + 6, cy - size * 0.45, 6, size * 0.9);
+  }
+}
+function pwBox(y, h, str, changed, size, lt, cursor) {
+  rrect(90, y, 900, h, 28, '#0a1426', COL.line, 4);
+  drawPassword(str, 540, y + h / 2 + 2, size, changed, cursor, lt);
+}
+function drawChips(on, y) {
+  const labels = ['a–z', 'A–Z', '0–9', '#$!'], w = 200, gap = 20, x0 = 540 - (4 * w + 3 * gap) / 2;
+  labels.forEach((lab, i) => {
+    const x = x0 + i * (w + gap);
+    if (on[i]) rrect(x, y, w, 76, 38, COL.cyan); else rrect(x, y, w, 76, 38, null, COL.faint, 3);
+    text(lab, x + w / 2, y + 40, { size: 40, mono: true, color: on[i] ? COL.dark : COL.dim });
+  });
+}
+function drawStamp(top, main, color, k, cx, cy) {
+  if (k <= 0) return;
+  const sc = 1.5 - 0.5 * easeBack(k);
+  ctx.save();
+  ctx.globalAlpha *= clamp(k * 3, 0, 1);
+  ctx.translate(cx, cy); ctx.rotate(-0.06); ctx.scale(sc, sc);
+  rrect(-410, -115, 820, 230, 26, 'rgba(10,14,24,0.9)', color, 10);
+  text(top, 0, -50, { size: 54, weight: 900, color });
+  text(main, 0, 40, { size: 96, weight: 900, color, maxW: 760, glow: color, blur: 24 });
+  ctx.restore();
+}
+function drawLock(x, y, s, color) {
+  ctx.save(); ctx.translate(x, y); ctx.scale(s, s);
+  ctx.lineWidth = 34; ctx.strokeStyle = color; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(-90, 0); ctx.lineTo(-90, -70); ctx.arc(0, -70, 90, Math.PI, 0); ctx.lineTo(90, 0); ctx.stroke();
+  rrect(-150, -20, 300, 230, 40, color);
+  ctx.fillStyle = COL.dark;
+  ctx.beginPath(); ctx.arc(0, 70, 28, 0, Math.PI * 2); ctx.fill();
+  ctx.fillRect(-11, 80, 22, 70);
+  ctx.restore();
+}
+
+// ---------- scenes ----------
+function sceneHook({ lt }) {
+  const glow = ctx.createRadialGradient(540, 620, 20, 540, 620, 380);
+  glow.addColorStop(0, 'rgba(255,210,63,0.28)'); glow.addColorStop(1, 'rgba(255,210,63,0)');
+  ctx.fillStyle = glow; ctx.fillRect(0, 200, W, 900);
+  ctx.save();
+  ctx.translate(540, 600);
+  ctx.rotate(Math.sin(lt * 14) * 0.05 * (1 - seg(lt, 0.4, 1.4)));
+  drawLock(0, 0, 0.95 + 0.05 * easeBack(seg(lt, 0, 0.35)) + 0.02 * Math.sin(lt * 8), COL.yellow);
+  ctx.restore();
+  const lines = [['HOW FAST CAN', COL.text], ['YOUR PASSWORD', COL.text], ['BE CRACKED?', COL.red]];
+  lines.forEach(([str, color], i) => {
+    const k = easeBack(seg(lt, -0.15 + i * 0.22, 0.15 + i * 0.22));
+    pop(k, 540, 930 + i * 135, () =>
+      text(str, 0, 0, { size: 118, weight: 900, color, maxW: 940, stroke: 'rgba(0,0,0,0.6)', strokeW: 14 }));
+  });
+}
+
+function sceneSpeed({ p, t }) {
+  text('GUESSING SPEED', 540, 420, { size: 46, color: COL.dim });
+  const v = Math.round(1e10 * easeOut(seg(p, 0.02, 0.5)));
+  text(v.toLocaleString('en-US'), 540, 560,
+    { size: 130, weight: 900, mono: true, color: COL.green, glow: 'rgba(57,255,136,0.55)', maxW: 960 });
+  text('guesses every second', 540, 680, { size: 56, weight: 700 });
+  const top = 770, rows = 8, f = Math.floor(t * 30);
+  rrect(90, top, 900, 470, 28, COL.panel, COL.line);
+  for (let r = 0; r < rows; r++) {
+    for (let c = 0; c < 2; c++) {
+      text(randStr(f * 97 + r * 13 + c * 5, 8, LOWER), 315 + c * 450, top + 50 + r * 54,
+        { size: 44, weight: 700, mono: true, color: `rgba(57,255,136,${(0.2 + 0.7 * (r / (rows - 1))).toFixed(2)})` });
+    }
+  }
+}
+
+const CRACK = {
+  lower8: { from: '', to: 'qmzvtrkb', combos: '208 billion', target: 20.88, label: '21 SECONDS',
+    color: COL.red, typeEnd: 0.32, stampAt: 0.68 },
+  mixed8: { from: 'qmzvtrkb', to: 'Qm7vTr2b', combos: '218 trillion', target: 21834, label: 'ABOUT 6 HOURS',
+    color: COL.orange, typeEnd: 0.3, stampAt: 0.62 },
+  symbol8: { from: 'Qm7vTr2b', to: 'Qm7$Tr2!', combos: '6.6 quadrillion', target: 663420, label: 'ABOUT 8 DAYS',
+    color: COL.yellow, typeEnd: 0.25, stampAt: 0.55 },
+};
+function shownPassword(from, to, k) {
+  if (!from) return { str: to.slice(0, Math.floor(to.length * k + 1e-9)), changed: [] };
+  const diff = [];
+  for (let i = 0; i < to.length; i++) if (from[i] !== to[i]) diff.push(i);
+  const changed = diff.slice(0, Math.floor(diff.length * k + 1e-9));
+  const arr = from.split('');
+  changed.forEach(i => { arr[i] = to[i]; });
+  return { str: arr.join(''), changed };
+}
+function clockStr(s) {
+  if (s < 60) return `${Math.floor(s)} sec`;
+  if (s < 3600) return `${Math.floor(s / 60)} min`;
+  if (s < 86400) return `${Math.floor(s / 3600)} hr`;
+  return `${Math.floor(s / 86400)} days`;
+}
+function sceneCrack(id, { p, lt, cd, t }) {
+  const c = CRACK[id];
+  shakeAt(lt, c.stampAt * cd + 0.06);
+  pill('10 BILLION GUESSES / SEC', 330, COL.green, 'rgba(57,255,136,0.10)');
+  const { str, changed } = shownPassword(c.from, c.to, seg(p, 0.02, c.typeEnd));
+  const a = analyze(str);
+  pwBox(400, 130, str, changed, 76, lt, p < c.typeEnd + 0.05);
+  drawChips(a.on, 590);
+  const pool = analyze(c.to).pool;
+  alpha(seg(p, c.typeEnd, c.typeEnd + 0.08), () => {
+    text(`${pool} choices per character, 8 characters`, 540, 730, { size: 42, weight: 700, color: COL.dim, maxW: 900 });
+    text(`${pool}⁸ = ${c.combos} combinations`, 540, 800, { size: 54, maxW: 920 });
+  });
+  const tk = seg(p, c.typeEnd + 0.04, c.stampAt);
+  const stampK = seg(lt, c.stampAt * cd, c.stampAt * cd + 0.3);
+  alpha(seg(p, c.typeEnd, c.typeEnd + 0.06) * (stampK > 0 ? 0 : 1), () => {
+    text('TIME TO CRACK', 540, 900, { size: 38, color: COL.dim });
+    if (tk < 1) {
+      text(clockStr(c.target * tk ** 2.2), 540, 990, { size: 100, weight: 900, mono: true, maxW: 900 });
+      if (tk > 0) {
+        text('trying ' + randStr(Math.floor(t * 30) * 31 + 7, 8, abcFor(pool)), 540, 1130,
+          { size: 38, weight: 700, mono: true, color: 'rgba(57,255,136,0.75)' });
+      }
+    }
+    rrect(110, 1060, 860, 24, 12, 'rgba(255,255,255,0.08)');
+    if (tk > 0) rrect(110, 1060, Math.max(24, 860 * tk), 24, 12, c.color);
+  });
+  drawStamp('CRACKED IN', c.label, c.color, stampK, 540, 1000);
+}
+
+const PX_PER_DECADE = 85, X0 = 90;
+const ROWS = [
+  { len: 8, l: Math.log10(26 ** 8 / 1e10), label: '21 seconds', color: COL.red },
+  { len: 12, l: Math.log10(26 ** 12 / 1e10), label: '110 days', color: COL.orange },
+  { len: 16, l: Math.log10(26 ** 16 / 1e10), label: 'OVER 100,000 YEARS', color: COL.green },
+];
+const PW16 = 'qmzvtrkbwxjplhfd';
+const GRID = [[Math.log10(60), '1 min'], [Math.log10(86400), '1 day'], [Math.log10(YEAR), '1 year']];
+function sceneChart(id, { p, lt, cd }) {
+  const stage = { lengthIntro: 0, lower12: 1, lower16: 2 }[id];
+  const g16 = s => easeIn(seg(s, 0.08, 0.6));
+  const grow = ROWS.map((r, i) => (i < stage ? 1 : i > stage ? 0 : i === 2 ? g16(p) : easeOut(seg(p, 0.15, 0.6))));
+  let exitAt = Infinity;
+  if (stage === 2) {
+    const exitK = (W - X0) / (ROWS[2].l * PX_PER_DECADE); // share of full length where the bar leaves the frame
+    exitAt = (0.08 + 0.52 * Math.cbrt(exitK)) * cd;
+    shakeAt(lt, exitAt, 24, 0.5);
+  }
+  // password box: letters get appended
+  let n = 8, added = [];
+  if (stage === 1) { n = 8 + Math.floor(4 * seg(p, 0.02, 0.25) + 1e-9); added = [8, 9, 10, 11]; }
+  if (stage === 2) { n = 12 + Math.floor(4 * seg(p, 0.0, 0.2) + 1e-9); added = [12, 13, 14, 15]; }
+  // gridlines
+  ctx.save();
+  ctx.setLineDash([10, 12]); ctx.strokeStyle = 'rgba(141,155,189,0.25)'; ctx.lineWidth = 3;
+  for (const [l, lab] of GRID) {
+    const x = X0 + l * PX_PER_DECADE;
+    ctx.beginPath(); ctx.moveTo(x, 590); ctx.lineTo(x, 1220); ctx.stroke();
+    text(lab, x, 1250, { size: 30, weight: 700, color: COL.dim });
+  }
+  ctx.restore();
+  text('TIME TO CRACK', 540, 560, { size: 40, color: COL.dim });
+  ROWS.forEach((r, i) => {
+    const y = 640 + i * 200, len = r.l * PX_PER_DECADE * grow[i];
+    text(`${r.len} letters`, X0, y - 28, { size: 38, align: 'left', color: i <= stage ? COL.text : COL.faint });
+    rrect(X0, y, 900, 100, 18, 'rgba(255,255,255,0.04)');
+    if (i > stage) { text('?', X0 + 450, y + 52, { size: 60, color: COL.faint }); return; }
+    if (len > 2) {
+      ctx.save(); ctx.shadowColor = r.color; ctx.shadowBlur = 30;
+      rrect(X0, y, Math.max(36, len), 100, 18, r.color);
+      ctx.restore();
+    }
+    if (i < 2 && grow[i] > 0.98) {
+      alpha(i < stage ? 1 : seg(p, 0.6, 0.7), () =>
+        text(r.label, X0 + len + 22, y + 52, { size: 50, weight: 900, align: 'left', color: r.color }));
+    }
+    if (i === 2) {
+      const k = easeBack(seg(lt, exitAt, exitAt + 0.35));
+      if (k > 0) {
+        ctx.save(); ctx.translate(X0 + 30, y + 52); ctx.scale(k, k);
+        text(r.label, 0, 0, { size: 60, weight: 900, align: 'left', color: COL.dark });
+        ctx.restore();
+      }
+    }
+  });
+  // white flash when the 16-letter bar breaks out of the frame
+  if (lt >= exitAt) {
+    alpha(0.35 * (1 - seg(lt, exitAt, exitAt + 0.3)), () => { ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, W, H); });
+  }
+  pwBox(330, 120, PW16.slice(0, n), added, 64, lt, false);
+  text('LOWERCASE ONLY · 10 BILLION GUESSES/SEC', 540, 490, { size: 30, weight: 700, color: COL.dim });
+}
+
+function sceneLesson({ p, lt }) {
+  pop(easeBack(seg(lt, 0, 0.3)), 540, 470, () =>
+    text('LENGTH', 0, 0, { size: 170, weight: 900, color: COL.green, glow: 'rgba(57,255,136,0.5)' }));
+  pop(easeBack(seg(lt, 0.15, 0.45)), 540, 610, () => text('BEATS', 0, 0, { size: 90, weight: 900 }));
+  pop(easeBack(seg(lt, 0.3, 0.6)), 540, 740, () =>
+    text('COMPLEXITY', 0, 0, { size: 130, weight: 900, color: COL.dim, maxW: 940 }));
+  const cards = [['Qm7$Tr2!', '8 days', COL.yellow], [PW16, '100,000+ years', COL.green]];
+  cards.forEach(([pw, res, color], i) => {
+    alpha(easeOut(seg(p, 0.35 + i * 0.12, 0.5 + i * 0.12)), () => {
+      const y = 880 + i * 160;
+      rrect(90, y, 900, 130, 24, COL.panel, color, 4);
+      text(pw, 130, y + 67, { size: 50, weight: 700, mono: true, align: 'left' });
+      text(res, 950, y + 67, { size: 46, weight: 900, align: 'right', color });
+    });
+  });
+}
+
+const LIST = ['123456', 'password', '123456789', 'qwerty', '12345678', '111111', 'iloveyou', 'sunshine',
+  'dragon', 'monkey', 'letmein', 'football', 'welcome', 'abc123', 'password123', 'princess', 'admin',
+  'baseball', 'shadow', 'master'];
+const MATCH = LIST.indexOf('password123');
+function sceneCommon({ p, lt, cd }) {
+  const stampAt = 0.72, matchAt = 0.58;
+  shakeAt(lt, stampAt * cd + 0.06);
+  pill('LEAKED PASSWORD LISTS', 330, COL.red, 'rgba(255,59,92,0.12)');
+  const typed = 'password123'.slice(0, Math.floor(11 * seg(p, 0.02, 0.28) + 1e-9));
+  pwBox(400, 130, typed, [], 76, lt, p < 0.3);
+  const top = 580, h = 620, rowH = 64, ptr = 4;
+  rrect(90, top, 900, h, 28, COL.panel, COL.line);
+  const scroll = (MATCH - ptr) * rowH * easeInOut(seg(p, 0.28, matchAt));
+  const ptrY = top + 46 + ptr * rowH;
+  const matched = p >= matchAt;
+  ctx.save();
+  ctx.beginPath(); ctx.roundRect(90, top, 900, h, 28); ctx.clip();
+  rrect(110, ptrY - 28, 860, 56, 14, matched ? 'rgba(255,59,92,0.30)' : 'rgba(56,217,255,0.12)');
+  LIST.forEach((w, i) => {
+    const y = top + 46 + i * rowH - scroll;
+    if (y < top - 40 || y > top + h + 40) return;
+    const atPtr = Math.abs(y - ptrY) < rowH / 2;
+    text(w, 170, y, { size: 44, weight: 700, mono: true, align: 'left',
+      color: atPtr ? (matched ? '#fff' : COL.cyan) : 'rgba(141,155,189,0.55)' });
+    if (atPtr && matched) text('MATCH', 940, y, { size: 36, weight: 900, align: 'right', color: COL.red });
+  });
+  ctx.restore();
+  text('▶', 132, ptrY, { size: 34, color: matched ? COL.red : COL.cyan });
+  drawStamp('FOUND', 'INSTANTLY', COL.red, seg(lt, stampAt * cd, stampAt * cd + 0.3), 540, 1080);
+}
+
+function drawIcon(kind, color) {
+  ctx.strokeStyle = color; ctx.fillStyle = color; ctx.lineWidth = 11; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  if (kind === 'key') {
+    ctx.beginPath(); ctx.arc(-20, 0, 24, 0, Math.PI * 2); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(4, 0); ctx.lineTo(48, 0); ctx.moveTo(34, 0); ctx.lineTo(34, 18); ctx.moveTo(48, 0); ctx.lineTo(48, 14); ctx.stroke();
+  } else if (kind === 'len') {
+    text('16+', 0, 2, { size: 50, weight: 900, color });
+  } else {
+    rrect(-26, -44, 52, 88, 10, null, color, 8);
+    ctx.beginPath(); ctx.moveTo(-12, 0); ctx.lineTo(-3, 11); ctx.lineTo(14, -12); ctx.stroke();
+  }
+}
+const TIPS = [['key', 'Use a password manager', COL.cyan, 0.02], ['len', 'Make it long and random', COL.green, 0.28],
+  ['phone', 'Turn on two-factor login', COL.yellow, 0.52]];
+function sceneTips({ p }) {
+  text('STAY SAFE', 540, 360, { size: 60, weight: 900, color: COL.cyan });
+  TIPS.forEach(([icon, label, color, at], i) => {
+    const k = easeOut(seg(p, at, at + 0.14));
+    if (k <= 0) return;
+    const y = 450 + i * 250;
+    ctx.save();
+    ctx.globalAlpha *= k; ctx.translate((1 - k) * 500, 0);
+    rrect(90, y, 900, 210, 32, COL.panel, color + '88', 4);
+    ctx.beginPath(); ctx.arc(200, y + 105, 70, 0, Math.PI * 2); ctx.fillStyle = color + '26'; ctx.fill();
+    ctx.save(); ctx.translate(200, y + 105); ctx.scale(1.3, 1.3); drawIcon(icon, color); ctx.restore();
+    text(label, 300, y + 107, { size: 54, weight: 800, align: 'left', maxW: 650 });
+    ctx.restore();
+  });
+}
+
+function sceneOutro({ p, lt }) {
+  pop(easeBack(seg(lt, 0, 0.4)), 540, 640, () => {
+    ctx.lineWidth = 24; ctx.lineCap = 'round';
+    ctx.strokeStyle = 'rgba(56,217,255,0.18)';
+    ctx.beginPath(); ctx.arc(0, 0, 180, 0, Math.PI * 2); ctx.stroke();
+    ctx.strokeStyle = COL.cyan;
+    ctx.beginPath(); ctx.arc(0, 0, 180, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.max(0.001, easeOut(seg(p, 0, 0.8)))); ctx.stroke();
+    text('60', 0, -12, { size: 190, weight: 900 });
+    text('SECONDS', 0, 100, { size: 40, color: COL.cyan });
+  });
+  alpha(seg(lt, 0.15, 0.45), () => text('IT IN 60 SECONDS', 540, 920, { size: 76, weight: 900 }));
+  const pulse = 1 + 0.04 * Math.sin(lt * 6);
+  pop(easeBack(seg(lt, 0.3, 0.7)) * pulse, 540, 1090, () => {
+    rrect(-330, -70, 660, 140, 70, COL.yellow);
+    text('FOLLOW FOR MORE', 0, 4, { size: 60, weight: 900, color: COL.dark });
+  });
+}
+
+const SCENES = {
+  hook: { layout: 'hook', draw: sceneHook },
+  speed: { layout: 'speed', draw: sceneSpeed },
+  lower8: { layout: 'crack', draw: s => sceneCrack('lower8', s) },
+  mixed8: { layout: 'crack', draw: s => sceneCrack('mixed8', s) },
+  symbol8: { layout: 'crack', draw: s => sceneCrack('symbol8', s) },
+  lengthIntro: { layout: 'chart', draw: s => sceneChart('lengthIntro', s) },
+  lower12: { layout: 'chart', draw: s => sceneChart('lower12', s) },
+  lower16: { layout: 'chart', draw: s => sceneChart('lower16', s) },
+  lesson: { layout: 'lesson', draw: sceneLesson },
+  common: { layout: 'common', draw: sceneCommon },
+  tips: { layout: 'tips', draw: sceneTips },
+  outro: { layout: 'outro', draw: sceneOutro },
+};
+
+// ---------- captions (word timing estimated from text length; speech fills the cue minus a short tail) ----------
+function buildCaptions() {
+  CAP = CUES.map((c, i) => {
+    const words = c.cap.split(/\s+/), cd = durations[i];
+    const speak = SPEECH[i] > 0 ? SPEECH[i] : Math.max(0.5, cd - Math.min(0.35, cd * 0.15));
+    const weights = words.map(w => w.replace(/[^\w]/g, '').length + 2 + (/[,:;]$/.test(w) ? 3 : 0) + (/[.?!]$/.test(w) ? 5 : 0));
+    const sum = weights.reduce((a, b) => a + b, 0);
+    let acc = 0;
+    const times = weights.map(wt => { const s = (acc / sum) * speak; acc += wt; return s; });
+    const chunks = [];
+    let cur = [];
+    words.forEach((w, j) => {
+      cur.push(j);
+      const chars = cur.map(k => words[k]).join(' ').length;
+      if (cur.length >= 3 || chars >= 16 || /[.?!,:]$/.test(w)) { chunks.push(cur); cur = []; }
+    });
+    if (cur.length) chunks.push(cur);
+    // merge a lone trailing word ("seconds.") into the chunk before it when it still fits
+    for (let k = chunks.length - 1; k > 0; k--) {
+      const prev = chunks[k - 1], last = words[prev[prev.length - 1]];
+      const joined = [...prev, ...chunks[k]].map(j => words[j]).join(' ');
+      if (chunks[k].length === 1 && !/[.?!,:]$/.test(last) && joined.length <= 24) {
+        chunks.splice(k - 1, 2, [...prev, ...chunks[k]]);
+      }
+    }
+    return { words, times, chunks };
+  });
+}
+function drawCaption(i, lt) {
+  const { words, times, chunks } = CAP[i];
+  let wi = 0;
+  for (let j = 0; j < times.length; j++) if (times[j] <= lt) wi = j;
+  const chunk = chunks.find(ch => ch.includes(wi));
+  const size = 74;
+  font(size, 900);
+  const space = ctx.measureText(' ').width;
+  const widths = chunk.map(j => ctx.measureText(words[j]).width);
+  const total = widths.reduce((a, b) => a + b, 0) + space * (chunk.length - 1);
+  ctx.save();
+  ctx.translate(540, 1420);
+  const sc = Math.min(1, 940 / total);
+  ctx.scale(sc, sc);
+  let x = -total / 2;
+  ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
+  chunk.forEach((j, n) => {
+    ctx.lineWidth = 14; ctx.strokeStyle = 'rgba(0,0,0,0.85)'; ctx.strokeText(words[j], x, 0);
+    ctx.fillStyle = j === wi ? COL.yellow : '#ffffff'; ctx.fillText(words[j], x, 0);
+    x += widths[n] + space;
+  });
+  ctx.restore();
+}
+
+function renderAt(t) {
+  t = clamp(t, 0, total - 1e-6);
+  let i = 0;
+  while (i < starts.length - 1 && starts[i + 1] <= t) i++;
+  const id = CUES[i].id, lt = t - starts[i], cd = durations[i];
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.globalAlpha = 1;
+  drawBackground(t);
+  ctx.save();
+  if (i > 0 && SCENES[id].layout !== SCENES[CUES[i - 1].id].layout) {
+    const e = easeOut(seg(lt, 0, 0.22)), sc = 1.05 - 0.05 * e;
+    ctx.globalAlpha = e;
+    ctx.translate(540, 900); ctx.scale(sc, sc); ctx.translate(-540, -900);
+  }
+  SCENES[id].draw({ p: clamp(lt / cd, 0, 1), lt, cd, t });
+  ctx.restore();
+  drawBrand(id);
+  if (captionsOn && id !== 'hook') drawCaption(i, lt); // hook headline already shows the words
+}
+
+function initVideo() {
+  document.body.classList.add('video');
+  const cv = $('#stage');
+  ctx = cv.getContext('2d');
+  const d = (params.get('d') || '').split(',').map(Number);
+  durations = CUES.map((c, i) => (d[i] > 0 ? d[i] : c.d));
+  starts = []; total = 0;
+  for (const x of durations) { starts.push(total); total += x; }
+  captionsOn = params.get('captions') !== '0';
+  SPEECH = (params.get('sp') || '').split(',').map(Number); // measured speech length per cue (from TTS)
+  buildCaptions();
+  window.SIM = {
+    W, H, fps: 30, total, durations, starts, cover: 1.2,
+    cues: CUES.map(({ id, say, cap }) => ({ id, say, cap })),
+    seek: renderAt, ready: false,
+  };
+  document.fonts.ready.then(() => { window.SIM.ready = true; });
+  const tParam = params.get('t');
+  if (params.get('manual') === '1' || tParam !== null) { renderAt(Number(tParam) || 0); return; }
+  let t0 = performance.now();
+  cv.addEventListener('click', () => { t0 = performance.now(); });
+  const loop = now => {
+    let tt = (now - t0) / 1000;
+    if (tt > total + 1.5) { t0 = now; tt = 0; }
+    renderAt(Math.min(tt, total - 0.001));
+    requestAnimationFrame(loop);
+  };
+  requestAnimationFrame(loop);
+}
+
+if (params.get('video') === '1') initVideo(); else initInteractive();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,240 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DSWD UPLIFT: no need to register · IT in 60 Seconds</title>
+<meta name="description" content="Looking for the DSWD UPLIFT ₱2,000 cash aid? The DSWD says no application is needed. 'Register here' posts are fake: they steal your details or lead to gambling sites.">
+<style>
+  :root { --bg: #0F1013; --card: #181A20; --line: rgba(255,255,255,0.08); --ink: #F4F2EE; --sub: #9A9EA8; --accent: #FFC24A; --radius: 18px; }
+  * { box-sizing: border-box; } html { color-scheme: dark; background: var(--bg); }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 17px/1.55 "Segoe UI Variable Text", "Segoe UI", Inter, Roboto, system-ui, sans-serif; }
+  main { max-width: 760px; margin: 0 auto; padding: 32px 16px 48px; }
+  .brand { margin: 0 0 8px; color: var(--accent); font: 600 14px Bahnschrift, "Segoe UI", sans-serif; letter-spacing: .06em; }
+  h1, h2 { font-family: Bahnschrift, "Segoe UI", sans-serif; font-weight: 700; }
+  h1 { margin: 0 0 8px; font-size: clamp(28px, 6vw, 40px); line-height: 1.15; } h2 { margin: 0 0 8px; font-size: 20px; }
+  .lead { margin: 0 0 24px; color: var(--sub); }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 20px; margin: 0 0 16px; }
+  ol { margin: 0; padding-left: 20px; } li { margin: 6px 0; } footer { color: var(--sub); font-size: 13px; } a { color: var(--accent); }
+  #stage { display: none; }
+  body.video { background: #000; display: grid; place-items: center; min-height: 100vh; overflow: hidden; }
+  body.video main { display: none; }
+  body.video #stage { display: block; width: min(100vw, calc(100vh * 9 / 16)); height: auto; aspect-ratio: 9 / 16; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <p class="brand">IT in 60 Seconds</p>
+    <h1>DSWD UPLIFT ₱2,000: no need to register</h1>
+    <p class="lead">UPLIFT is the DSWD's 2026 cash aid for families hit by rising fuel prices. The DSWD says no application is needed: the beneficiaries were already identified. So "register here" posts and links are fake.</p>
+  </header>
+  <section class="card">
+    <h2>What the DSWD says</h2>
+    <ol>
+      <li>No application is needed for UPLIFT; beneficiaries are already identified.</li>
+      <li>It does not pick beneficiaries through text messages or private chat.</li>
+      <li>It does not use online forms or blog sites for aid registration.</li>
+      <li>Check only the official DSWD page and website, or your local social welfare office.</li>
+    </ol>
+  </section>
+  <footer>
+    <p>Sources: DSWD via Manila Bulletin (Aug 4, 2026: no application needed); GMA News (UPLIFT payouts, SSS members from Oct 30, 2026); DSWD warnings on scam messages and fake cash aid pages (GMA News, Inquirer, Feb 2026); VERA Files fact check (DSWD does not use online forms for aid registration).</p>
+    <p><a href="?video=1">Watch the video version</a></p>
+  </footer>
+</main>
+
+<canvas id="stage" width="1080" height="1920" aria-label="DSWD UPLIFT scam animation"></canvas>
+<script src="../shared/lucide-icons.js"></script>
+<script src="../shared/video-kit.js"></script>
+<script src="../shared/scam-kit.js"></script>
+<script>
+(() => {
+'use strict';
+function initVideo() {
+  const VK = window.VideoKit, SK = window.ScamKit;
+  const { seg, easeOut, easeInOut, spring } = VK;
+  const T = VK.T, BODY = VK.BODY, HEAD = VK.HEAD;
+  const ctx = () => VK.ctx;
+  const W = (id, word, from) => VK.wordTime(id, word, from);
+  const CX = 90, CW = 900;
+
+  const CUES = [
+    { id: 'hook', d: 5.0, say: 'Looking for the D-S-W-D UPLIFT cash aid? Careful with posts that say: register here.',
+      cap: 'Looking for the DSWD UPLIFT cash aid? Careful with posts that say: register here.' },
+    { id: 'noapp', d: 5.4, say: 'The D-S-W-D says UPLIFT needs no application. The families getting it were already chosen.',
+      cap: 'The DSWD says UPLIFT needs no application. The families getting it were already chosen.' },
+    { id: 'what', d: 5.0, say: "It's two thousand pesos for families hit by rising fuel prices, paid through the government's own lists.",
+      cap: "It's ₱2,000 for families hit by rising fuel prices, paid through the government's own lists." },
+    { id: 'fake', d: 5.6, say: 'So register here links are fake. Some collect your personal details. Others lead to gambling sites.',
+      cap: 'So "register here" links are fake. Some collect your personal details. Others lead to gambling sites.' },
+    { id: 'url', d: 6.0, say: 'Now the I-T check: look at the link. The real D-S-W-D site ends in dot gov dot P-H. Fakes use free blog sites and online forms.',
+      cap: 'Now the IT check: look at the link. The real DSWD site ends in .gov.ph. Fakes use free blog sites and online forms.' },
+    { id: 'never', d: 4.0, say: "And the D-S-W-D doesn't choose beneficiaries by text or private chat.",
+      cap: "And the DSWD doesn't choose beneficiaries by text or private chat." },
+    { id: 'check', d: 4.6, say: 'Check only the official D-S-W-D page, or ask your local social welfare office.',
+      cap: 'Check only the official DSWD page, or ask your local social welfare office.' },
+    { id: 'ask', d: 3.4, say: 'Have you seen a register here post for uh-yooda?', cap: 'Have you seen a "register here" post for ayuda?' },
+    { id: 'outro', d: 2.6, say: 'Follow for more IT in sixty seconds.', cap: 'Follow for more IT in 60 Seconds.' },
+  ];
+
+  function fakePost(lt, t, tReg) {
+    SK.chatHeader('Ayuda Updates 2026', 'Page · 2h · Public', { icon: 'landmark', avatar: '#1565C0', iconColor: '#FFFFFF', call: false });
+    const c = ctx();
+    const g = c.createLinearGradient(0, 230, 0, 640); g.addColorStop(0, '#1565C0'); g.addColorStop(1, '#0D47A1');
+    c.fillStyle = g; c.fillRect(16, 230, SK.PW - 32, 420);
+    VK.text('UPLIFT AYUDA', SK.PW / 2, 300, { size: 52, weight: 700, fam: HEAD, color: '#FFFFFF' });
+    VK.text('₱2,000', SK.PW / 2, 400, { size: 120, weight: 700, fam: HEAD, color: '#FFD54F' });
+    VK.text('Mag-register na! Limited slots', SK.PW / 2, 500, { size: 32, weight: 700, fam: BODY, color: '#FFFFFF' });
+    VK.rrect(110, 540, 360, 74, 37, '#FFD54F'); VK.text('REGISTER HERE', SK.PW / 2, 578, { size: 32, weight: 700, fam: HEAD, color: '#0D47A1' });
+    VK.text('bit.ly/uplift-reg-•••', 50, 700, { size: 30, weight: 600, fam: BODY, color: SK.BLUE, align: 'left' });
+    VK.text('12K reactions · 3.4K shares', 50, 760, { size: 24, weight: 500, fam: BODY, color: SK.GREY, align: 'left' });
+    if (lt >= tReg) VK.alpha(seg(lt, tReg, tReg + 0.3), () => { c.lineWidth = 6; c.strokeStyle = '#E53935'; c.beginPath(); c.roundRect(96, 528, 388, 98, 49); c.stroke(); });
+  }
+  function sceneHook({ lt, t }) {
+    const tReg = W('hook', 'register');
+    VK.wordsIn('IT check: is this', 90, 300, 80, lt, 0.15, { maxW: 900 });
+    VK.wordsIn('ayuda link real?', 90, 395, 80, lt, 0.5, { color: T.accent, maxW: 900 });
+    SK.phone(250, 480, 1, () => fakePost(lt, t, tReg), { hand: true, time: '7:05' });
+  }
+
+  function sceneNoApp({ lt }) {
+    VK.headline('No application needed', 'what the DSWD says', lt);
+    const tNo = W('noapp', 'no'), tChosen = W('noapp', 'chosen');
+    VK.rise(seg(lt, 0.05, 0.5), () => {
+      VK.card(CX, 430, CW, 640, 44);
+      VK.ldisc('landmark', 540, 560, 70, T.accent2);
+      VK.text('DSWD on UPLIFT', 540, 680, { size: 40, weight: 700, fam: HEAD, color: T.sub });
+      VK.alpha(seg(lt, tNo - 0.1, tNo + 0.3), () => VK.text('"No application needed"', 540, 790, { size: 60, weight: 700, fam: HEAD, maxW: 820 }));
+      VK.alpha(seg(lt, tChosen - 0.2, tChosen + 0.2), () => VK.text('beneficiaries are already identified', 540, 880, { size: 38, weight: 600, fam: BODY, color: T.good, maxW: 820 }));
+      VK.text('Source: DSWD, via Manila Bulletin, Aug 4, 2026', 540, 1020, { size: 22, weight: 500, fam: BODY, color: T.sub });
+    });
+    SK.stamp('NO NEED TO REGISTER', 540, 1200, T.good, seg(lt, tChosen, tChosen + 0.35), -0.06, 56);
+  }
+
+  function sceneWhat({ lt }) {
+    VK.headline('What UPLIFT is', '2026 cash aid', lt);
+    const tFuel = W('what', 'fuel'), tLists = W('what', 'lists');
+    VK.rise(seg(lt, 0.05, 0.5), () => {
+      VK.card(CX, 430, CW, 380, 44);
+      VK.text('₱2,000', 540, 590, { size: 160, weight: 700, fam: HEAD, color: T.accent });
+      VK.alpha(seg(lt, tFuel - 0.2, tFuel + 0.2), () => { VK.lucide('fuel', 330, 730, 54, T.sub); VK.text('for families hit by rising fuel prices', 370, 730, { size: 32, weight: 600, fam: BODY, color: T.sub, align: 'left', maxW: 560 }); });
+    });
+    VK.rise(seg(lt, tLists - 0.3, tLists + 0.2), () => {
+      VK.card(CX, 850, CW, 420, 44);
+      VK.text('Paid through the government’s lists:', 140, 920, { size: 36, weight: 700, fam: HEAD, align: 'left' });
+      [['users-round', '4Ps and Walang Gutom families'], ['id-card', 'listed low-income households'], ['credit-card', 'some low-income SSS members']].forEach(([ic, s], i) => {
+        VK.lucide(ic, 175, 1010 + i * 80, 44, T.accent2);
+        VK.text(s, 225, 1010 + i * 80, { size: 34, weight: 600, fam: BODY, align: 'left', maxW: 700 });
+      });
+    }, 90);
+  }
+
+  function sceneFake({ lt }) {
+    VK.headline('"Register here" = fake', '', lt);
+    const tDet = W('fake', 'personal'), tGam = W('fake', 'gambling');
+    VK.rise(seg(lt, tDet - 0.4, tDet), () => {
+      VK.card(CX, 410, CW, 420, 40);
+      VK.ldisc('file-x', 190, 520, 52, T.bad);
+      VK.text('A fake "form" asks for:', 270, 520, { size: 40, weight: 700, fam: HEAD, align: 'left' });
+      ['Full name and birthday', 'Photo of your ID', 'GCash number and MPIN'].forEach((s, i) => VK.alpha(seg(lt, tDet + i * 0.2, tDet + 0.3 + i * 0.2), () => {
+        VK.lucide('x', 175, 620 + i * 66, 34, T.bad, { sw: 3 });
+        VK.text(s, 215, 620 + i * 66, { size: 34, weight: 600, fam: BODY, align: 'left' });
+      }));
+    }, 90);
+    VK.rise(seg(lt, tGam - 0.4, tGam), () => {
+      VK.card(CX, 870, CW, 380, 40);
+      VK.ldisc('dices', 190, 980, 52, T.bad);
+      VK.text('Or a gambling site', 270, 980, { size: 40, weight: 700, fam: HEAD, align: 'left' });
+      ['cherry', 'spade', 'dices'].forEach((ic, i) => VK.rrect(240 + i * 210, 1060, 180, 140, 22, '#2A2D35'));
+      ['cherry', 'spade', 'dices'].forEach((ic, i) => VK.lucide(ic, 330 + i * 210, 1130, 70, T.accent));
+    }, 90);
+  }
+
+  function sceneNever({ lt }) {
+    VK.headline('The DSWD doesn’t...', '', lt);
+    const rows = [['message-square-text', 'pick beneficiaries by text', W('never', 'text')], ['messages-square', '...or by private chat', W('never', 'private')]];
+    rows.forEach(([ic, s, t0], i) => VK.rise(seg(lt, t0 - 0.3, t0 + 0.1), () => {
+      const y = 410 + i * 240;
+      VK.card(CX, y, CW, 210, 40);
+      VK.ldisc(ic, 200, y + 105, 56, T.bad);
+      VK.text(s, 290, y + 105, { size: 46, weight: 700, fam: HEAD, align: 'left', maxW: 640 });
+      VK.lucide('ban', 900, y + 105, 60, T.bad);
+    }, 90));
+VK.alpha(seg(lt, W('never', 'text'), W('never', 'text') + 0.3), () => VK.text('Source: DSWD warnings (GMA News 2026)', 540, 900, { size: 22, weight: 500, fam: BODY, color: T.sub }));
+  }
+
+  // the IT part: read the address
+  function urlBar(y, host, path, ok, k) {
+    VK.rise(k, () => {
+      VK.rrect(130, y, 820, 120, 60, '#121318', ok ? 'rgba(91,213,138,0.7)' : 'rgba(255,107,107,0.7)', 3);
+      VK.lucide(ok ? 'lock' : 'triangle-exclamation-point', 200, y + 60, 44, ok ? T.good : T.bad);
+      VK.font(40, 700, HEAD); const w = ctx().measureText(host).width;
+      VK.text(host, 250, y + 62, { size: 40, weight: 700, fam: HEAD, color: ok ? T.good : T.bad, align: 'left' });
+      VK.text(path, 250 + w, y + 62, { size: 36, weight: 500, fam: BODY, color: T.sub, align: 'left', maxW: 660 - w });
+      VK.lucide(ok ? 'circle-check' : 'circle-x', 900, y + 60, 50, ok ? T.good : T.bad);
+    }, 70);
+  }
+  function sceneUrl({ lt }) {
+    VK.headline('The IT check: read the link', 'before you tap', lt);
+    const tGov = W('url', 'gov'), tBlog = W('url', 'blog'), tForms = W('url', 'forms');
+    VK.card(CX, 430, CW, 760, 44);
+    VK.text('Real', 140, 500, { size: 34, weight: 700, fam: HEAD, color: T.good, align: 'left' });
+    urlBar(530, 'dswd.gov.ph', '', true, seg(lt, tGov - 0.3, tGov + 0.1));
+    VK.alpha(seg(lt, tGov, tGov + 0.4), () => VK.text('ends in .gov.ph', 540, 700, { size: 40, weight: 700, fam: HEAD, color: T.good }));
+    VK.text('Fake', 140, 790, { size: 34, weight: 700, fam: HEAD, color: T.bad, align: 'left' });
+    urlBar(820, 'uplift-ayuda.blogspot', '.com', false, seg(lt, tBlog - 0.3, tBlog + 0.1));
+    urlBar(970, 'forms.', 'online-form-site/ayuda', false, seg(lt, tForms - 0.3, tForms + 0.1));
+    VK.text('Source: VERA Files (DSWD does not use blog sites or online forms for aid)', 540, 1150, { size: 22, weight: 500, fam: BODY, color: T.sub });
+  }
+
+  function sceneCheck({ lt }) {
+    VK.headline('Check only here', '', lt);
+    const tOff = W('check', 'official'), tLocal = W('check', 'local');
+    VK.rise(seg(lt, tOff - 0.4, tOff), () => {
+      VK.card(CX, 410, CW, 250, 40);
+      VK.ldisc('badge-check', 200, 535, 58, T.good);
+      VK.text('Official DSWD page', 290, 510, { size: 46, weight: 700, fam: HEAD, align: 'left' });
+      VK.text('verified badge, and dswd.gov.ph', 290, 570, { size: 32, weight: 500, fam: BODY, color: T.good, align: 'left' });
+    }, 90);
+    VK.rise(seg(lt, tLocal - 0.4, tLocal), () => {
+      VK.card(CX, 700, CW, 250, 40);
+      VK.ldisc('house', 200, 825, 58, T.accent);
+      VK.text('Local social welfare office', 290, 800, { size: 44, weight: 700, fam: HEAD, align: 'left', maxW: 660 });
+      VK.text('your city or municipal office', 290, 860, { size: 32, weight: 500, fam: BODY, color: T.accent, align: 'left' });
+    }, 90);
+  }
+
+  function sceneAsk({ lt }) {
+    VK.pop(spring(seg(lt, 0, 0.45)), 540, 640, () => VK.ldisc('megaphone', 0, 0, 120, T.accent));
+    VK.wordsIn('Have you seen a', 540, 920, 88, lt, 0.1, { align: 'center' });
+    VK.wordsIn('"register here"', 540, 1030, 88, lt, W('ask', 'register') - 0.1, { align: 'center', color: T.accent });
+    VK.wordsIn('post for ayuda?', 540, 1140, 88, lt, W('ask', 'post') - 0.1, { align: 'center', color: T.accent });
+  }
+
+  const S = (layout, draw) => ({ layout, draw });
+  VK.start({
+    cues: CUES, theme: 'v2', noCaptions: ['hook', 'ask', 'outro'], lead: 0.3,
+    scenes: { hook: S('hook', sceneHook), noapp: S('noapp', sceneNoApp), what: S('what', sceneWhat), fake: S('fake', sceneFake),
+      url: S('url', sceneUrl), never: S('never', sceneNever), check: S('check', sceneCheck), ask: S('ask', sceneAsk), outro: S('outro', VK.sceneOutro) },
+    sfx: {
+      transitions: 'swish',
+      events: [
+        { cue: 'hook', at: 0.05, kind: 'pop', gain: 0.7 }, { cue: 'hook', word: 'register', kind: 'tick' },
+        { cue: 'noapp', word: 'chosen', kind: 'thump', gain: 0.7 },
+        { cue: 'what', word: 'lists', shift: -0.3, kind: 'pop' },
+        { cue: 'fake', word: 'personal', shift: -0.4, kind: 'pop' }, { cue: 'fake', word: 'gambling', shift: -0.4, kind: 'glitch', gain: 0.7 },
+        { cue: 'url', word: 'gov', shift: -0.3, kind: 'ding', gain: 0.6 }, { cue: 'url', word: 'blog', shift: -0.3, kind: 'glitch', gain: 0.6 }, { cue: 'url', word: 'forms', shift: -0.3, kind: 'glitch', gain: 0.6 },
+        { cue: 'never', word: 'text', shift: -0.3, kind: 'tick' }, { cue: 'never', word: 'private', shift: -0.3, kind: 'tick' },
+        { cue: 'check', word: 'official', shift: -0.4, kind: 'ding', gain: 0.6 }, { cue: 'check', word: 'local', shift: -0.4, kind: 'pop' },
+        { cue: 'outro', at: 0.05, kind: 'pop', gain: 0.7 },
+      ],
+    },
+  });
+  window.SIM.cover = VK.cueStart('noapp') - 0.1;
+}
+if (new URLSearchParams(location.search).get('video') === '1') initVideo();
+})();
+</script>
+</body>
+</html>

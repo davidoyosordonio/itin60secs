@@ -1,0 +1,240 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hacked friend asks for GCash · IT in 60 Seconds</title>
+<meta name="description" content="A friend messages: can I borrow 5,000, emergency, send it to my GCash. Same name, same photo, but the account was hacked. One quick phone call stops it.">
+<style>
+  :root { --bg: #0F1013; --card: #181A20; --line: rgba(255,255,255,0.08); --ink: #F4F2EE; --sub: #9A9EA8; --accent: #FFC24A; --good: #5BD58A; --bad: #FF6B6B; --radius: 18px; }
+  * { box-sizing: border-box; } html { color-scheme: dark; background: var(--bg); }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 17px/1.55 "Segoe UI Variable Text", "Segoe UI", Inter, Roboto, system-ui, sans-serif; }
+  main { max-width: 760px; margin: 0 auto; padding: 32px 16px 48px; }
+  .brand { margin: 0 0 8px; color: var(--accent); font: 600 14px Bahnschrift, "Segoe UI", sans-serif; letter-spacing: .06em; }
+  h1, h2 { font-family: Bahnschrift, "Segoe UI", sans-serif; font-weight: 700; }
+  h1 { margin: 0 0 8px; font-size: clamp(28px, 6vw, 40px); line-height: 1.15; } h2 { margin: 0 0 8px; font-size: 20px; }
+  .lead { margin: 0 0 24px; color: var(--sub); }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 20px; margin: 0 0 16px; }
+  ol { margin: 0; padding-left: 20px; } li { margin: 6px 0; } footer { color: var(--sub); font-size: 13px; } a { color: var(--accent); }
+  #stage { display: none; }
+  body.video { background: #000; display: grid; place-items: center; min-height: 100vh; overflow: hidden; }
+  body.video main { display: none; }
+  body.video #stage { display: block; width: min(100vw, calc(100vh * 9 / 16)); height: auto; aspect-ratio: 9 / 16; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <p class="brand">IT in 60 Seconds</p>
+    <h1>"Pahiram muna 5k, emergency lang": when a friend's account is hacked</h1>
+    <p class="lead">Scammers take over a real account and message the owner's friends for money, usually by GCash or bank transfer. Same name, same photo. A quick call to your friend's real number stops it.</p>
+  </header>
+  <section class="card">
+    <h2>What to do</h2>
+    <ol>
+      <li>Call your friend on their real number, not inside the chat app.</li>
+      <li>Be extra careful if they won't call ("no load", "broken mic") or rush you.</li>
+      <li>Protect your own account: two-factor login, a unique password.</li>
+      <li>If you get hacked, warn your friends right away. If someone already sent money, they should contact GCash, Maya or their bank at once.</li>
+    </ol>
+  </section>
+  <footer>
+    <p>Sources: PNP Anti-Cybercrime Group on "hijacked profile" scams (GMA News) and its advice to use multi-factor authentication; consumer guidance to call the friend to check; GCash: it never sends links by SMS, email or chat.</p>
+    <p><a href="?video=1">Watch the video version</a></p>
+  </footer>
+</main>
+
+<canvas id="stage" width="1080" height="1920" aria-label="Hacked friend animation"></canvas>
+<script src="../shared/lucide-icons.js"></script>
+<script src="../shared/video-kit.js"></script>
+<script src="../shared/scam-kit.js"></script>
+<script>
+(() => {
+'use strict';
+function initVideo() {
+  const VK = window.VideoKit, SK = window.ScamKit;
+  const { seg, easeOut, easeInOut, spring } = VK;
+  const T = VK.T, BODY = VK.BODY, HEAD = VK.HEAD;
+  const ctx = () => VK.ctx;
+  const W = (id, word, from) => VK.wordTime(id, word, from);
+  const CX = 90, CW = 900, PINK = '#C2185B';
+
+  const CUES = [
+    { id: 'hook', d: 5.0, say: "Your friend messages: can I borrow five thousand? It's an emergency. Send it to my G-Cash.",
+      cap: "Your friend messages: can I borrow 5,000? It's an emergency. Send it to my GCash." },
+    { id: 'hacked', d: 5.0, say: "Same name, same photo. But her account was hacked, and you're chatting with a scammer.",
+      cap: "Same name, same photo. But her account was hacked, and you're chatting with a scammer." },
+    { id: 'many', d: 6.4, say: 'The scammer messages many friends at once, and often has an excuse not to call: no load, broken mic.',
+      cap: 'The scammer messages many friends at once, and often has an excuse not to call: no load, broken mic.' },
+    { id: 'call', d: 5.6, say: 'So call your friend on their real number, not inside the chat. One quick call stops it.',
+      cap: 'So call your friend on their real number, not inside the chat. One quick call stops it.' },
+    { id: 'protect', d: 6.0, say: 'And protect your own account: turn on two-factor login. If you get hacked, warn your friends fast.',
+      cap: 'And protect your own account: turn on two-factor login. If you get hacked, warn your friends fast.' },
+    { id: 'ask', d: 3.4, say: "Has a friend's account ever asked you for money?", cap: "Has a friend's account ever asked you for money?" },
+    { id: 'outro', d: 2.6, say: 'Follow for more IT in sixty seconds.', cap: 'Follow for more IT in 60 Seconds.' },
+  ];
+
+  function chat(lt, tBorrow, tSend) {
+    SK.chatHeader('Joy Reyes', 'Active now', { dark: true, initials: 'JR', avatar: PINK });
+    const msgs = [
+      [0.1, 'Uy! Busy ka?'],
+      [tBorrow - 0.3, 'Pwede pahiram muna 5k? Emergency lang.'],
+      [tSend - 0.3, 'Send mo sa GCash ko, balik ko bukas: 09•• ••• 3381'],
+    ];
+    let y = 250;
+    msgs.forEach(([t0, m]) => {
+      const k = seg(lt, t0, t0 + 0.35);
+      if (k <= 0) return;
+      const c = ctx(); c.save(); c.globalAlpha *= Math.min(1, k * 2); c.translate(0, (1 - spring(k)) * 40);
+      const b = SK.bubble(40, y, m, { dark: true, maxW: 380 });
+      c.restore();
+      y += b.h + 18;
+    });
+    const nextT = msgs.find(([t0]) => t0 > lt);
+    if (nextT && nextT[0] - lt < 0.8) SK.typing(40, y, lt, true);
+    SK.replyBox('Aa', true);
+  }
+  function sceneHook({ lt }) {
+    const tBorrow = W('hook', 'borrow'), tSend = W('hook', 'Send');
+    VK.wordsIn('Your friend needs ₱5,000?', 90, 330, 80, lt, 0.2, { maxW: 900 });
+    SK.phone(250, 470, 1, () => chat(lt, tBorrow, tSend), { hand: true, dark: true, time: '9:18' });
+  }
+
+  // same name, same photo, different person
+  function sceneHacked({ lt, t }) {
+    const tHacked = W('hacked', 'hacked'), tScam = W('hacked', 'scammer');
+    VK.headline('Same name, same photo', 'different person', lt);
+    const crack = seg(lt, tHacked - 0.1, tHacked + 0.5);
+    VK.rise(seg(lt, 0.05, 0.5), () => {
+      const c = ctx();
+      // the scammer card behind
+      VK.alpha(crack, () => {
+        VK.card(CX + 60, 470, CW - 120, 760, 44);
+        VK.ldisc('user-x', 540, 700, 120, T.bad);
+        VK.text('Scammer', 540, 900, { size: 72, weight: 700, fam: HEAD, color: T.bad });
+        VK.text('using Joy’s hacked account', 540, 970, { size: 38, weight: 500, fam: BODY, color: T.sub });
+        VK.lucide('laptop', 540, 1100, 90, T.sub);
+      });
+      // Joy's profile card in front, splits apart
+      const off = easeInOut(crack) * 560;
+      [[-1, 0, 540], [1, 540, 1080]].forEach(([dir, x0, x1]) => {
+        c.save(); c.beginPath(); c.rect(x0, 400, x1 - x0, 900); c.clip(); c.translate(dir * off, (dir < 0 ? 1 : -1) * crack * 40); c.rotate(dir * crack * 0.08);
+        VK.alpha(1 - crack * 0.7, () => {
+          VK.card(CX + 60, 470, CW - 120, 760, 44);
+          VK.rrect(390, 560, 300, 300, 150, PINK); VK.text('JR', 540, 712, { size: 120, weight: 700, fam: HEAD, color: '#FFFFFF' });
+          VK.text('Joy Reyes', 540, 930, { size: 72, weight: 700, fam: HEAD });
+          VK.text('Friends since 2015', 540, 1000, { size: 38, weight: 500, fam: BODY, color: T.sub });
+          VK.rrect(330, 1070, 420, 84, 42, '#2A2D35'); VK.text('Message', 540, 1112, { size: 36, weight: 700, fam: HEAD });
+        });
+        c.restore();
+      });
+    });
+    VK.alpha(seg(lt, tScam, tScam + 0.3), () => VK.pill('hacked account', 540, 1290, T.bad, 'rgba(15,16,19,0.92)', 32));
+  }
+
+  // one account, many friends, no calls
+  function sceneMany({ lt }) {
+    VK.headline('Many friends at once', '', lt);
+    const tExcuse = W('many', 'excuse'), tLoad = W('many', 'load');
+    const friends = [['AM', '#5C6BC0'], ['RB', '#00897B'], ['LT', '#F4511E'], ['CK', '#8E24AA'], ['NV', '#3949AB'], ['MD', '#43A047']];
+    VK.rise(seg(lt, 0.05, 0.5), () => {
+      const c = ctx();
+      VK.card(CX, 410, CW, 560, 44);
+      const hx = 540, hy = 690;
+      friends.forEach(([ini, col], i) => {
+        const a = (-150 + i * 60) * Math.PI / 180, x = hx + 330 * Math.cos(a) * 1.15, y = hy + 200 * Math.sin(a) + 40;
+        const k = seg(lt, 0.4 + i * 0.12, 0.8 + i * 0.12);
+        c.save(); c.strokeStyle = 'rgba(255,107,107,0.5)'; c.lineWidth = 4; c.setLineDash([10, 10]);
+        c.beginPath(); c.moveTo(hx, hy); c.lineTo(hx + (x - hx) * k, hy + (y - hy) * k); c.stroke(); c.restore();
+        VK.pop(spring(k), x, y, () => {
+          VK.rrect(-44, -44, 88, 88, 44, col); VK.text(ini, 0, 2, { size: 34, weight: 700, fam: HEAD, color: '#FFFFFF' });
+          VK.rrect(-90, -110, 180, 50, 18, '#2A2D35'); VK.text('Pahiram 5k?', 0, -84, { size: 24, weight: 600, fam: BODY });
+        });
+      });
+      VK.pop(spring(seg(lt, 0.15, 0.5)), hx, hy, () => VK.ldisc('user-x', 0, 0, 70, T.bad));
+    });
+    VK.rise(seg(lt, tExcuse - 0.2, tExcuse + 0.3), () => {
+      const c = ctx();
+      VK.card(CX, 1010, CW, 290, 44);
+      c.save(); c.beginPath(); c.roundRect(140, 1060, 560, 90, [30, 30, 30, 8]); c.fillStyle = '#2A2D35'; c.fill(); c.restore();
+      VK.text('Di ako makatawag, walang load.', 170, 1106, { size: 32, weight: 500, fam: BODY, align: 'left', maxW: 500 });
+      VK.alpha(seg(lt, tLoad + 0.2, tLoad + 0.5), () => {
+        c.save(); c.beginPath(); c.roundRect(140, 1170, 440, 90, [30, 30, 30, 8]); c.fillStyle = '#2A2D35'; c.fill(); c.restore();
+        VK.text('Sira mic ko eh.', 170, 1216, { size: 32, weight: 500, fam: BODY, align: 'left' });
+      });
+      VK.pill('no calls', 820, 1160, T.bad, 'rgba(15,16,19,0.92)', 32);
+    }, 90);
+  }
+
+  // the call that stops it
+  function callScreen(lt, tAns) {
+    const c = ctx();
+    const g = c.createLinearGradient(0, 0, 0, SK.PH); g.addColorStop(0, '#1C2A3A'); g.addColorStop(1, '#0E1218');
+    c.fillStyle = g; c.fillRect(16, 16, SK.PW - 32, SK.PH - 32);
+    SK.statusBar({ dark: true, time: '9:21' });
+    const answered = lt >= tAns;
+    VK.rrect(190, 200, 200, 200, 100, PINK); VK.text('JR', 290, 302, { size: 80, weight: 700, fam: HEAD, color: '#FFFFFF' });
+    VK.text('Joy Reyes', 290, 470, { size: 54, weight: 700, fam: HEAD, color: '#FFFFFF' });
+    VK.text('mobile 0917 ••• 2210', 290, 524, { size: 28, weight: 500, fam: BODY, color: '#9AA6B6' });
+    VK.text(answered ? '00:0' + Math.min(9, Math.floor((lt - tAns) * 1.5 + 1)) : 'Calling…', 290, 580, { size: 32, weight: 600, fam: BODY, color: answered ? T.good : '#C9D2DE' });
+    if (!answered) [0, 1, 2].forEach(k => { const ph = (lt * 0.8 + k / 3) % 1; VK.alpha(1 - ph, () => { c.lineWidth = 4; c.strokeStyle = 'rgba(255,255,255,0.5)'; c.beginPath(); c.arc(290, 300, 100 + ph * 120, 0, Math.PI * 2); c.stroke(); }); });
+    VK.rrect(240, 880, 100, 100, 50, '#E53935'); VK.lucide('phone-off', 290, 930, 46, '#FFFFFF');
+  }
+  function sceneCall({ lt }) {
+    const tCall = W('call', 'call'), tStops = W('call', 'stops');
+    VK.headline('Call her real number', 'not inside the chat', lt);
+    VK.rise(seg(lt, 0.05, 0.5), () => SK.phone(120, 410, 0.82, () => callScreen(lt, tStops - 0.5), { dark: true }));
+    VK.rise(seg(lt, tStops - 0.4, tStops), () => {
+      const c = ctx();
+      c.save(); c.beginPath(); c.roundRect(560, 640, 440, 250, [40, 40, 40, 10]); c.fillStyle = '#F4F2EE'; c.fill(); c.restore();
+      VK.text('Ha? Hindi ako', 600, 720, { size: 42, weight: 700, fam: HEAD, color: '#0F1013', align: 'left' });
+      VK.text("'yan! Na-hack", 600, 774, { size: 42, weight: 700, fam: HEAD, color: '#0F1013', align: 'left' });
+      VK.text('ako!', 600, 828, { size: 42, weight: 700, fam: HEAD, color: '#C0392B', align: 'left' });
+      VK.pill('stopped', 780, 960, T.good, 'rgba(15,16,19,0.92)', 34);
+    }, 80);
+  }
+
+  function sceneProtect({ lt }) {
+    VK.headline('Protect your own account', '', lt);
+    const tTwo = W('protect', 'two-factor'), tWarn = W('protect', 'warn');
+    [[410, tTwo - 0.3, 'shield-check', T.good, 'Turn on two-factor login', 'a code is needed to log in'],
+     [690, tWarn - 0.3, 'megaphone', T.accent, 'Hacked? Warn friends fast', 'post it, message your family']].forEach(([y, t0, ic, col, a, b]) =>
+      VK.rise(seg(lt, t0, t0 + 0.4), () => {
+        VK.card(CX, y, CW, 250, 40);
+        VK.ldisc(ic, 200, y + 125, 58, col);
+        VK.text(a, 290, y + 100, { size: 44, weight: 700, fam: HEAD, align: 'left', maxW: 660 });
+        VK.text(b, 290, y + 160, { size: 34, weight: 500, fam: BODY, color: col, align: 'left', maxW: 660 });
+      }, 100));
+  }
+
+  function sceneAsk({ lt }) {
+    VK.pop(spring(seg(lt, 0, 0.45)), 540, 640, () => VK.ldisc('messages-square', 0, 0, 120, T.accent));
+    VK.wordsIn("Has a friend's account", 540, 920, 84, lt, 0.1, { align: 'center', maxW: 940 });
+    VK.wordsIn('ever asked you for money?', 540, 1030, 84, lt, W('ask', 'ever') - 0.1, { align: 'center', color: T.accent, maxW: 940 });
+  }
+
+  const S = (layout, draw) => ({ layout, draw });
+  VK.start({
+    cues: CUES, theme: 'v2', noCaptions: ['hook', 'ask', 'outro'], lead: 0.3,
+    scenes: { hook: S('hook', sceneHook), hacked: S('hacked', sceneHacked), many: S('many', sceneMany), call: S('call', sceneCall),
+      protect: S('protect', sceneProtect), ask: S('ask', sceneAsk), outro: S('outro', VK.sceneOutro) },
+    sfx: {
+      transitions: 'swish',
+      events: [
+        { cue: 'hook', at: 0.1, kind: 'pop', gain: 0.7 }, { cue: 'hook', word: 'borrow', shift: -0.3, kind: 'pop', gain: 0.7 }, { cue: 'hook', word: 'Send', shift: -0.3, kind: 'pop', gain: 0.7 },
+        { cue: 'hacked', word: 'hacked', kind: 'glitch' },
+        { cue: 'many', at: 0.4, kind: 'whoosh', gain: 0.6 },
+        { cue: 'many', word: 'excuse', kind: 'pop' },
+        { cue: 'call', word: 'stops', shift: -0.5, kind: 'ding' },
+        { cue: 'protect', word: 'two-factor', kind: 'tick' }, { cue: 'protect', word: 'warn', kind: 'tick' },
+        { cue: 'outro', at: 0.05, kind: 'pop', gain: 0.7 },
+      ],
+    },
+  });
+  window.SIM.cover = VK.cueStart('hacked') - 0.1;
+}
+if (new URLSearchParams(location.search).get('video') === '1') initVideo();
+})();
+</script>
+</body>
+</html>

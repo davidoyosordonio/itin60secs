@@ -1,0 +1,481 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sorting Race · IT in 60 Seconds</title>
+<meta name="description" content="Race Bubble Sort against Quick Sort on the same numbers and count every comparison.">
+<style>
+  :root {
+    --bg: #070b14; --bg2: #0e1830; --card: #111c33; --field: #0a1224; --line: #22314f;
+    --text: #eef3ff; --dim: #93a1c3;
+    --cyan: #38d9ff; --green: #39ff88; --yellow: #ffd23f; --orange: #ff9f2e; --red: #ff3b5c;
+    --radius: 16px;
+  }
+  * { box-sizing: border-box; }
+  html { color-scheme: dark; background: var(--bg2); }
+  body { margin: 0; background: linear-gradient(180deg, var(--bg), var(--bg2)) fixed; color: var(--text);
+    font: 16px/1.5 "Segoe UI", Inter, Roboto, system-ui, sans-serif; }
+  main { max-width: 760px; margin: 0 auto; padding: 32px 16px 48px; }
+  .brand { margin: 0 0 8px; color: var(--cyan); font-weight: 800; letter-spacing: .12em; text-transform: uppercase; font-size: 13px; }
+  h1 { margin: 0 0 8px; font-size: clamp(28px, 6vw, 40px); line-height: 1.15; }
+  h2 { margin: 0 0 8px; font-size: 20px; }
+  .lead { margin: 0 0 24px; color: var(--dim); }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 20px; margin: 0 0 16px; }
+  .race-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin: 0 0 6px; font-weight: 800; }
+  .race-head .count { font-variant-numeric: tabular-nums; }
+  .orange { color: var(--orange); } .cyan { color: var(--cyan); } .green { color: var(--green); }
+  canvas.bars { display: block; width: 100%; height: auto; aspect-ratio: 2.6 / 1; background: var(--field); border-radius: 12px; }
+  .gap { height: 14px; }
+  .note { margin: 12px 0 0; color: var(--dim); font-size: 14px; min-height: 1.5em; }
+  .controls { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; align-items: end; }
+  @media (max-width: 520px) { .controls { grid-template-columns: 1fr; } }
+  label { display: block; font-weight: 700; margin: 0 0 8px; }
+  select, button, input { font: inherit; color: inherit; }
+  select { width: 100%; padding: 12px; border-radius: 12px; border: 1px solid var(--line); background: var(--field); }
+  input[type=range] { width: 100%; accent-color: var(--cyan); }
+  .buttons { display: flex; gap: 8px; grid-column: 1 / -1; }
+  button { padding: 12px 20px; border-radius: 12px; border: 1px solid var(--line); background: #16233f; cursor: pointer; font-weight: 800; }
+  button.primary { background: var(--cyan); border-color: var(--cyan); color: #04121a; }
+  select:focus, button:focus-visible, input:focus-visible { outline: 2px solid var(--cyan); outline-offset: 2px; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; font-variant-numeric: tabular-nums; }
+  th, td { text-align: left; padding: 8px 6px; border-bottom: 1px solid var(--line); }
+  th { color: var(--dim); font-weight: 700; }
+  ul { margin: 0; padding-left: 20px; } li { margin: 6px 0; }
+  footer { color: var(--dim); font-size: 13px; }
+  a { color: var(--cyan); }
+
+  #stage { display: none; }
+  body.video { background: #000; display: grid; place-items: center; min-height: 100vh; overflow: hidden; }
+  body.video main { display: none; }
+  body.video #stage { display: block; width: min(100vw, calc(100vh * 9 / 16)); height: auto; aspect-ratio: 9 / 16; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <p class="brand">IT in 60 Seconds</p>
+    <h1>Bubble Sort vs Quick Sort</h1>
+    <p class="lead">Same numbers, same speed. Every step is one comparison. Who finishes first?</p>
+  </header>
+
+  <section class="card" aria-label="Sorting race">
+    <div class="race-head"><span class="orange">Bubble Sort</span><span><span id="bc" class="count">0</span> comparisons</span></div>
+    <canvas id="cb" class="bars" width="1040" height="400" aria-label="Bubble Sort bars"></canvas>
+    <div class="gap"></div>
+    <div class="race-head"><span class="cyan">Quick Sort</span><span><span id="qc" class="count">0</span> comparisons</span></div>
+    <canvas id="cq" class="bars" width="1040" height="400" aria-label="Quick Sort bars"></canvas>
+    <p id="status" class="note" aria-live="polite"></p>
+  </section>
+
+  <section class="card controls">
+    <div>
+      <label for="n">How many numbers</label>
+      <select id="n"><option>20</option><option>50</option><option selected>100</option><option>200</option></select>
+    </div>
+    <div>
+      <label for="speed">Speed: <span id="speedv"></span> comparisons/sec</label>
+      <input id="speed" type="range" min="0" max="100" value="55">
+    </div>
+    <div class="buttons">
+      <button id="start" class="primary" type="button">Start</button>
+      <button id="shuffle" type="button">Shuffle</button>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>How they work</h2>
+    <ul>
+      <li><strong class="orange">Bubble Sort</strong> compares two neighbors and swaps them if they're in the wrong order, over and over. After each pass the biggest remaining number has "bubbled" to the end. It always makes n(n−1)/2 comparisons.</li>
+      <li><strong class="cyan">Quick Sort</strong> picks a <strong>pivot</strong> (here: the last number), moves smaller numbers left and bigger numbers right, then repeats on each side. On shuffled data it averages about 2n·ln n comparisons.</li>
+    </ul>
+    <p class="note">Colors: white = being compared, red = swapped, yellow = pivot, green = in its final place.</p>
+  </section>
+
+  <section class="card">
+    <h2>Why it matters at scale</h2>
+    <p class="note" style="margin:0 0 10px">Computer doing 1 billion comparisons per second. Quick Sort numbers are the average for shuffled data.</p>
+    <table>
+      <thead><tr><th>Numbers</th><th class="orange">Bubble Sort</th><th class="cyan">Quick Sort</th></tr></thead>
+      <tbody id="scale"></tbody>
+    </table>
+  </section>
+
+  <footer>
+    <p>Counts comparisons only; real programs also spend time on swaps and memory access. Quick Sort here uses the Lomuto partition with the last number as pivot.</p>
+    <p><a href="?video=1">Watch the video version</a></p>
+  </footer>
+</main>
+
+<canvas id="stage" width="1080" height="1920" aria-label="Sorting race animation"></canvas>
+
+<script src="../shared/video-kit.js"></script>
+<script>
+(() => {
+'use strict';
+const $ = s => document.querySelector(s);
+const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
+const easeInOut = x => (x < 0.5 ? 4 * x * x * x : 1 - (-2 * x + 2) ** 3 / 2);
+const C = { orange: '#ff9f2e', cyan: '#38d9ff', green: '#39ff88', yellow: '#ffd23f', red: '#ff3b5c', white: '#ffffff', dark: '#06101c' };
+
+// ============ sorting traces (shared by both modes) ============
+// A trace is a list of steps; each step is exactly ONE comparison and stores the array after it.
+function mulberry32(a) {
+  return () => { a |= 0; a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+}
+function shuffled(n, seed) {
+  const a = Array.from({ length: n }, (_, i) => i + 1), r = mulberry32(seed);
+  for (let i = n - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
+  return a;
+}
+function traceBubble(input) {
+  const a = input.slice(), n = a.length, steps = [], sorted = new Uint8Array(n);
+  for (let i = 0; i < n - 1; i++) {
+    for (let j = 0; j < n - 1 - i; j++) {
+      const swap = a[j] > a[j + 1];
+      if (swap) [a[j], a[j + 1]] = [a[j + 1], a[j]];
+      if (j === n - 2 - i) sorted[n - 1 - i] = 1; // pass done: biggest remaining is in place
+      steps.push({ cmp: [j, j + 1], swap, arr: Uint8Array.from(a), sorted: sorted.slice() });
+    }
+  }
+  if (steps.length) steps[steps.length - 1].sorted.fill(1);
+  return steps;
+}
+function traceQuick(input) {
+  const a = input.slice(), n = a.length, steps = [], sorted = new Uint8Array(n);
+  (function qs(lo, hi) {
+    if (lo > hi) return;
+    if (lo === hi) { sorted[lo] = 1; return; }
+    const pv = a[hi];
+    let s = lo;
+    for (let k = lo; k < hi; k++) {
+      const store = s, less = a[k] < pv;
+      if (less) { [a[k], a[s]] = [a[s], a[k]]; s++; }
+      const last = k === hi - 1;
+      if (last) { [a[s], a[hi]] = [a[hi], a[s]]; sorted[s] = 1; } // pivot lands in its final place
+      steps.push({ cmp: [k], swap: less, pivot: last ? s : hi, store, range: [lo, hi], pv,
+        arr: Uint8Array.from(a), sorted: sorted.slice() });
+    }
+    qs(lo, s - 1); qs(s + 1, hi);
+  })(0, n - 1);
+  if (steps.length) steps[steps.length - 1].sorted.fill(1);
+  return steps;
+}
+
+// Draw bars for progress x (in steps; fractional part animates the current step's swap).
+function drawBars(ctx, r, prev, next, f, hl, color, o = {}) {
+  const n = next.length, slot = r.w / n, bw = Math.max(1, slot * (n > 60 ? 0.78 : 0.84));
+  const posPrev = new Int16Array(n + 1);
+  for (let i = 0; i < n; i++) posPrev[prev[i]] = i;
+  const e = easeInOut(clamp(f, 0, 1));
+  for (let i = 0; i < n; i++) {
+    const v = next[i], xi = posPrev[v] + (i - posPrev[v]) * e;
+    const x = r.x + xi * slot + (slot - bw) / 2, h = Math.max(3, (v / n) * r.h);
+    let fill = color, alpha = 1;
+    if (hl.all || (hl.sorted && hl.sorted[i])) fill = C.green;
+    if (hl.range && (i < hl.range[0] || i > hl.range[1]) && fill !== C.green) alpha = 0.35;
+    // highlights follow VALUES, so a bar keeps its color while it slides during a swap
+    if (hl.cmpVals && hl.cmpVals.includes(v)) fill = hl.swap ? C.red : C.white;
+    if (hl.pivVal === v) fill = C.yellow;
+    ctx.globalAlpha = alpha;
+    ctx.fillStyle = fill;
+    ctx.beginPath(); ctx.roundRect(x, r.y + r.h - h, bw, h, Math.min(6, bw / 3)); ctx.fill();
+    if (o.labels) {
+      ctx.fillStyle = C.dark; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.font = `900 ${Math.round(Math.min(slot * 0.5, 52))}px "Segoe UI", Arial, sans-serif`;
+      ctx.fillText(String(v), x + bw / 2, r.y + r.h - 34);
+    }
+  }
+  ctx.globalAlpha = 1;
+}
+// Render a trace at progress x. hold=true shows the state without the next step's highlights.
+function renderState(ctx, r, initial, trace, x, color, o = {}) {
+  const len = trace.length, c = Math.min(Math.floor(x), len);
+  const prev = c === 0 ? Uint8Array.from(initial) : trace[c - 1].arr;
+  const prevSorted = c === 0 ? null : trace[c - 1].sorted;
+  if (c >= len) { drawBars(ctx, r, prev, prev, 1, { all: true }, color, o); return { done: true, c, prev }; }
+  const st = trace[c];
+  if (o.hold) { drawBars(ctx, r, prev, prev, 0, { sorted: prevSorted }, color, o); return { done: false, c, prev, st, hold: true }; }
+  drawBars(ctx, r, prev, st.arr, x - c,
+    { sorted: prevSorted, cmpVals: st.cmp.map(i => prev[i]), swap: st.swap, pivVal: st.pv, range: st.range }, color, o);
+  return { done: false, c, prev, st, f: x - c };
+}
+
+// Expected comparisons, used by the scale table and the video.
+const bubbleCount = n => (n * (n - 1)) / 2;
+const quickAvg = n => 2 * (n + 1) * (Math.log(n) + 0.5772156649 + 1 / (2 * n)) - 4 * n; // 2(n+1)H(n) − 4n
+function fmtTime(sec) {
+  if (sec < 1e-3) return `${(sec * 1e6).toPrecision(3)} µs`;
+  if (sec < 1) return `${(sec * 1e3).toPrecision(3)} ms`;
+  if (sec < 60) return `${sec.toFixed(1)} s`;
+  const m = Math.floor(sec / 60), s = Math.round(sec % 60);
+  return `${m} min ${String(s).padStart(2, '0')} s`;
+}
+const fmtInt = n => Math.round(n).toLocaleString('en-US');
+
+// ============ interactive mode ============
+function initInteractive() {
+  const cb = $('#cb'), cq = $('#cq'), bcEl = $('#bc'), qcEl = $('#qc'), status = $('#status');
+  const nSel = $('#n'), speed = $('#speed'), speedv = $('#speedv'), startBtn = $('#start'), shuffleBtn = $('#shuffle');
+  const bctx = cb.getContext('2d'), qctx = cq.getContext('2d');
+  const rect = { x: 12, y: 12, w: cb.width - 24, h: cb.height - 24 };
+  let seed = 2026, base, tb, tq, xb = 0, xq = 0, running = false, last = 0, quickAnnounced = false;
+  const rate = () => Math.round(5 * Math.pow(600, speed.value / 100));
+
+  function draw() {
+    bctx.clearRect(0, 0, cb.width, cb.height); qctx.clearRect(0, 0, cq.width, cq.height);
+    const labels = base.length <= 20;
+    renderState(bctx, rect, base, tb, xb, C.orange, { labels });
+    renderState(qctx, rect, base, tq, xq, C.cyan, { labels });
+    bcEl.textContent = fmtInt(Math.min(Math.floor(xb), tb.length));
+    qcEl.textContent = fmtInt(Math.min(Math.floor(xq), tq.length));
+  }
+  function reset(newSeed) {
+    if (newSeed) seed = Math.floor(Math.random() * 1e9);
+    base = shuffled(Number(nSel.value), seed);
+    tb = traceBubble(base); tq = traceQuick(base);
+    xb = xq = 0; running = false; quickAnnounced = false;
+    startBtn.textContent = 'Start';
+    status.textContent = 'Press Start. Both sort the same shuffled numbers at the same speed.';
+    draw();
+  }
+  function frame(now) {
+    if (!running) return;
+    const dt = Math.min(0.1, (now - last) / 1000);
+    last = now;
+    xb = Math.min(tb.length, xb + rate() * dt);
+    xq = Math.min(tq.length, xq + rate() * dt);
+    draw();
+    if (xq >= tq.length && !quickAnnounced) {
+      quickAnnounced = true;
+      status.textContent = `Quick Sort finished after ${fmtInt(tq.length)} comparisons. Bubble Sort is still going…`;
+    }
+    if (xb >= tb.length) {
+      running = false; startBtn.textContent = 'Start';
+      status.textContent = `Done. Bubble Sort needed ${fmtInt(tb.length)} comparisons, Quick Sort ${fmtInt(tq.length)} ` +
+        `(${(tb.length / tq.length).toFixed(1)}× fewer).`;
+      return;
+    }
+    requestAnimationFrame(frame);
+  }
+  startBtn.addEventListener('click', () => {
+    if (xb >= tb.length) reset(false);
+    running = !running;
+    startBtn.textContent = running ? 'Pause' : 'Start';
+    if (running) { last = performance.now(); requestAnimationFrame(frame); }
+  });
+  shuffleBtn.addEventListener('click', () => reset(true));
+  nSel.addEventListener('change', () => reset(false));
+  const showSpeed = () => { speedv.textContent = fmtInt(rate()); };
+  speed.addEventListener('input', showSpeed);
+  showSpeed();
+
+  $('#scale').innerHTML = [100, 10000, 1000000].map(n => {
+    const b = bubbleCount(n), q = quickAvg(n);
+    return `<tr><td>${fmtInt(n)}</td><td>${fmtInt(b)} → ${fmtTime(b / 1e9)}</td><td>${fmtInt(q)} → ${fmtTime(q / 1e9)}</td></tr>`;
+  }).join('');
+  reset(false);
+}
+
+// ============ video mode (?video=1) ============
+function initVideo() {
+  const VK = window.VideoKit;
+  const { COL, seg, easeOut, easeIn, easeBack } = VK;
+  const RACE = shuffled(100, 2026), RB = traceBubble(RACE), RQ = traceQuick(RACE);
+  const B = RB.length, Q = RQ.length, ratio = (B / Q).toFixed(1);
+  const MINI = [5, 2, 8, 6, 1, 7, 3, 4], MB = traceBubble(MINI), MQ = traceQuick(MINI);
+  const R_MINI = { x: 170, y: 540, w: 740, h: 560 };
+  const BIG_B = bubbleCount(1e6), BIG_Q = quickAvg(1e6); // 499,999,500,000 and ~24.8 million
+
+  const CUES = [
+    { id: 'hook', d: 3.6, say: 'Bubble Sort versus Quick Sort. Same one hundred numbers. Who wins?',
+      cap: 'Bubble Sort vs Quick Sort. Same 100 numbers. Who wins?' },
+    { id: 'bubble', d: 7.5, say: "Bubble Sort compares two neighbors, and swaps them if they're in the wrong order. Again and again, until the biggest numbers bubble to the end.",
+      cap: "Bubble Sort compares two neighbors, and swaps them if they're in the wrong order. Again and again, until the biggest numbers bubble to the end." },
+    { id: 'quick', d: 7.5, say: 'Quick Sort picks one number, the pivot. Smaller numbers go left, bigger numbers go right. Then it repeats on each side.',
+      cap: 'Quick Sort picks one number, the pivot. Smaller numbers go left, bigger numbers go right. Then it repeats on each side.' },
+    { id: 'race', d: 2.4, say: "Now let's race them, at the same speed.", cap: "Now let's race them, at the same speed." },
+    { id: 'quickDone', d: 2.6, say: 'Quick Sort is done. Bubble Sort is still going.', cap: 'Quick Sort is done. Bubble Sort is still going.' },
+    { id: 'counts', d: 4.6, say: `Bubble Sort needed ${VK.words(B)} comparisons. Quick Sort, only ${VK.words(Q)}.`,
+      cap: `Bubble Sort needed ${fmtInt(B)} comparisons. Quick Sort, only ${fmtInt(Q)}.` },
+    { id: 'scale', d: 5.0, say: 'Now scale it up. One million numbers, on a computer doing a billion comparisons every second.',
+      cap: 'Now scale it up. 1 million numbers, on a computer doing a billion comparisons every second.' },
+    { id: 'scaleResult', d: 4.2, say: 'Bubble Sort takes over eight minutes. Quick Sort, a fraction of a second.',
+      cap: 'Bubble Sort takes over 8 minutes. Quick Sort, a fraction of a second.' },
+    { id: 'lesson', d: 3.0, say: "That's why a smarter algorithm beats a faster computer.", cap: "That's why a smarter algorithm beats a faster computer." },
+    { id: 'outro', d: 2.6, say: 'Follow for more IT in sixty seconds.', cap: 'Follow for more IT in 60 seconds.' },
+  ];
+
+  // --- race timing: both run at the same comparisons/sec; Quick finishes exactly as "Quick Sort is done" starts ---
+  function raceX(t) {
+    const rs = VK.cueStart('race') + 0.45, qe = VK.cueStart('quickDone');
+    const cs = VK.cueStart('counts'), cd = VK.cueDur('counts');
+    const R = Q / Math.max(0.5, qe - rs);
+    const xq = clamp((t - rs) * R, 0, Q);
+    let xb = clamp((t - rs) * R, 0, B);
+    if (t >= cs) {
+      const xb0 = clamp((cs - rs) * R, 0, B);
+      xb = xb0 + (B - xb0) * easeInOut(seg(t, cs + 0.2, cs + 0.2 + cd * 0.6));
+    }
+    return { xb, xq, rs, qe, ff: t >= cs + 0.2 && xb < B };
+  }
+  function racePanel(y, label, color, trace, x, grow) {
+    VK.rrect(80, y, 920, 400, 28, COL.panel, COL.line);
+    VK.text(label, 110, y + 40, { size: 40, align: 'left', color });
+    const c = Math.min(Math.floor(x), trace.length);
+    VK.text(`${fmtInt(c)} comparisons`, 970, y + 40, { size: 34 + 22 * grow, align: 'right', weight: 900,
+      glow: grow > 0 ? color : null, blur: 18 });
+    renderState(VK.ctx, { x: 110, y: y + 80, w: 860, h: 296 }, RACE, trace, x, color);
+  }
+  function sceneHook({ lt }) {
+    const k = i => easeBack(seg(lt, -0.15 + i * 0.18, 0.15 + i * 0.18));
+    VK.pop(k(0), 540, 400, () => VK.text('BUBBLE SORT', 0, 0, { size: 110, weight: 900, color: COL.orange, maxW: 940 }));
+    VK.pop(k(1), 540, 500, () => VK.text('VS', 0, 0, { size: 64, weight: 900 }));
+    VK.pop(k(2), 540, 600, () => VK.text('QUICK SORT', 0, 0, { size: 110, weight: 900, color: COL.cyan, maxW: 940 }));
+    VK.pop(k(4), 540, 715, () => VK.text('WHO WINS?', 0, 0, { size: 84, weight: 900, color: COL.yellow }));
+    [[800, COL.orange], [1050, COL.cyan]].forEach(([y, color]) => {
+      VK.rrect(80, y, 920, 220, 24, COL.panel, COL.line);
+      renderState(VK.ctx, { x: 110, y: y + 20, w: 860, h: 180 }, RACE, RB, 0, color, { hold: true });
+    });
+  }
+  function bracket(i, j, n, color) {
+    const ctx = VK.ctx, slot = R_MINI.w / n, y = R_MINI.y + R_MINI.h + 30;
+    const x1 = R_MINI.x + (i + 0.5) * slot, x2 = R_MINI.x + (j + 0.5) * slot;
+    ctx.strokeStyle = color; ctx.lineWidth = 6; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(x1, y - 16); ctx.lineTo(x1, y); ctx.lineTo(x2, y); ctx.lineTo(x2, y - 16); ctx.stroke();
+    return (x1 + x2) / 2;
+  }
+  function miniX(lt, cd, nSlow, total) {
+    const t0 = 0.35, slowEnd = t0 + cd * 0.5, holdEnd = slowEnd + cd * 0.12, fastEnd = Math.min(cd - 0.15, holdEnd + cd * 0.25);
+    if (lt < t0) return { x: 0, hold: true, phase: 'pre' };
+    if (lt < slowEnd) return { x: nSlow * (lt - t0) / (slowEnd - t0), phase: 'slow' };
+    if (lt < holdEnd) return { x: nSlow, hold: true, phase: 'hold' };
+    if (lt < fastEnd) return { x: nSlow + (total - nSlow) * (lt - holdEnd) / (fastEnd - holdEnd), phase: 'fast' };
+    return { x: total, phase: 'end' };
+  }
+  function sceneBubbleMini({ lt, cd }) {
+    VK.text('BUBBLE SORT', 540, 350, { size: 76, weight: 900, color: COL.orange });
+    VK.text('compare neighbors, swap if out of order', 540, 430, { size: 38, color: COL.dim, maxW: 900 });
+    const m = miniX(lt, cd, MINI.length - 1, MB.length);
+    const s = renderState(VK.ctx, R_MINI, MINI, MB, m.x, COL.orange, { labels: true, hold: m.hold });
+    if (!m.hold && !s.done) {
+      const [i, j] = s.st.cmp, a = s.prev[i], b = s.prev[j];
+      const color = s.st.swap ? COL.red : COL.text;
+      const cx = bracket(i, j, MINI.length, color);
+      VK.text(s.st.swap ? `${a} > ${b}  SWAP` : `${a} < ${b}  OK`, clamp(cx, 260, 820), R_MINI.y + R_MINI.h + 95, { size: 50, weight: 900, color });
+    }
+    if (m.phase === 'hold') VK.text('biggest number reached the end', 540, R_MINI.y + R_MINI.h + 80, { size: 44, color: COL.green, maxW: 900 });
+    if (m.phase === 'end') VK.text('SORTED', 540, R_MINI.y + R_MINI.h + 80, { size: 56, weight: 900, color: COL.green });
+  }
+  function sceneQuickMini({ lt, cd }) {
+    const ctx = VK.ctx, n = MINI.length, slot = R_MINI.w / n;
+    VK.text('QUICK SORT', 540, 350, { size: 76, weight: 900, color: COL.cyan });
+    VK.text('pick a pivot: smaller left, bigger right', 540, 430, { size: 38, color: COL.dim, maxW: 900 });
+    const firstLen = n - 1, m = miniX(lt, cd, firstLen, MQ.length);
+    const c = Math.min(Math.floor(m.x), MQ.length);
+    // region marks: faint column tint + solid strip under the bars (cyan = smaller side, orange = bigger side)
+    const tint = (a, b, rgb) => {
+      if (b < a) return;
+      const x = R_MINI.x + a * slot + 4, w = (b - a + 1) * slot - 8;
+      ctx.fillStyle = `rgba(${rgb},0.07)`; ctx.fillRect(x, R_MINI.y - 10, w, R_MINI.h + 10);
+      ctx.fillStyle = `rgba(${rgb},0.9)`; ctx.beginPath(); ctx.roundRect(x, R_MINI.y + R_MINI.h + 8, w, 10, 5); ctx.fill();
+    };
+    const CYAN_RGB = '56,217,255', ORANGE_RGB = '255,159,46';
+    if (!m.hold && c < MQ.length) {
+      const st = MQ[c];
+      tint(st.range[0], st.store - 1, CYAN_RGB);
+      tint(st.store, st.cmp[0] - 1, ORANGE_RGB);
+    }
+    if (m.phase === 'hold') {
+      const piv = MQ[firstLen - 1].pivot;
+      tint(0, piv - 1, CYAN_RGB); tint(piv + 1, n - 1, ORANGE_RGB);
+    }
+    const s = renderState(ctx, R_MINI, MINI, MQ, m.x, COL.cyan, { labels: true, hold: m.hold });
+    const barTop = (idx, arr) => R_MINI.y + R_MINI.h - (arr[idx] / n) * R_MINI.h;
+    if (!m.hold && !s.done) {
+      const k = s.st.cmp[0], pvIdx = s.st.range[1], pv = s.st.pv;
+      VK.text('PIVOT', R_MINI.x + (pvIdx + 0.5) * slot, barTop(pvIdx, s.prev) - 30, { size: 34, weight: 900, color: COL.yellow });
+      const left = s.prev[k] < pv, color = left ? COL.cyan : COL.orange;
+      VK.text(`${s.prev[k]} ${left ? '<' : '>'} ${pv}  ${left ? 'LEFT' : 'RIGHT'}`, clamp(R_MINI.x + (k + 0.5) * slot, 280, 800),
+        R_MINI.y + R_MINI.h + 70, { size: 50, weight: 900, color });
+    }
+    if (m.phase === 'hold') {
+      const piv = MQ[firstLen - 1].pivot, y = R_MINI.y + R_MINI.h + 60;
+      VK.text('PIVOT', R_MINI.x + (piv + 0.5) * slot, barTop(piv, s.prev) - 30, { size: 34, weight: 900, color: COL.yellow });
+      VK.text('SMALLER', R_MINI.x + (piv / 2) * slot, y, { size: 44, weight: 900, color: COL.cyan });
+      VK.text('BIGGER', R_MINI.x + ((piv + 1 + n) / 2) * slot, y, { size: 44, weight: 900, color: COL.orange });
+    }
+    if (m.phase === 'end') VK.text('SORTED', 540, R_MINI.y + R_MINI.h + 70, { size: 56, weight: 900, color: COL.green });
+  }
+  function sceneRace(id, { t, lt, cd }) {
+    const r = raceX(t);
+    const grow = id === 'counts' ? easeBack(seg(lt, cd * 0.7, cd * 0.7 + 0.3)) : 0;
+    racePanel(320, 'BUBBLE SORT', COL.orange, RB, r.xb, grow);
+    racePanel(780, 'QUICK SORT', COL.cyan, RQ, r.xq, grow);
+    const go = seg(t, r.rs, r.rs + 0.55);
+    if (go > 0 && go < 1) VK.alpha(1 - go, () => VK.pop(0.6 + 0.7 * easeOut(go), 540, 750, () =>
+      VK.text('GO!', 0, 0, { size: 150, weight: 900, color: COL.yellow, stroke: 'rgba(0,0,0,0.7)', strokeW: 16 })));
+    if (r.xq >= Q) VK.pop(easeBack(seg(t, r.qe, r.qe + 0.3)), 540, 990, () => VK.pill('DONE', 0, 0, COL.green, 'rgba(6,16,28,0.92)', 50));
+    if (id === 'quickDone') VK.alpha(seg(lt, 0.5, 0.8), () =>
+      VK.text('still going...', 540, 540, { size: 64, weight: 900, color: COL.orange, stroke: 'rgba(0,0,0,0.75)', strokeW: 12 }));
+    if (r.ff) VK.pill('FAST-FORWARD >>', 540, 540, COL.orange, 'rgba(6,16,28,0.92)', 40);
+    if (grow > 0) VK.pop(grow, 540, 750, () => VK.pill(`${ratio}x FEWER COMPARISONS`, 0, 0, COL.cyan, 'rgba(6,16,28,0.95)', 36));
+  }
+  function scaleCard(y, title, sub, color, a, timer, timerColor, tag) {
+    VK.alpha(a, () => {
+      VK.rrect(90, y, 900, 290, 30, COL.panel, color, 4);
+      VK.text(title, 540, y + 58, { size: 52, weight: 900, color });
+      VK.text(sub, 540, y + 116, { size: 36, color: COL.dim });
+      VK.text(timer, 540, y + 208, { size: 100, weight: 900, mono: true, color: timerColor, maxW: 820 });
+      if (tag) VK.text(tag, 960, y + 262, { size: 28, color: COL.dim, align: 'right' });
+    });
+  }
+  function sceneScale(id, { lt, p }) {
+    VK.text('1,000,000 NUMBERS', 540, 420, { size: 100, weight: 900, maxW: 940 });
+    VK.text('computer doing 1 billion comparisons per second', 540, 510, { size: 38, color: COL.dim, maxW: 940 });
+    const res = id === 'scaleResult';
+    const a1 = res ? 1 : easeOut(seg(lt, 0.4, 0.8)), a2 = res ? 1 : easeOut(seg(lt, 0.8, 1.2));
+    let bTimer = '...', bColor = COL.text, bTag = '', qTimer = '...', qColor = COL.text;
+    if (res) {
+      const kb = seg(p, 0.02, 0.42), sec = (BIG_B / 1e9) * easeIn(kb);
+      bTimer = fmtTime(sec); bColor = kb >= 1 ? COL.orange : COL.text; bTag = kb > 0 && kb < 1 ? 'sped up' : '';
+      if (p >= 0.5) { qTimer = `${(BIG_Q / 1e9).toFixed(3)} s`; qColor = COL.green; }
+    }
+    scaleCard(600, 'BUBBLE SORT', `${Math.round(BIG_B / 1e9)} billion comparisons`, COL.orange, a1, bTimer, bColor, bTag);
+    scaleCard(940, 'QUICK SORT', `about ${Math.round(BIG_Q / 1e6)} million comparisons`, COL.cyan, a2, qTimer, qColor, '');
+  }
+  function sceneLesson({ lt, p }) {
+    VK.pop(easeBack(seg(lt, 0, 0.3)), 540, 460, () => VK.text('A SMARTER ALGORITHM', 0, 0, { size: 84, weight: 900, color: COL.cyan, maxW: 940 }));
+    VK.pop(easeBack(seg(lt, 0.15, 0.45)), 540, 570, () => VK.text('BEATS', 0, 0, { size: 72, weight: 900 }));
+    VK.pop(easeBack(seg(lt, 0.3, 0.6)), 540, 680, () => VK.text('A FASTER COMPUTER', 0, 0, { size: 84, weight: 900, color: COL.dim, maxW: 940 }));
+    VK.alpha(easeOut(seg(p, 0.3, 0.55)), () => {
+      VK.rrect(90, 800, 900, 300, 30, COL.panel, COL.line);
+      VK.text('Bubble Sort on a 100x faster computer:', 540, 862, { size: 38, color: COL.dim, maxW: 860 });
+      VK.text(fmtTime(BIG_B / 1e11), 540, 945, { size: 80, weight: 900, color: COL.orange });
+      VK.text(`Quick Sort on a normal one: ${(BIG_Q / 1e9).toFixed(3)} s`, 540, 1040, { size: 40, weight: 800, color: COL.cyan, maxW: 860 });
+    });
+  }
+
+  const race = id => ({ layout: 'race', draw: s => sceneRace(id, s) });
+  VK.start({
+    cues: CUES, cover: 1.4, noCaptions: ['hook'],
+    scenes: {
+      hook: { layout: 'hook', draw: sceneHook },
+      bubble: { layout: 'bubble', draw: sceneBubbleMini },
+      quick: { layout: 'quick', draw: sceneQuickMini },
+      race: race('race'), quickDone: race('quickDone'), counts: race('counts'),
+      scale: { layout: 'scale', draw: s => sceneScale('scale', s) },
+      scaleResult: { layout: 'scale', draw: s => sceneScale('scaleResult', s) },
+      lesson: { layout: 'lesson', draw: sceneLesson },
+      outro: { layout: 'outro', draw: VK.sceneOutro },
+    },
+  });
+  window.SORT_STATS = { bubble: B, quick: Q, ratio, bigBubble: BIG_B, bigQuick: Math.round(BIG_Q) };
+}
+
+if (new URLSearchParams(location.search).get('video') === '1') initVideo(); else initInteractive();
+})();
+</script>
+</body>
+</html>

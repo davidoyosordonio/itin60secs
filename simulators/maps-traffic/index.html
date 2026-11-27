@@ -1,0 +1,389 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How Maps Knows Traffic · IT in 60 Seconds</title>
+<meta name="description" content="How a map app knows there is traffic: phones on the road share their speed, without names. Try the toy model, then pull 99 phones in a wagon.">
+<style>
+  :root {
+    --bg: #070b14; --bg2: #0e1830; --card: #111c33; --field: #0a1224; --line: #22314f;
+    --text: #eef3ff; --dim: #93a1c3; --cyan: #38d9ff; --orange: #ff9f2e; --green: #39ff88; --red: #ff3b5c; --yellow: #ffd23f;
+    --radius: 16px;
+  }
+  * { box-sizing: border-box; }
+  html { color-scheme: dark; background: var(--bg2); }
+  body { margin: 0; background: linear-gradient(180deg, var(--bg), var(--bg2)) fixed; color: var(--text);
+    font: 16px/1.5 "Segoe UI", Inter, Roboto, system-ui, sans-serif; }
+  main { max-width: 760px; margin: 0 auto; padding: 32px 16px 48px; }
+  .brand { margin: 0 0 8px; color: var(--cyan); font-weight: 800; letter-spacing: .12em; text-transform: uppercase; font-size: 13px; }
+  h1 { margin: 0 0 8px; font-size: clamp(28px, 6vw, 40px); line-height: 1.15; }
+  h2 { margin: 0 0 8px; font-size: 20px; }
+  .lead { margin: 0 0 24px; color: var(--dim); }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 20px; margin: 0 0 16px; }
+  label { display: block; font-weight: 700; margin: 12px 0 6px; }
+  input[type=range] { width: 100%; accent-color: var(--cyan); }
+  button { font: inherit; color: inherit; padding: 10px 16px; border-radius: 12px; border: 1px solid var(--line); background: #16233f; cursor: pointer; font-weight: 800; margin-top: 12px; }
+  input:focus-visible, button:focus-visible { outline: 2px solid var(--cyan); outline-offset: 2px; }
+  canvas.road { display: block; width: 100%; height: auto; aspect-ratio: 1000 / 260; }
+  .val { color: var(--cyan); font-variant-numeric: tabular-nums; }
+  .status { font-size: 22px; font-weight: 900; margin: 12px 0 0; min-height: 1.5em; }
+  .g { color: var(--green); } .o { color: var(--orange); } .r { color: var(--red); } .n { color: var(--dim); }
+  ul { margin: 0; padding-left: 20px; } li { margin: 6px 0; }
+  footer { color: var(--dim); font-size: 13px; }
+  a { color: var(--cyan); }
+
+  #stage { display: none; }
+  body.video { background: #000; display: grid; place-items: center; min-height: 100vh; overflow: hidden; }
+  body.video main { display: none; }
+  body.video #stage { display: block; width: min(100vw, calc(100vh * 9 / 16)); height: auto; aspect-ratio: 9 / 16; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <p class="brand">IT in 60 Seconds</p>
+    <h1>How does your map know there's traffic?</h1>
+    <p class="lead">Phones on the road share their location and speed, without names attached. Many slow phones on one road means a jam.</p>
+  </header>
+
+  <section class="card">
+    <canvas id="road" class="road" width="1000" height="260" aria-label="A road with phones moving on it, colored by traffic"></canvas>
+    <label for="count">Phones on this road: <span class="val" id="countV">12</span></label>
+    <input id="count" type="range" min="0" max="120" value="12">
+    <label for="kmh">Their average speed: <span class="val" id="kmhV">50 km/h</span></label>
+    <input id="kmh" type="range" min="2" max="80" value="50">
+    <button id="wagon" type="button">Pull 99 phones in a wagon</button>
+    <p id="status" class="status" aria-live="polite"></p>
+  </section>
+
+  <section class="card">
+    <h2>How it works (simplified)</h2>
+    <ul>
+      <li>Many phones with location on share where they are and how fast they move. The map combines them, without names.</li>
+      <li>Fast phones: green road. Slow: orange. Barely moving: red.</li>
+      <li>One slow phone could be parking. Many slow phones on the same road mean a jam, so the map looks for a faster route.</li>
+      <li>In 2020, artist Simon Weckert pulled 99 phones in a handcart through Berlin. Google Maps showed a traffic jam on streets with almost no cars.</li>
+    </ul>
+  </section>
+
+  <footer>
+    <p>This page is a toy model with made-up thresholds. Real map apps combine much more data. Google says the location data it uses for traffic is anonymized.</p>
+    <p><a href="?video=1">Watch the video version</a></p>
+  </footer>
+</main>
+
+<canvas id="stage" width="1080" height="1920" aria-label="Map traffic animation"></canvas>
+
+<script src="../shared/video-kit.js"></script>
+<script>
+(() => {
+'use strict';
+const $ = s => document.querySelector(s);
+const C = { green: '#39ff88', orange: '#ff9f2e', red: '#ff3b5c', cyan: '#38d9ff', road: '#2a3a5c', dim: '#93a1c3' };
+
+// Toy model: enough phones + their average speed decide the road color.
+function roadColor(count, kmh) {
+  if (count < 3) return { c: C.dim, label: 'Not enough phones to tell', cls: 'n' };
+  if (kmh >= 35) return { c: C.green, label: 'Green: moving fast', cls: 'g' };
+  if (kmh >= 12) return { c: C.orange, label: 'Orange: slow', cls: 'o' };
+  return { c: C.red, label: 'Red: traffic jam', cls: 'r' };
+}
+
+// ============ interactive mode ============
+function initInteractive() {
+  const cv = $('#road'), ctx = cv.getContext('2d'), count = $('#count'), kmh = $('#kmh');
+  function update() {
+    $('#countV').textContent = count.value; $('#kmhV').textContent = `${kmh.value} km/h`;
+    const rc = roadColor(Number(count.value), Number(kmh.value));
+    const st = $('#status'); st.textContent = rc.label; st.className = 'status ' + rc.cls;
+  }
+  function draw(now) {
+    const t = now / 1000, n = Number(count.value), v = Number(kmh.value), rc = roadColor(n, v);
+    ctx.clearRect(0, 0, cv.width, cv.height);
+    ctx.fillStyle = C.road; ctx.beginPath(); ctx.roundRect(20, 80, 960, 100, 50); ctx.fill();
+    ctx.strokeStyle = rc.c; ctx.lineWidth = 10; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(60, 130); ctx.lineTo(940, 130); ctx.stroke();
+    for (let i = 0; i < n; i++) {
+      const lane = i % 2 ? 105 : 155, x = 30 + ((i * 937.3 + t * v * 6) % 940);
+      ctx.fillStyle = '#eef3ff'; ctx.beginPath(); ctx.arc(x, lane, 9, 0, Math.PI * 2); ctx.fill();
+    }
+    requestAnimationFrame(draw);
+  }
+  count.addEventListener('input', update); kmh.addEventListener('input', update);
+  $('#wagon').addEventListener('click', () => { count.value = 99; kmh.value = 4; update(); });
+  update(); requestAnimationFrame(draw);
+}
+
+// ============ video mode (?video=1) ============
+function initVideo() {
+  const VK = window.VideoKit;
+  const { COL, seg, easeOut, easeInOut, easeBack, clamp } = VK;
+  const PHONES = 99, YEAR = 2020;
+
+  const CUES = [
+    { id: 'hook', d: 3.8, say: "How does your map know there's traffic ahead, before you get there?",
+      cap: "How does your map know there's traffic ahead, before you get there?" },
+    { id: 'phones', d: 4.6, say: 'Many phones on the road share their location and speed, without names attached.',
+      cap: 'Many phones on the road share their location and speed, without names attached.' },
+    { id: 'speed', d: 4.6, say: 'Fast phones mean a green road. Slow means orange. Barely moving means red.',
+      cap: 'Fast phones mean a green road. Slow means orange. Barely moving means red.' },
+    { id: 'many', d: 4.8, say: 'One slow phone could just be parking. Hundreds of slow phones mean a jam.',
+      cap: 'One slow phone could just be parking. Hundreds of slow phones mean a jam.' },
+    { id: 'reroute', d: 4.0, say: 'So the map turns the road red, and finds you a faster way around.',
+      cap: 'So the map turns the road red, and finds you a faster way around.' },
+    { id: 'artist', d: 5.6, say: 'In twenty twenty, an artist in Berlin pulled ninety-nine phones in a wagon, walking slowly down the street.',
+      cap: 'In 2020, an artist in Berlin pulled 99 phones in a wagon, walking slowly down the street.' },
+    { id: 'fake', d: 4.8, say: "Google Maps saw ninety-nine slow cars, and showed a traffic jam that wasn't there.",
+      cap: "Google Maps saw 99 slow cars, and showed a traffic jam that wasn't there." },
+    { id: 'tip', d: 4.8, say: 'Tip: report crashes and road closures in the app. It warns the drivers behind you.',
+      cap: 'Tip: report crashes and road closures in the app. It warns the drivers behind you.' },
+    { id: 'outro', d: 2.6, say: 'Follow for more IT in sixty seconds.', cap: 'Follow for more IT in 60 seconds.' },
+  ];
+
+  const ROAD = '#2a3a5c', BLOCK = '#132139', BASE = '#0c1628';
+  const wrap = (v, a, b) => a + ((((v - a) % (b - a)) + (b - a)) % (b - a));
+  function dot(x, y, r = 11, fill = COL.text) {
+    const ctx = VK.ctx;
+    ctx.fillStyle = fill; ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
+    ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(6,16,28,0.9)'; ctx.stroke();
+  }
+  function line(pts, color, w, dash) {
+    const ctx = VK.ctx;
+    ctx.save(); ctx.strokeStyle = color; ctx.lineWidth = w; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    if (dash) ctx.setLineDash(dash);
+    ctx.beginPath(); pts.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y))); ctx.stroke(); ctx.restore();
+  }
+
+  // ---------- city map: 3 streets across, 3 down ----------
+  const MAP = { x: 40, y: 560, w: 1000, h: 740 }, HY = [680, 930, 1180], VX = [200, 540, 880];
+  const JAM = [330, 750];   // red stretch on the middle street
+  function cityMap() {
+    VK.rrect(MAP.x, MAP.y, MAP.w, MAP.h, 30, BASE);
+    const ctx = VK.ctx;
+    ctx.save(); ctx.beginPath(); ctx.roundRect(MAP.x, MAP.y, MAP.w, MAP.h, 30); ctx.clip();
+    const xs = [MAP.x, ...VX, MAP.x + MAP.w], ys = [MAP.y, ...HY, MAP.y + MAP.h];
+    for (let i = 0; i < xs.length - 1; i++) for (let j = 0; j < ys.length - 1; j++) {
+      VK.rrect(xs[i] + 30, ys[j] + 30, xs[i + 1] - xs[i] - 60, ys[j + 1] - ys[j] - 60, 14, BLOCK);
+    }
+    HY.forEach(y => line([[MAP.x, y], [MAP.x + MAP.w, y]], ROAD, 42));
+    VX.forEach(x => line([[x, MAP.y], [x, MAP.y + MAP.h]], ROAD, 42));
+    ctx.restore();
+  }
+  function trafficOverlay(o = {}) {
+    HY.forEach((y, i) => { if (i !== 1) line([[MAP.x + 20, y], [MAP.x + MAP.w - 20, y]], COL.green, 12); });
+    VX.forEach(x => line([[x, MAP.y + 20], [x, MAP.y + MAP.h - 20]], COL.green, 12));
+    const y = HY[1];
+    line([[MAP.x + 20, y], [JAM[0], y]], COL.green, 12);
+    line([[JAM[0], y], [JAM[1], y]], o.jam ?? COL.red, 12);
+    line([[JAM[1], y], [MAP.x + MAP.w - 20, y]], COL.orange, 12);
+  }
+  function mapCars(t, o = {}) {
+    if (o.empty) return;
+    HY.forEach((y, i) => {
+      if (i === 1) {
+        for (let k = 0; k < 14; k++) dot(wrap(JAM[0] + k * 30 + t * 6, JAM[0], JAM[1]), y + (k % 2 ? -9 : 9), 9);
+        for (let k = 0; k < 4; k++) dot(wrap(60 + k * 260 + t * 160, MAP.x, MAP.x + MAP.w), y, 9);
+      } else for (let k = 0; k < 3; k++) dot(wrap(80 + k * 340 + t * (i ? -150 : 170), MAP.x, MAP.x + MAP.w), y, 9);
+    });
+    VX.forEach((x, i) => { for (let k = 0; k < 2; k++) dot(x, wrap(MAP.y + 60 + k * 370 + t * (i % 2 ? 140 : -130), MAP.y, MAP.y + MAP.h), 9); });
+  }
+  function pin(x, y, color, label) {
+    const ctx = VK.ctx;
+    ctx.fillStyle = color; ctx.beginPath(); ctx.arc(x, y - 46, 26, Math.PI, 0); ctx.lineTo(x, y); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = COL.dark; ctx.beginPath(); ctx.arc(x, y - 46, 10, 0, Math.PI * 2); ctx.fill();
+    if (label) VK.text(label, x, y - 96, { size: 34, weight: 900, color });
+  }
+
+  // ---------- one straight road (for close-ups) ----------
+  function straightRoad(y, color, o = {}) {
+    line([[70, y], [1010, y]], ROAD, o.w ?? 64);
+    if (color) line([[90, y], [990, y]], color, 14);
+  }
+  function roadDots(t, y, speed, gap, o = {}) {
+    for (let x0 = 0; x0 < 940; x0 += gap) dot(wrap(80 + x0 + t * speed, 70, 1010), y + (o.jitter ? ((x0 / gap) % 2 ? -12 : 12) : 0), o.r ?? 11);
+  }
+
+  function sceneHook({ t, lt }) {
+    VK.pop(easeBack(seg(lt, -0.1, 0.2)), 540, 380, () => VK.text('HOW DOES YOUR MAP', 0, 0, { size: 80, weight: 900, maxW: 960 }));
+    VK.pop(easeBack(seg(lt, 0.2, 0.5)), 540, 475, () => VK.text("KNOW THERE'S TRAFFIC?", 0, 0, { size: 80, weight: 900, color: COL.cyan, maxW: 960 }));
+    cityMap(); trafficOverlay(); mapCars(t);
+  }
+  function cloud(x, y, label) {
+    const ctx = VK.ctx;
+    ctx.fillStyle = '#1d2f52';
+    ctx.beginPath(); ctx.arc(x - 70, y + 10, 55, 0, Math.PI * 2); ctx.arc(x, y - 20, 75, 0, Math.PI * 2); ctx.arc(x + 75, y + 10, 55, 0, Math.PI * 2); ctx.fill();
+    ctx.fillRect(x - 125, y + 10, 250, 55);
+    VK.text(label, x, y + 15, { size: 44, weight: 900, color: COL.cyan });
+  }
+  function car(x, y, color) {
+    VK.rrect(x - 40, y - 22, 80, 44, 12, color);
+    VK.rrect(x - 14, y - 16, 28, 32, 6, 'rgba(6,16,28,0.5)');
+  }
+  function scenePhones({ t, p }) {
+    cloud(540, 470, 'MAP');
+    const ctx = VK.ctx, y = 1060, cars = [[0, 150, COL.cyan], [260, 110, COL.yellow], [520, 170, COL.orange], [760, 90, COL.green]];
+    straightRoad(y, null, { w: 140 });
+    cars.forEach(([off, sp, c], i) => {
+      const x = wrap(120 + off + t * sp, 70, 1010);
+      car(x, y + (i % 2 ? -32 : 32), c);
+      VK.alpha(seg(p, 0.1, 0.25), () => {
+        ctx.save(); ctx.strokeStyle = 'rgba(56,217,255,0.45)'; ctx.lineWidth = 3; ctx.setLineDash([10, 12]);
+        ctx.beginPath(); ctx.moveTo(x, y - 40); ctx.lineTo(540, 560); ctx.stroke(); ctx.restore();
+        const f = (t * 0.9 + i * 0.27) % 1;
+        dot(x + (540 - x) * f, y - 40 + (560 - y + 40) * f, 8, COL.cyan);
+      });
+    });
+    VK.alpha(seg(p, 0.25, 0.4), () => {
+      VK.pill('location', 330, 700, COL.cyan, 'rgba(6,16,28,0.92)', 34);
+      VK.pill('speed', 750, 700, COL.cyan, 'rgba(6,16,28,0.92)', 34);
+    });
+    VK.pop(easeBack(seg(p, 0.7, 0.85)), 540, 850, () => VK.pill('NO NAMES', 0, 0, COL.green, 'rgba(6,16,28,0.92)', 50));
+  }
+  function sceneSpeed({ t, p }) {
+    const rows = [
+      { y: 600, label: 'FAST', color: COL.green, speed: 320, gap: 150, a: seg(p, 0.02, 0.12) },
+      { y: 860, label: 'SLOW', color: COL.orange, speed: 110, gap: 95, a: seg(p, 0.38, 0.48) },
+      { y: 1120, label: 'BARELY MOVING', color: COL.red, speed: 18, gap: 52, a: seg(p, 0.62, 0.72) },
+    ];
+    rows.forEach(r => VK.alpha(r.a, () => {
+      VK.text(r.label, 90, r.y - 85, { size: 48, weight: 900, align: 'left', color: r.color });
+      straightRoad(r.y, r.color);
+      roadDots(t, r.y, r.speed, r.gap, { jitter: r.speed < 50 });
+    }));
+  }
+  function sceneMany({ t, p }) {
+    VK.text('1 SLOW PHONE', 90, 470, { size: 52, weight: 900, align: 'left' });
+    VK.text('could be parking', 90, 535, { size: 40, align: 'left', color: COL.dim });
+    straightRoad(650, COL.green);
+    roadDots(t, 650, 300, 170);
+    dot(wrap(300 + t * 12, 70, 1010), 650, 14, COL.orange);
+    VK.alpha(seg(p, 0.45, 0.55), () => {
+      VK.text('HUNDREDS OF SLOW PHONES', 90, 860, { size: 52, weight: 900, align: 'left', maxW: 900 });
+      const k = seg(p, 0.5, 0.75);
+      straightRoad(980, k > 0.6 ? COL.red : k > 0.25 ? COL.orange : COL.green);
+      const n = Math.round(4 + 30 * k);
+      for (let i = 0; i < n; i++) dot(wrap(100 + i * 27 + t * 14, 70, 1010), 980 + (i % 2 ? -13 : 13), 10);
+    });
+    VK.pop(easeBack(seg(p, 0.78, 0.9)), 540, 1150, () => VK.text('= JAM', 0, 0, { size: 110, weight: 900, color: COL.red }));
+  }
+  function sceneReroute({ t, p }) {
+    VK.text('RED ROAD AHEAD', 540, 390, { size: 76, weight: 900, color: COL.red });
+    VK.alpha(seg(p, 0.45, 0.55), () => VK.text('FASTER WAY AROUND', 540, 480, { size: 64, weight: 900, color: COL.cyan }));
+    cityMap(); trafficOverlay(); mapCars(t);
+    const route = [[100, HY[1]], [VX[0], HY[1]], [VX[0], HY[0]], [VX[2], HY[0]], [VX[2], HY[1]], [980, HY[1]]];
+    const k = easeInOut(seg(p, 0.45, 0.85));
+    if (k > 0) {
+      const lens = route.slice(1).map((pt, i) => Math.hypot(pt[0] - route[i][0], pt[1] - route[i][1]));
+      let left = k * lens.reduce((a, b) => a + b, 0);
+      const pts = [route[0]];
+      for (let i = 0; i < lens.length && left > 0; i++) {
+        const f = Math.min(1, left / lens[i]);
+        pts.push([route[i][0] + (route[i + 1][0] - route[i][0]) * f, route[i][1] + (route[i + 1][1] - route[i][1]) * f]);
+        left -= lens[i];
+      }
+      line(pts, COL.cyan, 20);
+    }
+    pin(100, HY[1], COL.cyan, 'YOU'); pin(980, HY[1], COL.yellow, '');
+  }
+  function wagonScene(x, y, t, walking) {
+    const ctx = VK.ctx, bw = 300, bh = 120;
+    // box full of 99 phones (11 x 9)
+    VK.rrect(x - bw / 2, y - bh, bw, bh, 12, '#b33a3a');
+    for (let r = 0; r < 9; r++) for (let c = 0; c < 11; c++) {
+      ctx.fillStyle = (r * 11 + c) % 7 === 0 ? '#9be7ff' : '#38d9ff';
+      ctx.fillRect(x - bw / 2 + 8 + c * 26.4, y - bh + 7 + r * 12.2, 20, 9);
+    }
+    [x - 95, x + 95].forEach(wx => { ctx.fillStyle = '#1b1b2a'; ctx.beginPath(); ctx.arc(wx, y + 18, 26, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = COL.dim; ctx.beginPath(); ctx.arc(wx, y + 18, 9, 0, Math.PI * 2); ctx.fill(); });
+    // person pulling (stick figure)
+    const px = x + bw / 2 + 120, sw = walking ? Math.sin(t * 5) : 0;
+    ctx.strokeStyle = COL.text; ctx.lineWidth = 9; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(x + bw / 2, y - 40); ctx.lineTo(px - 30, y - 105); ctx.stroke();
+    ctx.beginPath(); ctx.arc(px, y - 190, 28, 0, Math.PI * 2); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(px, y - 160); ctx.lineTo(px - 6, y - 60);
+    ctx.moveTo(px - 6, y - 60); ctx.lineTo(px - 6 - 26 * sw, y + 30);
+    ctx.moveTo(px - 6, y - 60); ctx.lineTo(px - 6 + 26 * sw, y + 30);
+    ctx.moveTo(px - 3, y - 135); ctx.lineTo(px - 30, y - 105); ctx.stroke();
+  }
+  function sceneArtist({ t, p }) {
+    VK.pop(easeBack(seg(p, 0, 0.12)), 540, 400, () => VK.pill(`BERLIN, ${YEAR}`, 0, 0, COL.yellow, 'rgba(6,16,28,0.92)', 46));
+    VK.alpha(seg(p, 0.3, 0.42), () => VK.text(`AN ARTIST + ${PHONES} PHONES`, 540, 520, { size: 64, weight: 900, maxW: 960 }));
+    const ctx = VK.ctx;
+    ctx.fillStyle = '#1e2a44'; ctx.fillRect(0, 830, 1080, 300);
+    ctx.fillStyle = '#34405e'; ctx.fillRect(0, 810, 1080, 20); ctx.fillRect(0, 1130, 1080, 20);
+    ctx.save(); ctx.strokeStyle = 'rgba(238,243,255,0.5)'; ctx.lineWidth = 8; ctx.setLineDash([60, 50]);
+    ctx.beginPath(); ctx.moveTo(0, 980); ctx.lineTo(1080, 980); ctx.stroke(); ctx.restore();
+    const x = 170 + 330 * seg(p, 0, 1);
+    wagonScene(x, 1060, t, true);
+    VK.alpha(seg(p, 0.45, 0.6), () => VK.pill(`${PHONES} phones`, x, 880, COL.cyan, 'rgba(6,16,28,0.92)', 34));
+    VK.alpha(seg(p, 0.7, 0.82), () => VK.text('walking slowly', 540, 1240, { size: 48, weight: 900, color: COL.dim }));
+  }
+  function sceneFake({ t, p }) {
+    VK.text(`THE MAP SAW ${PHONES} SLOW CARS`, 540, 400, { size: 60, weight: 900, maxW: 960 });
+    cityMap(); trafficOverlay({ jam: p > 0.35 ? COL.red : COL.orange }); mapCars(t, { empty: true });
+    const wx = JAM[0] + 60 + 120 * p;
+    VK.rrect(wx - 18, HY[1] - 12, 36, 24, 6, '#b33a3a');
+    VK.alpha(seg(p, 0.15, 0.3), () => VK.text('the wagon', wx, HY[1] + 52, { size: 30, weight: 900, color: COL.dim }));
+    const ctx = VK.ctx;
+    VK.pop(easeBack(seg(p, 0.55, 0.7)), 540, 770, () => {
+      ctx.rotate(-0.08);
+      VK.rrect(-260, -70, 520, 140, 20, 'rgba(6,16,28,0.9)', COL.red, 8);
+      VK.text('FAKE JAM', 0, 4, { size: 90, weight: 900, color: COL.red });
+    });
+  }
+  function phoneFrame(x, y, w, h) {
+    VK.rrect(x, y, w, h, 50, '#0b1426', COL.dim, 6);
+    VK.rrect(x + w / 2 - 60, y + 18, 120, 22, 11, '#1b2740');
+    return { x: x + 24, y: y + 60, w: w - 48, h: h - 90 };
+  }
+  function sceneTip({ t, p }) {
+    VK.text('TIP: REPORT IT', 540, 380, { size: 76, weight: 900, color: COL.yellow });
+    const s = phoneFrame(270, 460, 540, 860), ctx = VK.ctx;
+    VK.rrect(s.x, s.y, s.w, s.h, 26, BASE);
+    ctx.save(); ctx.beginPath(); ctx.roundRect(s.x, s.y, s.w, s.h, 26); ctx.clip();
+    const ry = s.y + 330, rx = s.x + s.w / 2;
+    line([[s.x, ry], [s.x + s.w, ry]], ROAD, 46); line([[rx, s.y], [rx, s.y + s.h]], ROAD, 46);
+    line([[s.x + 10, ry], [s.x + s.w - 10, ry]], COL.green, 12);
+    const crashX = s.x + s.w * 0.72;
+    if (p > 0.62) line([[s.x + s.w * 0.55, ry], [s.x + s.w - 10, ry]], COL.orange, 12);
+    // a car behind, driving toward the crash
+    dot(s.x + 40 + (s.w * 0.4) * seg(p, 0, 1), ry, 12, COL.cyan);
+    ctx.restore();
+    if (p > 0.6) {
+      const k = easeBack(seg(p, 0.6, 0.72));
+      VK.pop(k, crashX, ry, () => { pin(0, 0, COL.red, ''); });
+      ctx.save(); ctx.globalAlpha = 0.5 * (1 - ((t * 1.2) % 1)); ctx.strokeStyle = COL.red; ctx.lineWidth = 5;
+      ctx.beginPath(); ctx.arc(crashX, ry - 40, 40 + 60 * ((t * 1.2) % 1), 0, Math.PI * 2); ctx.stroke(); ctx.restore();
+    }
+    VK.alpha(seg(p, 0.75, 0.85), () => VK.pill('Crash ahead', s.x + 150, ry - 120, COL.red, 'rgba(6,16,28,0.95)', 30));
+    // report menu
+    const my = s.y + s.h - 300;
+    VK.alpha(seg(p, 0.12, 0.25) * (1 - seg(p, 0.55, 0.62)), () => {
+      VK.rrect(s.x + 20, my, s.w - 40, 270, 24, COL.panel, COL.line, 3);
+      ['Crash', 'Road closed', 'Slowdown'].forEach((label, i) => {
+        const yy = my + 50 + i * 85, hot = i === 0 && p > 0.42;
+        VK.rrect(s.x + 40, yy - 34, s.w - 80, 68, 18, hot ? 'rgba(255,59,92,0.3)' : 'rgba(141,155,189,0.12)', hot ? COL.red : null, 3);
+        VK.text(label, s.x + 70, yy, { size: 36, weight: 900, align: 'left', color: hot ? COL.red : COL.text });
+      });
+    });
+    VK.alpha(seg(p, 0.0, 0.1) * (1 - seg(p, 0.12, 0.2)), () => VK.pill('+ REPORT', s.x + s.w / 2, s.y + s.h - 70, COL.yellow, 'rgba(6,16,28,0.95)', 38));
+  }
+
+  const S = (layout, draw) => ({ layout, draw });
+  VK.start({
+    cues: CUES, cover: 1.3, noCaptions: ['hook'],
+    scenes: {
+      hook: S('map', sceneHook), phones: S('phones', scenePhones), speed: S('speed', sceneSpeed), many: S('many', sceneMany),
+      reroute: S('map', sceneReroute), artist: S('artist', sceneArtist), fake: S('map', sceneFake), tip: S('tip', sceneTip),
+      outro: S('outro', VK.sceneOutro),
+    },
+  });
+  window.MAPS_STATS = { phones: PHONES, year: YEAR, wagonGrid: '11x9=' + 11 * 9 };
+}
+
+if (new URLSearchParams(location.search).get('video') === '1') initVideo(); else initInteractive();
+})();
+</script>
+</body>
+</html>

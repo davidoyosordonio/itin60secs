@@ -1,0 +1,339 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How noise canceling works · IT in 60 Seconds</title>
+<meta name="description" content="Noise-canceling earbuds play the opposite sound wave, so noise and anti-noise add up to almost nothing. Move the sliders and watch the waves cancel.">
+<style>
+  :root {
+    --bg: #0F1013; --card: #181A20; --line: rgba(255,255,255,0.08); --track: #2A2D35;
+    --ink: #F4F2EE; --sub: #9A9EA8; --accent: #FFC24A; --blue: #7FA7FF; --good: #5BD58A; --radius: 18px;
+  }
+  * { box-sizing: border-box; }
+  html { color-scheme: dark; background: var(--bg); }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.5 "Segoe UI Variable Text", "Segoe UI", Inter, Roboto, system-ui, sans-serif; }
+  main { max-width: 760px; margin: 0 auto; padding: 32px 16px 48px; }
+  .brand { margin: 0 0 8px; color: var(--accent); font: 600 14px Bahnschrift, "Segoe UI", sans-serif; letter-spacing: .06em; }
+  h1, h2 { font-family: Bahnschrift, "Segoe UI", sans-serif; font-weight: 700; }
+  h1 { margin: 0 0 8px; font-size: clamp(28px, 6vw, 40px); line-height: 1.15; }
+  h2 { margin: 0 0 8px; font-size: 20px; }
+  .lead { margin: 0 0 24px; color: var(--sub); }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 20px; margin: 0 0 16px; }
+  canvas#plot { width: 100%; height: auto; display: block; background: #121318; border-radius: 12px; }
+  label { display: block; font-weight: 700; margin: 14px 0 4px; }
+  input[type=range] { width: 100%; accent-color: var(--accent); }
+  .legend { display: flex; gap: 16px; flex-wrap: wrap; color: var(--sub); font-size: 14px; margin: 8px 0 0; }
+  .legend b { display: inline-block; width: 14px; height: 4px; border-radius: 2px; vertical-align: middle; margin-right: 6px; }
+  #left { font-weight: 700; margin: 12px 0 0; }
+  ul { margin: 0; padding-left: 20px; } li { margin: 6px 0; }
+  footer { color: var(--sub); font-size: 13px; }
+  a { color: var(--accent); }
+  #stage { display: none; }
+  body.video { background: #000; display: grid; place-items: center; min-height: 100vh; overflow: hidden; }
+  body.video main { display: none; }
+  body.video #stage { display: block; width: min(100vw, calc(100vh * 9 / 16)); height: auto; aspect-ratio: 9 / 16; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <p class="brand">IT in 60 Seconds</p>
+    <h1>How do noise-canceling earbuds make a bus quiet?</h1>
+    <p class="lead">Tiny microphones listen to the noise, and the earbuds play the opposite wave. Noise plus its opposite adds up to almost nothing. It works best on low, steady sounds like engines.</p>
+  </header>
+
+  <section class="card">
+    <canvas id="plot" width="1400" height="600" aria-label="Noise wave, opposite wave and what you hear"></canvas>
+    <div class="legend"><span><b style="background:var(--accent)"></b>Noise</span><span><b style="background:var(--blue)"></b>Earbud's opposite wave</span><span><b style="background:var(--good)"></b>What you hear</span></div>
+    <label for="match">How well the earbuds match the noise</label>
+    <input id="match" type="range" min="0" max="100" value="100">
+    <label for="kind">Kind of sound</label>
+    <input id="kind" type="range" min="0" max="100" value="0" aria-describedby="kindNote">
+    <p class="legend" id="kindNote">Left: low, steady hum (engine). Right: sudden, changing sound (voices, horns).</p>
+    <p id="left" aria-live="polite"></p>
+  </section>
+
+  <section class="card">
+    <h2>Good to know</h2>
+    <ul>
+      <li><strong>Best on:</strong> engines, airplane cabins, aircon hum: low and steady sounds.</li>
+      <li><strong>Less on:</strong> voices and sudden sounds. They change too fast to match perfectly.</li>
+      <li><strong>Near traffic:</strong> switch to ambient (transparency) mode so you can hear cars coming.</li>
+    </ul>
+  </section>
+
+  <footer>
+    <p>A simple model: real earbuds also block some sound with the ear tips, and cancel many frequencies at once.</p>
+    <p><a href="?video=1">Watch the video version</a></p>
+  </footer>
+</main>
+
+<canvas id="stage" width="1080" height="1920" aria-label="Noise canceling animation"></canvas>
+
+<script src="../shared/video-kit.js"></script>
+<script>
+(() => {
+'use strict';
+const $ = s => document.querySelector(s);
+// noise: a steady low tone, plus a "sudden" part that the earbuds can only partly follow
+const noiseAt = (x, t, sudden) => Math.sin(x * 0.05 - t * 3) * 0.9 + sudden * (Math.sin(x * 0.23 + t * 9) * 0.5 + Math.sin(x * 0.11 - t * 13) * 0.4);
+
+// ============ interactive mode ============
+function initInteractive() {
+  const cv = $('#plot'), g = cv.getContext('2d'), W = cv.width, H = cv.height;
+  function draw(t) {
+    const match = $('#match').value / 100, sudden = $('#kind').value / 100;
+    // the earbuds follow the steady part well, the sudden part much less
+    const anti = (x) => -match * (Math.sin(x * 0.05 - t * 3) * 0.9 + sudden * 0.25 * (Math.sin(x * 0.23 + t * 9) * 0.5 + Math.sin(x * 0.11 - t * 13) * 0.4));
+    g.fillStyle = '#121318'; g.fillRect(0, 0, W, H);
+    const rows = [[100, x => noiseAt(x, t, sudden), '#FFC24A'], [300, anti, '#7FA7FF'], [500, x => noiseAt(x, t, sudden) + anti(x), '#5BD58A']];
+    let rms = 0, rms0 = 0;
+    for (const [y0, f, col] of rows) {
+      g.strokeStyle = 'rgba(255,255,255,0.08)'; g.lineWidth = 2; g.beginPath(); g.moveTo(0, y0); g.lineTo(W, y0); g.stroke();
+      g.strokeStyle = col; g.lineWidth = 5; g.beginPath();
+      for (let x = 0; x <= W; x += 4) { const v = f(x); g.lineTo(x, y0 - v * 60); }
+      g.stroke();
+    }
+    for (let x = 0; x < W; x += 4) { const n = noiseAt(x, t, sudden); rms0 += n * n; rms += (n + anti(x)) ** 2; }
+    $('#left').textContent = `You still hear about ${Math.round(100 * Math.sqrt(rms / rms0))}% of the noise wave in this model.`;
+  }
+  const loop = now => { draw(now / 1000); requestAnimationFrame(loop); };
+  requestAnimationFrame(loop);
+}
+
+// ============ video mode (?video=1) ============
+function initVideo() {
+  const VK = window.VideoKit;
+  const { seg, easeOut, easeIn, easeInOut, spring, clamp } = VK;
+  const T = VK.T, BODY = VK.BODY, HEAD = VK.HEAD;
+  const ctx = () => VK.ctx;
+
+  const CUES = [
+    { id: 'hook', d: 5.6, say: 'On a noisy bus, you switch on noise canceling, and the engine sound almost disappears. Where did it go?',
+      cap: 'On a noisy bus, you switch on noise canceling, and the engine sound almost disappears. Where did it go?' },
+    { id: 'wave', d: 5.4, say: 'Sound is air pushing and pulling, in waves. A bus engine makes a low, steady wave, like this.',
+      cap: 'Sound is air pushing and pulling, in waves. A bus engine makes a low, steady wave, like this.' },
+    { id: 'mics', d: 4.0, say: 'Tiny microphones on your earbuds listen to that noise, all the time.',
+      cap: 'Tiny microphones on your earbuds listen to that noise, all the time.' },
+    { id: 'flip', d: 5.0, say: 'Then the earbuds play the exact opposite wave. Where the noise pushes, they pull.',
+      cap: 'Then the earbuds play the exact opposite wave. Where the noise pushes, they pull.' },
+    { id: 'cancel', d: 4.6, say: 'Add the two together, and they cancel out. Flat line. Much quieter.',
+      cap: 'Add the two together, and they cancel out. Flat line. Much quieter.' },
+    { id: 'limit', d: 6.2, say: 'It works best on low, steady sounds, like engines and air con hum. Voices and sudden sounds get through more.',
+      cap: 'It works best on low, steady sounds, like engines and aircon hum. Voices and sudden sounds get through more.' },
+    { id: 'tip', d: 6.2, say: "So use it on buses and planes. But near traffic, switch to ambient mode, so you can hear what's coming.",
+      cap: "So use it on buses and planes. But near traffic, switch to ambient mode, so you can hear what's coming." },
+    { id: 'lesson', d: 3.6, say: 'Noise, plus its opposite, equals quiet.', cap: 'Noise, plus its opposite, equals quiet.' },
+    { id: 'outro', d: 2.6, say: 'Follow for more IT in sixty seconds.', cap: 'Follow for more IT in 60 seconds.' },
+  ];
+
+  const CX = 90, CW = 900;
+  function rise(k, fn, dy = 160) {
+    if (k <= 0) return;
+    const c = ctx(); c.save(); c.globalAlpha *= Math.min(1, k * 2); c.translate(0, (1 - spring(k)) * dy); fn(); c.restore();
+  }
+  // y = y0 - amp * f(x). drawK: how much of the width is drawn (left to right).
+  function waveLine(x0, y0, w, amp, f, col, lw = 8, drawK = 1, glow = true) {
+    if (drawK <= 0) return;
+    const c = ctx();
+    c.save(); c.strokeStyle = col; c.lineWidth = lw; c.lineJoin = 'round'; c.lineCap = 'round';
+    if (glow) { c.shadowColor = col; c.shadowBlur = 24; }
+    c.beginPath();
+    for (let x = 0; x <= w * drawK; x += 4) { const yy = y0 - amp * f(x); x === 0 ? c.moveTo(x0 + x, yy) : c.lineTo(x0 + x, yy); }
+    c.stroke(); c.restore();
+  }
+  function axis(x0, y0, w) { VK.rrect(x0, y0 - 1, w, 2, 1, 'rgba(255,255,255,0.10)'); }
+  const NOISE = (lt, k = 1) => x => k * Math.sin(x * 0.022 - lt * 4);
+  function earbud(x, y, s, micK, lt) {
+    const c = ctx();
+    c.save(); c.translate(x, y); c.scale(s, s);
+    VK.rrect(-26, 40, 52, 210, 26, '#E9E6E0');
+    c.beginPath(); c.arc(0, 0, 80, 0, Math.PI * 2); c.fillStyle = '#F4F2EE'; c.fill();
+    c.beginPath(); c.arc(-30, -10, 34, 0, Math.PI * 2); c.fillStyle = '#2A2D35'; c.fill();
+    [[40, -40], [0, 230]].forEach(([mx, my], i) => {
+      const pulse = micK * (0.5 + 0.5 * Math.sin(lt * 8 + i));
+      c.beginPath(); c.arc(mx, my, 10, 0, Math.PI * 2); c.fillStyle = '#0F1013'; c.fill();
+      if (micK > 0) { c.save(); c.globalAlpha *= pulse; c.strokeStyle = T.accent; c.lineWidth = 5; c.beginPath(); c.arc(mx, my, 24 + 14 * pulse, 0, Math.PI * 2); c.stroke(); c.restore(); }
+    });
+    c.restore();
+  }
+  function noiseRings(x, y, k, lt, col = T.accent) {
+    if (k <= 0) return;
+    const c = ctx();
+    for (let i = 0; i < 4; i++) {
+      const ph = ((lt * 0.9 + i / 4) % 1);
+      c.save(); c.globalAlpha *= k * (1 - ph); c.strokeStyle = col; c.lineWidth = 8;
+      c.beginPath(); c.arc(x, y, 90 + ph * 260, -0.6, 0.6); c.stroke();
+      c.beginPath(); c.arc(x, y, 90 + ph * 260, Math.PI - 0.6, Math.PI + 0.6); c.stroke(); c.restore();
+    }
+  }
+  function toggle(x, y, on) {
+    VK.rrect(x - 60, y - 34, 120, 68, 34, on > 0.5 ? T.good : T.track);
+    VK.rrect(x - 54 + 52 * easeInOut(on), y - 28, 56, 56, 28, '#F4F2EE');
+  }
+
+  // ---------- hook ----------
+  function sceneHook({ p, lt, cd }) {
+    VK.wordsIn('Noisy bus. One tap.', 90, 300, 88, lt, 0.05, { maxW: 900 });
+    VK.wordsIn('Where did the noise go?', 90, 410, 80, lt, 0.75 * cd, { color: T.accent, maxW: 900 });
+    const on = easeInOut(seg(p, 0.3, 0.38)), loud = 1 - 0.85 * easeInOut(seg(p, 0.38, 0.62));
+    rise(seg(lt, 0, 0.6), () => {
+      VK.card(CX, 480, CW, 560, 48);
+      noiseRings(540, 760, loud, lt);
+      VK.rrect(430, 650, 220, 220, 110, 'rgba(255,194,74,0.12)', T.accent, 4);
+      VK.icon('bus', 540, 760, 130, T.accent);
+      VK.text('engine noise', 540, 960, { size: 36, weight: 500, fam: BODY, color: T.sub });
+      // loudness bar
+      VK.rrect(160, 1000, 760, 16, 8, T.track);
+      VK.rrect(160, 1000, Math.max(16, 760 * loud * (0.85 + 0.15 * Math.sin(lt * 20))), 16, 8, loud > 0.5 ? T.bad : T.good);
+    });
+    rise(seg(p, 0.15, 0.3), () => {
+      VK.card(CX, 1080, CW, 190, 44);
+      VK.icon('headphones', 175, 1175, 70, T.ink);
+      VK.text('Noise canceling', 245, 1175, { size: 46, weight: 700, align: 'left' });
+      toggle(860, 1175, on);
+    }, 100);
+  }
+
+  // ---------- sound is a wave ----------
+  const PX = 140, PW = 800;
+  function sceneWave({ p, lt }) {
+    VK.headline('Sound is a wave', 'air pushing and pulling', lt);
+    rise(seg(lt, 0.1, 0.6), () => {
+      VK.card(CX, 430, CW, 820, 48);
+      VK.text('Bus engine', 140, 500, { size: 38, weight: 700, color: T.accent, align: 'left' });
+      axis(PX, 840, PW);
+      waveLine(PX, 840, PW, 200, NOISE(lt), T.accent, 10, easeOut(seg(p, 0.15, 0.55)));
+      VK.alpha(seg(p, 0.35, 0.45), () => { VK.text('push', 230, 600, { size: 34, weight: 600, color: T.ink }); VK.text('pull', 380, 1080, { size: 34, weight: 600, color: T.ink }); });
+      VK.alpha(seg(p, 0.65, 0.75), () => VK.pill('low and steady', 540, 1170, T.accent, 'rgba(15,16,19,0.95)', 30));
+    });
+  }
+
+  // ---------- microphones listen ----------
+  function sceneMics({ p, lt }) {
+    VK.headline('Tiny microphones listen', 'to the noise around you, all the time', lt);
+    const c = ctx();
+    rise(seg(lt, 0.05, 0.5), () => {
+      VK.card(CX, 430, CW, 820, 48);
+      // noise arriving from the left
+      c.save(); c.beginPath(); c.rect(CX, 430, 520, 820); c.clip();
+      waveLine(CX, 760, 520, 90, NOISE(lt), T.accent, 8, 1);
+      c.restore();
+      earbud(700, 700, 1.35, seg(p, 0.25, 0.35), lt);
+      VK.alpha(seg(p, 0.35, 0.45), () => {
+        VK.text('microphones', 620, 1012, { size: 34, weight: 600, color: T.accent, align: 'right' });
+      });
+      VK.alpha(seg(p, 0.5, 0.6), () => VK.text('listening…', 540, 1180, { size: 40, weight: 600, fam: BODY, color: T.sub }));
+    });
+  }
+
+  // ---------- opposite wave, then the sum ----------
+  function plots(lt, o) {
+    const rows = [[620, 'Noise', T.accent, NOISE(lt), o.noiseK ?? 1], [880, 'Opposite wave', T.accent2, x => -Math.sin(x * 0.022 - lt * 4), o.antiK ?? 1]];
+    rows.forEach(([y, label, col, f, k], i) => {
+      const yy = y + (o.merge ?? 0) * (i === 0 ? 260 : 0) + (o.merge ?? 0) * (i === 1 ? 0 : 0);
+      VK.alpha(1 - (o.merge ?? 0), () => VK.text(label, 140, y - 120, { size: 34, weight: 700, color: col, align: 'left' }));
+      axis(PX, yy, PW);
+      waveLine(PX, yy, PW, 90, f, col, 8, k);
+    });
+  }
+  function sceneFlip({ p, lt }) {
+    VK.headline('They play the opposite wave', 'where the noise pushes, they pull', lt);
+    rise(seg(lt, 0.1, 0.6), () => {
+      VK.card(CX, 430, CW, 820, 48);
+      plots(lt, { antiK: easeOut(seg(p, 0.2, 0.6)) });
+      // push/pull pairs
+      VK.alpha(seg(p, 0.65, 0.75), () => {
+        const c = ctx();
+        [0, 1, 2].forEach(n => {
+          const x = (lt * 4 + Math.PI / 2 + n * 2 * Math.PI) / 0.022;     // crest positions of the noise
+          if (x < 0 || x > PW) return;
+          c.save(); c.setLineDash([10, 12]); c.strokeStyle = 'rgba(244,242,238,0.35)'; c.lineWidth = 3;
+          c.beginPath(); c.moveTo(PX + x, 530); c.lineTo(PX + x, 970); c.stroke(); c.restore();
+        });
+        VK.text('push', 860, 520, { size: 30, weight: 600, color: T.accent });
+        VK.text('pull', 860, 1000, { size: 30, weight: 600, color: T.accent2 });
+      });
+      VK.alpha(seg(p, 0.2, 0.3), () => VK.text('from the earbuds', 140, 1120, { size: 32, weight: 500, fam: BODY, color: T.sub, align: 'left' }));
+    });
+  }
+  function sceneCancel({ p, lt }) {
+    VK.headline('Together: they cancel out', 'noise + opposite = flat line', lt);
+    const merge = easeInOut(seg(p, 0.05, 0.35)), flat = easeInOut(seg(p, 0.35, 0.6));
+    VK.card(CX, 430, CW, 820, 48);
+    VK.alpha(1 - merge, () => { VK.text('Noise', 140, 500, { size: 34, weight: 700, color: T.accent, align: 'left' }); VK.text('Opposite wave', 140, 760, { size: 34, weight: 700, color: T.accent2, align: 'left' }); });
+    // the two waves slide together into one row, then add up
+    const yN = 620 + 130 * merge, yA = 880 - 130 * merge;
+    VK.alpha(1 - flat, () => {
+      axis(PX, yN, PW); waveLine(PX, yN, PW, 90 * (1 - flat), NOISE(lt), T.accent, 8);
+      waveLine(PX, yA, PW, 90 * (1 - flat), x => -Math.sin(x * 0.022 - lt * 4), T.accent2, 8);
+    });
+    VK.alpha(flat, () => { waveLine(PX, 750, PW, 6, x => Math.sin(x * 0.09 - lt * 9), T.good, 8); });
+    VK.alpha(seg(p, 0.55, 0.65), () => VK.pill('much quieter', 540, 1080, T.good, 'rgba(15,16,19,0.95)', 34));
+  }
+
+  // ---------- best on / less on ----------
+  function sceneLimit({ p, lt }) {
+    VK.headline('Best on low, steady sounds', 'voices and sudden sounds get through more', lt);
+    const rows = [
+      { y: 430, t0: 0.08, label: 'Engines', f: x => Math.sin(x * 0.03 - lt * 4), good: true },
+      { y: 640, t0: 0.2, label: 'Aircon hum', f: x => Math.sin(x * 0.05 - lt * 5), good: true },
+      { y: 850, t0: 0.5, label: 'Voices', f: x => Math.sin(x * 0.11 + lt * 7) * Math.sin(x * 0.02 + lt * 2), good: false },
+      { y: 1060, t0: 0.62, label: 'Sudden horn', f: x => (Math.abs(x - 200 - 120 * Math.sin(lt)) < 70 ? Math.sin(x * 0.3 + lt * 20) : 0.05 * Math.sin(x * 0.2)), good: false },
+    ];
+    rows.forEach(r => rise(seg(p, r.t0, r.t0 + 0.12), () => {
+      VK.card(CX, r.y, CW, 180, 40);
+      VK.text(r.label, 140, r.y + 90, { size: 42, weight: 700, align: 'left' });
+      const col = r.good ? T.good : T.accent;
+      const c = ctx(); c.save(); c.beginPath(); c.rect(400, r.y + 20, 300, 140); c.clip();
+      waveLine(400, r.y + 90, 300, 50, r.f, col, 6, 1, false); c.restore();
+      VK.pill(r.good ? 'works well' : 'less', 840, r.y + 90, col, 'rgba(15,16,19,0.9)', 28);
+    }, 80));
+  }
+
+  // ---------- safety tip ----------
+  function sceneTip({ p, lt }) {
+    VK.headline('Use it on the bus, not the road', '', lt);
+    const cards = [
+      { y: 430, t0: 0.08, icon: 'bus', col: T.good, title: 'Buses and planes', sub: 'Noise canceling on', on: 1 },
+      { y: 820, t0: 0.45, icon: 'warn', col: T.accent, title: 'Walking near traffic', sub: 'Ambient mode: hear cars coming', on: 0 },
+    ];
+    cards.forEach(cd => rise(seg(p, cd.t0, cd.t0 + 0.14), () => {
+      VK.card(CX, cd.y, CW, 330, 44);
+      VK.rrect(150, cd.y + 105, 120, 120, 60, cd.col + '22', cd.col, 4);
+      VK.icon(cd.icon, 210, cd.y + 165, 66, cd.col);
+      VK.text(cd.title, 310, cd.y + 130, { size: 50, weight: 700, align: 'left', maxW: 620 });
+      VK.text(cd.sub, 310, cd.y + 205, { size: 38, weight: 500, fam: BODY, color: cd.col, align: 'left', maxW: 620 });
+    }));
+  }
+
+  // ---------- lesson: the equation ----------
+  function sceneLesson({ p, lt }) {
+    const k1 = seg(lt, 0.05, 0.5), k2 = seg(lt, 0.4, 0.85), k3 = seg(lt, 0.8, 1.3);
+    rise(k1, () => { axis(140, 560, 360); waveLine(140, 560, 360, 60, NOISE(lt), T.accent, 8, 1); });
+    VK.alpha(seg(lt, 0.3, 0.5), () => VK.text('+', 540, 560, { size: 90, weight: 700, color: T.sub }));
+    rise(k2, () => { axis(580, 560, 360); waveLine(580, 560, 360, 60, x => -Math.sin((x + 440) * 0.022 - lt * 4), T.accent2, 8, 1); });
+    VK.alpha(seg(lt, 0.7, 0.9), () => VK.text('=', 540, 720, { size: 90, weight: 700, color: T.sub }));
+    rise(k3, () => waveLine(340, 840, 400, 0, () => 0, T.good, 8, 1));
+    VK.wordsIn('Noise + opposite', 540, 1040, 92, lt, 0.9, { align: 'center' });
+    VK.wordsIn('= quiet.', 540, 1150, 92, lt, 1.2, { align: 'center', color: T.good });
+  }
+
+  const S = (layout, draw) => ({ layout, draw });
+  VK.start({
+    cues: CUES, theme: 'v2', noCaptions: ['hook', 'outro'],
+    scenes: {
+      hook: S('hook', sceneHook), wave: S('wave', sceneWave), mics: S('mics', sceneMics), flip: S('plots', sceneFlip),
+      cancel: S('plots', sceneCancel), limit: S('limit', sceneLimit), tip: S('tip', sceneTip), lesson: S('lesson', sceneLesson),
+      outro: S('outro', VK.sceneOutro),
+    },
+  });
+  window.SIM.cover = VK.cueStart('wave') - 0.1;
+}
+
+if (new URLSearchParams(location.search).get('video') === '1') initVideo(); else initInteractive();
+})();
+</script>
+</body>
+</html>

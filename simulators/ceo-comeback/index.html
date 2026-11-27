@@ -1,0 +1,448 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>From dishwasher to CEO · IT in 60 Seconds</title>
+<meta name="description" content="A viral post says Jensen Huang went from unemployed at 63 to CEO. Technically true, for 11 days. The real story: Denny's dishwasher at 15, a plan in a booth at 30, a first chip that flopped, and not quitting.">
+<style>
+  :root { --bg: #0F1013; --card: #181A20; --line: rgba(255,255,255,0.08); --ink: #F4F2EE; --sub: #9A9EA8; --accent: #FFC24A; --good: #5BD58A; --bad: #FF6B6B; --radius: 18px; }
+  * { box-sizing: border-box; }
+  html { color-scheme: dark; background: var(--bg); }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 17px/1.55 "Segoe UI Variable Text", "Segoe UI", Inter, Roboto, system-ui, sans-serif; }
+  main { max-width: 760px; margin: 0 auto; padding: 32px 16px 48px; }
+  .brand { margin: 0 0 8px; color: var(--accent); font: 600 14px Bahnschrift, "Segoe UI", sans-serif; letter-spacing: .06em; }
+  h1, h2 { font-family: Bahnschrift, "Segoe UI", sans-serif; font-weight: 700; }
+  h1 { margin: 0 0 8px; font-size: clamp(28px, 6vw, 40px); line-height: 1.15; }
+  h2 { margin: 0 0 8px; font-size: 20px; }
+  .lead { margin: 0 0 24px; color: var(--sub); }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 20px; margin: 0 0 16px; }
+  .q { border-top: 1px solid var(--line); padding: 14px 0; }
+  .q:first-of-type { border-top: 0; }
+  .row { display: flex; gap: 8px; margin-top: 8px; }
+  button { font: inherit; color: inherit; padding: 8px 14px; border-radius: 12px; border: 1px solid var(--line); background: #22252D; cursor: pointer; font-weight: 700; }
+  button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .res { margin: 8px 0 0; min-height: 1.4em; }
+  .good { color: var(--good); } .bad { color: var(--bad); }
+  ol { margin: 0; padding-left: 20px; } li { margin: 6px 0; }
+  footer { color: var(--sub); font-size: 13px; }
+  a { color: var(--accent); }
+  #stage { display: none; }
+  body.video { background: #000; display: grid; place-items: center; min-height: 100vh; overflow: hidden; }
+  body.video main { display: none; }
+  body.video #stage { display: block; width: min(100vw, calc(100vh * 9 / 16)); height: auto; aspect-ratio: 9 / 16; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <p class="brand">IT in 60 Seconds</p>
+    <h1>"Unemployed at 63, then CEO": technically true, for 11 days</h1>
+    <p class="lead">A viral post says Jensen Huang went from unemployed at 63 to CEO of a company worth trillions. He did resign as NVIDIA's CEO on November 12, 2026, and the board brought him back on November 23. His real comeback story started much earlier.</p>
+  </header>
+  <section class="card" id="quiz">
+    <h2>True or false?</h2>
+  </section>
+  <section class="card">
+    <h2>The real story</h2>
+    <ol>
+      <li>At 15: his first job, at a Denny's in Portland. "I was a dishwasher, I was a busboy, I waited tables."</li>
+      <li>1993, at 30: he and two friends met at a Denny's in Silicon Valley to plan a chip for 3D graphics. That became NVIDIA.</li>
+      <li>Their first chip mostly didn't work, and they almost went out of business.</li>
+      <li>He still says they are always "30 days from going out of business".</li>
+    </ol>
+  </section>
+  <footer>
+    <p>Sources: NVIDIA filings with the SEC (Nov 12 and Nov 23, 2026); NVIDIA blog on Denny's (Sep 26, 2023); IEEE Spectrum interview with the co-founders (Mar 29, 2018); Fortune (Dec 4, 2025).</p>
+    <p><a href="?video=1">Watch the video version</a></p>
+  </footer>
+</main>
+
+<canvas id="stage" width="1080" height="1920" aria-label="From dishwasher to CEO animation"></canvas>
+<script src="../shared/lucide-icons.js"></script>
+<script src="../shared/video-kit.js"></script>
+<script>
+(() => {
+'use strict';
+const $ = s => document.querySelector(s);
+function initInteractive() {
+  const Q = [
+    ['Jensen Huang was out of the CEO job for 11 days in November 2026.', true, 'True. He resigned on November 12 and was brought back on November 23.'],
+    ['He started NVIDIA when he was 63.', false, 'False. He co-founded it in 1993, at 30.'],
+    ["His first job was washing dishes at Denny's.", true, 'True. At 15, in Portland. Then busboy, then waiter.'],
+    ["NVIDIA's first chip was a big hit.", false, 'False. He says 90 percent of it didn\'t work, and they almost went out of business.'],
+  ];
+  Q.forEach(([text, yes, why]) => {
+    const d = document.createElement('div'); d.className = 'q';
+    d.innerHTML = `<div>${text}</div><div class="row"><button type="button">True</button><button type="button">False</button></div><p class="res" aria-live="polite"></p>`;
+    const [b1, b2] = d.querySelectorAll('button'), res = d.querySelector('.res');
+    const answer = pick => { const ok = pick === yes; res.className = 'res ' + (ok ? 'good' : 'bad'); res.textContent = (ok ? 'Right. ' : 'Not quite. ') + why; };
+    b1.onclick = () => answer(true); b2.onclick = () => answer(false);
+    $('#quiz').append(d);
+  });
+}
+
+function initVideo() {
+  const VK = window.VideoKit;
+  const { seg, easeOut, easeInOut, spring, clamp } = VK;
+  const T = VK.T, BODY = VK.BODY, HEAD = VK.HEAD;
+  const ctx = () => VK.ctx;
+  const W = (id, word, from) => VK.wordTime(id, word, from);
+  const SERIF = 'Georgia, "Times New Roman", serif';
+  const HAND = '"Segoe Print", "Comic Sans MS", cursive';
+
+  const CUES = [
+    { id: 'hook', d: 6.0, say: "A viral post says Jensen Huang went from unemployed at sixty-three, to CEO of a company worth trillions. There's still time!",
+      cap: "A viral post says Jensen Huang went from unemployed at 63, to CEO of a company worth trillions. There's still time!" },
+    { id: 'true', d: 7.0, say: "Funny thing: it's technically true. He resigned as Nvidia's CEO on November twelfth, and the board brought him back on November twenty-third.",
+      cap: "Funny thing: it's technically true. He resigned as NVIDIA's CEO on November 12, and the board brought him back on November 23." },
+    { id: 'days', d: 4.6, say: 'Eleven days out of a job. Some of us take longer than that to reply to a text.',
+      cap: 'Eleven days out of a job. Some of us take longer than that to reply to a text.' },
+    { id: 'dishes', d: 4.6, say: "But his real comeback story is better. At fifteen, he washed dishes at Denny's.",
+      cap: "But his real comeback story is better. At 15, he washed dishes at Denny's." },
+    { id: 'booth', d: 3.8, say: "At thirty, he and two friends planned NVIDIA in a Denny's booth.",
+      cap: "At 30, he and two friends planned NVIDIA in a Denny's booth." },
+    { id: 'flop', d: 6.6, say: "Their first chip flopped, and they almost went broke. He still says they're always thirty days from going out of business.",
+      cap: "Their first chip flopped, and they almost went broke. He still says they're always 30 days from going out of business." },
+    { id: 'lesson', d: 5.4, say: "So the lesson isn't: wait until sixty-three. Start where you are, even at the sink, and keep going.",
+      cap: "So the lesson isn't: wait until 63. Start where you are, even at the sink, and keep going." },
+    { id: 'ask', d: 4.4, say: 'So, are you motivated to become a CEO? What would your company make?',
+      cap: 'So, are you motivated to become a CEO? What would your company make?' },
+    { id: 'outro', d: 2.6, say: 'Follow for more IT in sixty seconds.', cap: 'Follow for more IT in 60 Seconds.' },
+  ];
+  const CX = 90, CW = 900;
+
+  function stamp(str, x, y, col, k, rot = -0.1, size = 56) {
+    VK.pop(spring(k), x, y, () => { const c = ctx(); c.save(); c.rotate(rot); VK.font(size, 700, HEAD);
+      const w = c.measureText(str).width + 64; VK.rrect(-w / 2, -size * 0.95, w, size * 1.9, 18, 'rgba(15,16,19,0.82)', col, 6);
+      VK.text(str, 0, 4, { size, weight: 700, color: col, fam: HEAD }); c.restore(); });
+  }
+
+  // ---------- the viral post (our own drawing: sunrise over mountains, the post's words) ----------
+  function sunrise(x, y, w, h, t) {
+    const c = ctx();
+    const sky = c.createLinearGradient(0, y, 0, y + h);
+    sky.addColorStop(0, '#1C2747'); sky.addColorStop(0.3, '#7A4B52'); sky.addColorStop(0.42, '#E08A3C'); sky.addColorStop(0.5, '#F6C26B');
+    sky.addColorStop(0.62, '#3A4566'); sky.addColorStop(1, '#151B2E');
+    c.fillStyle = sky; c.fillRect(x, y, w, h);
+    const sx = x + w * 0.3, sy = y + h * 0.43;
+    c.save(); c.translate(sx, sy); c.rotate(t * 0.04);
+    for (let k = 0; k < 18; k++) {
+      c.rotate(Math.PI * 2 / 18);
+      const g = c.createLinearGradient(0, 0, 0, -h * 0.5); g.addColorStop(0, 'rgba(255,214,140,0.35)'); g.addColorStop(1, 'rgba(255,214,140,0)');
+      c.fillStyle = g; c.beginPath(); c.moveTo(-6, 0); c.lineTo(6, 0); c.lineTo(26, -h * 0.5); c.lineTo(-26, -h * 0.5); c.closePath(); c.fill();
+    }
+    c.restore();
+    const sg = c.createRadialGradient(sx, sy, 0, sx, sy, 150); sg.addColorStop(0, 'rgba(255,248,220,1)'); sg.addColorStop(0.25, 'rgba(255,220,150,0.9)'); sg.addColorStop(1, 'rgba(255,190,90,0)');
+    c.fillStyle = sg; c.beginPath(); c.arc(sx, sy, 150, 0, Math.PI * 2); c.fill();
+    // mountain ridges, back to front
+    [[0.47, '#5A5470', 70, 0.011, 1.0], [0.53, '#3B4060', 90, 0.008, 2.1], [0.6, '#262C46', 120, 0.006, 3.3]].forEach(([base, col, amp, f, ph]) => {
+      c.fillStyle = col; c.beginPath(); c.moveTo(x, y + h);
+      for (let px = 0; px <= w; px += 8) {
+        const r = Math.sin(px * f + ph) * 0.6 + Math.sin(px * f * 2.7 + ph * 2) * 0.3 + Math.sin(px * f * 6.1 + ph) * 0.1;
+        c.lineTo(x + px, y + h * base - amp * Math.abs(r));
+      }
+      c.lineTo(x + w, y + h); c.closePath(); c.fill();
+    });
+    // clouds drifting
+    c.save(); c.globalAlpha *= 0.16; c.fillStyle = '#FFFFFF';
+    [[0.15, 0.56, 160], [0.55, 0.6, 210], [0.85, 0.55, 150], [0.35, 0.66, 260]].forEach(([fx, fy, r], k) => {
+      const cx = x + ((fx * w + t * (8 + k * 3)) % (w + 300)) - 150;
+      c.beginPath(); c.ellipse(cx, y + fy * h, r, r * 0.18, 0, 0, Math.PI * 2); c.fill();
+    });
+    c.restore();
+    const shade = c.createLinearGradient(0, y + h * 0.5, 0, y + h); shade.addColorStop(0, 'rgba(10,14,28,0)'); shade.addColorStop(1, 'rgba(10,14,28,0.85)');
+    c.fillStyle = shade; c.fillRect(x, y, w, h);
+  }
+  const POST = ['If you think you’re too old,', 'remember that Jensen Huang', 'went from being unemployed', 'at 63 to becoming the CEO of', 'a multi trillion dollar company.'];
+  function postCard(lt, t, o = {}) {
+    const c = ctx();
+    VK.card(70, 228, 940, 1190, 44);
+    VK.rrect(110, 268, 76, 76, 38, '#2A2D35'); VK.lucide('user', 148, 306, 44, T.sub);
+    VK.text('Viral post', 208, 290, { size: 34, weight: 700, fam: HEAD, align: 'left' });
+    VK.text('2d · Public', 208, 328, { size: 24, weight: 500, fam: BODY, color: T.sub, align: 'left' });
+    c.save(); c.beginPath(); c.roundRect(104, 372, 872, 940, 26); c.clip();
+    sunrise(104, 372, 872, 940, t);
+    POST.forEach((line, i) => VK.alpha(seg(lt, 0.15 + i * 0.12, 0.45 + i * 0.12), () =>
+      VK.text(line, 540, 860 + i * 70, { size: 50, weight: 700, fam: SERIF, color: '#FFFFFF', glow: 'rgba(0,0,0,0.75)', blur: 16, maxW: 820 })));
+    const k = o.still ?? 1;
+    VK.pop(spring(k), 540, 1232, () => {
+      c.save(); c.font = `italic 700 86px ${SERIF}`; c.textAlign = 'center'; c.textBaseline = 'middle';
+      const g = c.createLinearGradient(0, -40, 0, 40); g.addColorStop(0, '#FFE08A'); g.addColorStop(1, '#F2A93B');
+      c.shadowColor = 'rgba(255,190,80,0.55)'; c.shadowBlur = 26; c.fillStyle = g; c.fillText('There’s still time.', 0, 0); c.restore();
+    });
+    c.restore();
+    [['thumbs-up', 150], ['message-circle', 250], ['share-2', 350]].forEach(([n, x]) => VK.lucide(n, x, 1366, 40, T.sub));
+  }
+  function sceneHook({ lt, t }) {
+    VK.rise(seg(lt, 0, 0.35), () => postCard(lt, t, { still: seg(lt, W('hook', 'still') - 0.25, W('hook', 'still') + 0.25) }), 80);
+  }
+
+  // ---------- technically true: November 2026 ----------
+  // Nov 1, 2026 is a Sunday: day d sits at index d - 1 in a Sunday-first grid.
+  const cell = d => { const i = d - 1; return [168 + (i % 7) * 124, 690 + Math.floor(i / 7) * 112]; };
+  function sceneTrue({ lt }) {
+    const tTech = W('true', 'technically'), tRes = W('true', 'resigned'), tBack = W('true', 'back');
+    VK.wordsIn('Technically true.', 90, 300, 80, lt, tTech - 0.1, { color: T.accent });
+    VK.rise(seg(lt, 0.05, 0.5), () => {
+      VK.card(CX, 420, CW, 900, 44);
+      VK.lucide('calendar-days', 160, 492, 46, T.accent);
+      VK.text('November 2026', 206, 494, { size: 44, weight: 700, fam: HEAD, align: 'left' });
+      ['S', 'M', 'T', 'W', 'T', 'F', 'S'].forEach((d, k) => VK.text(d, 168 + k * 124, 596, { size: 28, weight: 600, fam: BODY, color: T.sub }));
+      VK.rrect(130, 626, 820, 2, 1, T.border);
+      for (let d = 1; d <= 30; d++) {
+        const [x, y] = cell(d);
+        const off = d > 12 && d < 23 ? seg(lt, tRes + 0.3 + (d - 13) * 0.12, tRes + 0.5 + (d - 13) * 0.12) : 0;
+        if (off > 0) VK.alpha(off, () => VK.rrect(x - 46, y - 40, 92, 80, 18, 'rgba(255,107,107,0.10)'));
+        VK.text(String(d), x, y, { size: 40, weight: 600, fam: HEAD, color: off > 0.5 ? '#C9A0A0' : T.ink });
+        if (off > 0) VK.alpha(off * 0.8, () => VK.lucide('x', x, y, 62, 'rgba(255,107,107,0.55)', { sw: 1.6 }));
+      }
+      const r = seg(lt, tRes - 0.05, tRes + 0.3), b = seg(lt, tBack - 0.05, tBack + 0.3);
+      if (r > 0) { const [x, y] = cell(12); VK.pop(spring(r), x, y, () => { const c = ctx(); c.lineWidth = 6; c.strokeStyle = T.bad; c.beginPath(); c.arc(0, 0, 50, 0, Math.PI * 2); c.stroke(); });
+        VK.alpha(r, () => VK.pill('Nov 12: resigned', 330, 1234, T.bad, 'rgba(15,16,19,0.92)', 28)); }
+      if (b > 0) { const [x, y] = cell(23); VK.pop(spring(b), x, y, () => { const c = ctx(); c.lineWidth = 6; c.strokeStyle = T.good; c.beginPath(); c.arc(0, 0, 50, 0, Math.PI * 2); c.stroke(); });
+        VK.alpha(b, () => VK.pill('Nov 23: back as CEO', 730, 1234, T.good, 'rgba(15,16,19,0.92)', 28)); }
+      VK.text('Source: NVIDIA filings with the SEC, Nov 12 and Nov 23, 2026', 540, 1290, { size: 22, weight: 500, fam: BODY, color: T.sub });
+    });
+  }
+
+  // ---------- 11 days vs. that text you still haven't answered ----------
+  function sceneDays({ lt }) {
+    const tSome = W('days', 'Some');
+    const n = Math.round(11 * easeOut(seg(lt, 0.05, 0.9)));
+    VK.rise(seg(lt, 0, 0.4), () => {
+      VK.card(CX, 420, CW, 330, 44);
+      VK.text(String(n), 300, 585, { size: 210, weight: 700, fam: HEAD, color: T.accent });
+      VK.text('days', 470, 548, { size: 64, weight: 700, fam: HEAD, align: 'left' });
+      VK.text('out of a job', 470, 616, { size: 42, weight: 500, fam: BODY, color: T.sub, align: 'left' });
+    });
+    VK.rise(seg(lt, tSome - 0.2, tSome + 0.3), () => {
+      const c = ctx();
+      VK.card(CX, 790, CW, 520, 44);
+      VK.rrect(130, 830, 820, 96, 24, '#121318');
+      VK.rrect(150, 846, 64, 64, 32, '#3B3F4C'); VK.lucide('user', 182, 878, 38, T.sub);
+      VK.text('Tita Baby', 236, 864, { size: 34, weight: 700, fam: HEAD, align: 'left' });
+      VK.text('Nov 15', 236, 900, { size: 24, weight: 500, fam: BODY, color: T.sub, align: 'left' });
+      c.save(); c.beginPath(); c.roundRect(150, 960, 520, 96, [30, 30, 30, 8]); c.fillStyle = '#2A2D35'; c.fill(); c.restore();
+      VK.text('Kumusta ka na? Free ka bukas?', 178, 1008, { size: 32, weight: 500, fam: BODY, align: 'left', maxW: 470 });
+      VK.lucide('check-check', 172, 1092, 34, T.accent2);
+      VK.text('Seen · 12 days ago', 202, 1092, { size: 28, weight: 600, fam: BODY, color: T.accent2, align: 'left' });
+      // "typing..." that never ends
+      c.save(); c.beginPath(); c.roundRect(700, 1150, 210, 84, [30, 30, 8, 30]); c.fillStyle = 'rgba(127,167,255,0.22)'; c.fill(); c.restore();
+      [0, 1, 2].forEach(k => { const a = 0.35 + 0.65 * Math.max(0, Math.sin(lt * 6 - k * 0.9)); VK.alpha(a, () => VK.rrect(752 + k * 38 - 12, 1180, 24, 24, 12, T.ink)); });
+      VK.text('you, typing...', 690, 1266, { size: 26, weight: 600, fam: BODY, color: T.sub, align: 'left' });
+    }, 90);
+  }
+
+  // ---------- age 15: dishwasher ----------
+  function plate(x, y, s, dirty, tilt = 0) {
+    const c = ctx();
+    c.save(); c.translate(x, y); c.rotate(tilt); c.scale(s, s);
+    c.fillStyle = '#E9EDF2'; c.beginPath(); c.ellipse(0, 0, 70, 22, 0, 0, Math.PI * 2); c.fill();
+    c.strokeStyle = '#C3CAD4'; c.lineWidth = 3; c.beginPath(); c.ellipse(0, -2, 44, 12, 0, 0, Math.PI * 2); c.stroke();
+    if (dirty) { c.fillStyle = 'rgba(150,100,60,0.55)'; c.beginPath(); c.ellipse(-14, -3, 14, 5, 0.3, 0, Math.PI * 2); c.fill(); c.beginPath(); c.ellipse(18, 2, 9, 4, 0, 0, Math.PI * 2); c.fill(); }
+    c.restore();
+  }
+  function sceneDishes({ lt, t }) {
+    VK.headline('Age 15: dishwasher', "his first job, at a Denny's in Portland", lt);
+    const tDish = W('dishes', 'washed');
+    VK.rise(seg(lt, 0.05, 0.5), () => {
+      const c = ctx();
+      VK.card(CX, 430, CW, 870, 44);
+      c.save(); c.beginPath(); c.roundRect(CX, 430, CW, 870, 44); c.clip();
+      // tiled wall
+      c.fillStyle = '#1D2028'; c.fillRect(CX, 430, CW, 400);
+      c.strokeStyle = 'rgba(255,255,255,0.05)'; c.lineWidth = 2;
+      for (let y = 470; y < 830; y += 56) { c.beginPath(); c.moveTo(CX, y); c.lineTo(CX + CW, y); c.stroke(); }
+      for (let x = CX + 56; x < CX + CW; x += 56) { c.beginPath(); c.moveTo(x, 430); c.lineTo(x, 830); c.stroke(); }
+      // order ticket rail (diner kitchen)
+      VK.rrect(150, 500, 780, 14, 7, '#9AA3B5');
+      [[230, -0.05], [400, 0.04], [610, -0.03], [790, 0.05]].forEach(([x, r], k) => {
+        c.save(); c.translate(x, 514); c.rotate(r + 0.02 * Math.sin(t * 2 + k));
+        VK.rrect(-52, 0, 104, 150, 6, '#F4F2EE');
+        for (let l = 0; l < 4; l++) VK.rrect(-36, 26 + l * 26, 72 - (l % 2) * 22, 7, 3, '#B9B4A8');
+        c.restore();
+      });
+      // counter top in perspective, with the sink set into it
+      c.fillStyle = '#A3ACBA'; c.beginPath(); c.moveTo(CX + 60, 830); c.lineTo(CX + CW - 60, 830); c.lineTo(CX + CW, 930); c.lineTo(CX, 930); c.closePath(); c.fill();
+      VK.rrect(CX, 930, CW, 18, 0, '#7D8796');
+      c.fillStyle = '#2E3440'; c.beginPath(); c.roundRect(360, 846, 360, 70, 22); c.fill();
+      c.fillStyle = '#5C86B8'; c.beginPath(); c.roundRect(372, 856, 336, 52, 18); c.fill();
+      // faucet behind the sink, running
+      c.strokeStyle = '#C9D0DA'; c.lineWidth = 20; c.lineCap = 'round';
+      c.beginPath(); c.moveTo(540, 848); c.lineTo(540, 720); c.quadraticCurveTo(540, 690, 576, 690); c.lineTo(600, 690); c.stroke();
+      c.fillStyle = 'rgba(170,210,255,0.6)'; c.fillRect(594, 700, 12, 162 + 4 * Math.sin(t * 20));
+      // foam bubbles rising from the sink
+      for (let k = 0; k < 16; k++) {
+        const ph = (t * 0.55 + k * 0.131) % 1, bx = 390 + ((k * 89) % 300), by = 880 - ph * 200, r = 7 + (k % 4) * 5;
+        VK.alpha(1 - ph, () => { c.strokeStyle = 'rgba(255,255,255,0.85)'; c.lineWidth = 3; c.beginPath(); c.arc(bx, by, r, 0, Math.PI * 2); c.stroke(); });
+      }
+      // dirty stack (left) goes down, drying rack (right) fills up while he washes
+      const done = Math.floor(Math.max(0, lt - tDish + 0.6) / 0.4), left = Math.max(0, 7 - done), clean = Math.min(7, done);
+      for (let k = 0; k < left; k++) plate(230, 890 - k * 15, 1.05, true);
+      VK.rrect(790, 880, 170, 12, 6, '#9AA3B5');
+      for (let k = 0; k < 8; k++) VK.rrect(796 + k * 22, 828, 5, 52, 2, '#7D8796');
+      for (let k = 0; k < clean; k++) plate(806 + k * 22, 842, 0.62, false, -1.35);
+      // cabinet doors
+      c.fillStyle = '#4A5160'; c.fillRect(CX, 948, CW, 360);
+      [[130, 400], [550, 400]].forEach(([x, w]) => { VK.rrect(x, 980, w, 300, 16, null, 'rgba(255,255,255,0.08)', 3); VK.rrect(x + w / 2 - 40, 1000, 80, 10, 5, '#9AA3B5'); });
+      c.restore();
+    });
+    // first job path, from his own words
+    ['dishwasher', 'busboy', 'waiter'].forEach((s2, k) => VK.rise(seg(lt, tDish + 0.3 + k * 0.25, tDish + 0.6 + k * 0.25), () => {
+      VK.pill(s2, 250 + k * 290, 1160, T.accent2, 'rgba(15,16,19,0.92)', 32);
+      if (k < 2) VK.lucide('arrow-right', 395 + k * 290, 1160, 36, T.ink);
+    }, 60));
+  }
+
+  // ---------- age 30: a plan in a Denny's booth ----------
+  function mug(x, y, t, k) {
+    const c = ctx();
+    VK.rrect(x - 34, y - 40, 68, 80, 14, '#EDE6D8'); c.strokeStyle = '#EDE6D8'; c.lineWidth = 9; c.beginPath(); c.arc(x + 40, y, 18, -1.2, 1.2); c.stroke();
+    VK.rrect(x - 28, y - 36, 56, 12, 6, '#5A3A22');
+    c.save(); c.strokeStyle = 'rgba(255,255,255,0.35)'; c.lineWidth = 5; c.lineCap = 'round';
+    for (let s = 0; s < 2; s++) { c.beginPath(); for (let i = 0; i <= 10; i++) { const yy = y - 54 - i * 7, xx = x - 8 + s * 16 + Math.sin(i * 0.8 + t * 3 + k) * 6; i ? c.lineTo(xx, yy) : c.moveTo(xx, yy); } c.stroke(); }
+    c.restore();
+  }
+  function sceneBooth({ lt, t }) {
+    VK.headline('Age 30: a plan in a booth', '1993, with two friends', lt);
+    const tFr = W('booth', 'friends'), tNv = W('booth', 'NVIDIA');
+    VK.rise(seg(lt, 0.05, 0.5), () => {
+      const c = ctx();
+      VK.card(CX, 430, CW, 870, 44);
+      c.save(); c.beginPath(); c.roundRect(CX, 430, CW, 870, 44); c.clip();
+      c.fillStyle = '#20232B'; c.fillRect(CX, 430, CW, 870);
+      // window with night street lights
+      VK.rrect(250, 470, 580, 250, 18, '#12151E', '#3A3F4B', 6);
+      for (let k = 0; k < 9; k++) VK.alpha(0.5 + 0.5 * Math.sin(t * 1.5 + k), () => VK.rrect(280 + k * 62, 610 + (k % 3) * 18, 10, 10, 5, k % 2 ? '#FFC24A' : '#FF8A65'));
+      // booth seats (red vinyl) and table
+      [[120, 1], [760, -1]].forEach(([x, dir]) => {
+        VK.rrect(x, 640, 200, 420, 40, '#A8392F'); for (let k = 0; k < 3; k++) VK.rrect(x + 20, 670 + k * 120, 160, 100, 24, '#BF4A3F');
+        VK.rrect(x, 1000, 200, 110, 26, '#8E2F27');
+      });
+      VK.rrect(300, 900, 480, 40, 14, '#D9CBB0'); VK.rrect(520, 940, 40, 220, 8, '#9AA3B5');
+      // three mugs = three friends
+      [[380, 0], [540, 1], [700, 2]].forEach(([x, k]) => VK.alpha(seg(lt, tFr - 0.2 + k * 0.12, tFr + 0.1 + k * 0.12), () => mug(x, 860, t, k)));
+      // napkin sketch: a chip
+      VK.pop(spring(seg(lt, tNv - 0.3, tNv + 0.2)), 540, 1180, () => {
+        c.save(); c.rotate(-0.06); VK.rrect(-190, -90, 380, 180, 10, '#F7F3EA');
+        c.strokeStyle = '#2B2F3A'; c.lineWidth = 4; c.strokeRect(-150, -56, 90, 90);
+        for (let k = 0; k < 4; k++) { c.beginPath(); c.moveTo(-138 + k * 22, -56); c.lineTo(-138 + k * 22, -72); c.moveTo(-138 + k * 22, 34); c.lineTo(-138 + k * 22, 50); c.stroke(); }
+        VK.text('3D graphics', 60, -22, { size: 34, weight: 400, fam: HAND, color: '#2B2F3A' });
+        VK.text('chip?', 60, 26, { size: 34, weight: 400, fam: HAND, color: '#2B2F3A' });
+        c.restore();
+      });
+      c.restore();
+    });
+    VK.alpha(seg(lt, tFr, tFr + 0.3), () => VK.pill('3 friends, 1 booth', 540, 1250, T.accent, 'rgba(15,16,19,0.92)', 30));
+  }
+
+  // ---------- first chip flopped; "30 days from going out of business" ----------
+  function chip(x, y, s, col) {
+    const c = ctx();
+    c.save(); c.translate(x, y); c.scale(s, s);
+    VK.rrect(-70, -70, 140, 140, 16, '#2A2D35', col, 5);
+    VK.rrect(-40, -40, 80, 80, 8, '#3A3F4B');
+    c.strokeStyle = col; c.lineWidth = 6; c.lineCap = 'round';
+    for (let k = 0; k < 4; k++) { const o = -48 + k * 32; c.beginPath(); c.moveTo(o, -70); c.lineTo(o, -92); c.moveTo(o, 70); c.lineTo(o, 92); c.moveTo(-70, o); c.lineTo(-92, o); c.moveTo(70, o); c.lineTo(92, o); c.stroke(); }
+    c.restore();
+  }
+  function sceneFlop({ lt }) {
+    VK.headline('First chip: flopped', '', lt);
+    const tF = W('flop', 'flopped'), tB = W('flop', 'broke'), tS = W('flop', 'still');
+    VK.rise(seg(lt, 0.05, 0.5), () => {
+      VK.card(CX, 420, CW, 400, 44);
+      const bad = lt >= tF;
+      VK.alpha(1, () => chip(250, 620, 1.15, bad ? T.bad : T.accent2));
+      if (bad) VK.pop(spring(seg(lt, tF, tF + 0.35)), 250, 620, () => VK.lucide('x', 0, 0, 170, T.bad, { sw: 3 }));
+      VK.alpha(seg(lt, tF, tF + 0.3), () => {
+        VK.text('“90 percent', 430, 560, { size: 52, weight: 700, fam: HEAD, align: 'left' });
+        VK.text('didn’t work”', 430, 622, { size: 52, weight: 700, fam: HEAD, align: 'left' });
+        VK.text('Jensen Huang, IEEE Spectrum', 430, 676, { size: 26, weight: 500, fam: BODY, color: T.sub, align: 'left' });
+      });
+      // money running out
+      const m = 1 - 0.9 * easeInOut(seg(lt, tB - 0.2, tB + 0.6));
+      VK.rrect(430, 726, 470, 34, 17, '#2A2D35');
+      VK.rrect(430, 726, 470 * m, 34, 17, m < 0.3 ? T.bad : T.good);
+      VK.alpha(seg(lt, tB, tB + 0.3), () => VK.lucide('trending-down', 930, 743, 44, T.bad));
+    });
+    VK.rise(seg(lt, tS - 0.3, tS + 0.2), () => {
+      const c = ctx();
+      VK.card(CX, 860, CW, 440, 44);
+      // tear-off calendar page "30"
+      VK.rrect(150, 920, 230, 300, 26, '#F4F2EE');
+      c.save(); c.beginPath(); c.roundRect(150, 920, 230, 70, [26, 26, 0, 0]); c.fillStyle = T.bad; c.fill(); c.restore();
+      VK.text('DAYS LEFT', 265, 956, { size: 26, weight: 700, fam: HEAD, color: '#FFFFFF' });
+      VK.text('30', 265, 1100, { size: 150, weight: 700, fam: HEAD, color: '#0F1013' });
+      VK.text('“Always 30 days', 420, 1020, { size: 46, weight: 700, fam: HEAD, align: 'left' });
+      VK.text('from going out', 420, 1076, { size: 46, weight: 700, fam: HEAD, align: 'left' });
+      VK.text('of business”', 420, 1132, { size: 46, weight: 700, fam: HEAD, color: T.accent, align: 'left' });
+      VK.text('his words, still, in 2025', 420, 1188, { size: 26, weight: 500, fam: BODY, color: T.sub, align: 'left' });
+    }, 100);
+  }
+
+  // ---------- the lesson ----------
+  function sceneLesson({ lt }) {
+    const tIsnt = W('lesson', "isn't"), tStart = W('lesson', 'Start'), tSink = W('lesson', 'sink'), tKeep = W('lesson', 'keep');
+    // "wait until 63", crossed out
+    VK.alpha(seg(lt, 0.05, 0.35), () => {
+      VK.text('Wait until 63?', 540, 340, { size: 80, weight: 700, fam: HEAD, color: T.sub });
+      const k = easeOut(seg(lt, tIsnt + 0.1, tIsnt + 0.5));
+      if (k > 0) { VK.font(80, 700, HEAD); const w = ctx().measureText('Wait until 63?').width; VK.rrect(540 - w / 2 - 10, 334, (w + 20) * k, 10, 5, T.bad); }
+    });
+    // timeline 15 -> 30 -> 63
+    VK.rise(seg(lt, 0.15, 0.6), () => {
+      VK.card(CX, 440, CW, 420, 44);
+      const pts = [[220, 'droplets', 'Age 15', 'dishwasher'], [540, 'coffee', 'Age 30', 'founder'], [860, 'briefcase', 'Age 63', 'still CEO']];
+      const k = easeInOut(seg(lt, 0.3, Math.max(0.9, tStart)));
+      VK.rrect(220, 596, 640 * k, 8, 4, T.accent);
+      VK.rrect(220 + 640 * k, 596, 640 * (1 - k), 8, 4, '#2A2D35');
+      pts.forEach(([x, ic, a, b], i) => VK.pop(spring(seg(lt, 0.3 + i * 0.25, 0.6 + i * 0.25)), x, 600, () => {
+        VK.ldisc(ic, 0, 0, 62, i === 0 && lt >= tSink ? T.good : T.accent);
+        VK.text(a, 0, 112, { size: 38, weight: 700, fam: HEAD });
+        VK.text(b, 0, 160, { size: 30, weight: 500, fam: BODY, color: T.sub });
+      }));
+    });
+    VK.wordsIn('Start where you are.', 540, 1010, 84, lt, tStart - 0.1, { align: 'center', maxW: 940 });
+    VK.wordsIn('Keep going.', 540, 1130, 96, lt, tKeep - 0.1, { align: 'center', color: T.accent });
+  }
+
+  // ---------- the question ----------
+  function sceneAsk({ lt }) {
+    const tWhat = W('ask', 'What');
+    VK.pop(spring(seg(lt, 0, 0.45)), 540, 620, () => VK.ldisc('briefcase-business', 0, 0, 120, T.accent));
+    VK.wordsIn('Are you motivated', 540, 900, 86, lt, 0.15, { align: 'center' });
+    VK.wordsIn('to become a CEO?', 540, 1004, 86, lt, W('ask', 'become') - 0.15, { align: 'center', color: T.accent });
+    VK.alpha(seg(lt, tWhat - 0.1, tWhat + 0.25), () => VK.text('What would your company make?', 540, 1120, { size: 48, weight: 500, fam: BODY, color: T.sub, maxW: 920 }));
+  }
+
+  const S = (layout, draw) => ({ layout, draw });
+  VK.start({
+    cues: CUES, theme: 'v2', noCaptions: ['hook', 'ask', 'outro'], lead: 0.3,
+    scenes: { hook: S('post', sceneHook), true: S('cal', sceneTrue), days: S('days', sceneDays), dishes: S('sink', sceneDishes),
+      booth: S('booth', sceneBooth), flop: S('flop', sceneFlop), lesson: S('lesson', sceneLesson), ask: S('ask', sceneAsk),
+      outro: S('outro', VK.sceneOutro) },
+    sfx: {
+      transitions: 'swish',
+      events: [
+        { cue: 'hook', at: 0.02, kind: 'pop' },
+        { cue: 'hook', word: 'still', kind: 'ding', gain: 0.8 },
+        { cue: 'true', word: 'technically', kind: 'thump', gain: 0.8 },
+        { cue: 'true', word: 'resigned', kind: 'tick' },
+        { cue: 'true', word: 'back', kind: 'ding', gain: 0.8 },
+        { cue: 'days', word: 'Some', kind: 'pop' },
+        { cue: 'booth', word: 'friends', kind: 'pop' },
+        { cue: 'flop', word: 'flopped', kind: 'glitch' },
+        { cue: 'flop', word: 'still', kind: 'thump', gain: 0.7 },
+        { cue: 'lesson', word: 'Start', kind: 'pop' },
+        { cue: 'outro', at: 0.05, kind: 'pop', gain: 0.7 },
+      ],
+    },
+  });
+  window.SIM.cover = VK.cueStart('true') - 0.1;
+}
+if (new URLSearchParams(location.search).get('video') === '1') initVideo(); else initInteractive();
+})();
+</script>
+</body>
+</html>

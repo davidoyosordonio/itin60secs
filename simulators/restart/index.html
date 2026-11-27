@@ -1,0 +1,508 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Why restarting works · IT in 60 Seconds</title>
+<meta name="description" content="Why turning your phone off and on again fixes slow and frozen apps. Open apps, use the phone for a few days, then restart and watch the memory clear.">
+<style>
+  :root {
+    --bg: #0F1013; --card: #181A20; --field: #121318; --line: rgba(255,255,255,0.08); --track: #2A2D35;
+    --ink: #F4F2EE; --sub: #9A9EA8; --accent: #FFC24A; --blue: #7FA7FF; --good: #5BD58A; --bad: #FF6B6B;
+    --radius: 18px;
+  }
+  * { box-sizing: border-box; }
+  html { color-scheme: dark; background: var(--bg); }
+  body { margin: 0; background: var(--bg); color: var(--ink);
+    font: 16px/1.5 "Segoe UI Variable Text", "Segoe UI", Inter, Roboto, system-ui, sans-serif; }
+  main { max-width: 760px; margin: 0 auto; padding: 32px 16px 48px; }
+  .brand { margin: 0 0 8px; color: var(--accent); font: 600 14px Bahnschrift, "Segoe UI", sans-serif; letter-spacing: .06em; }
+  h1, h2 { font-family: Bahnschrift, "Segoe UI", sans-serif; font-weight: 700; }
+  h1 { margin: 0 0 8px; font-size: clamp(28px, 6vw, 40px); line-height: 1.15; }
+  h2 { margin: 0 0 8px; font-size: 20px; }
+  .lead { margin: 0 0 24px; color: var(--sub); }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 20px; margin: 0 0 16px; }
+  .meter { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+  .meter b { font: 700 28px Bahnschrift, sans-serif; font-variant-numeric: tabular-nums; }
+  .bar { height: 12px; border-radius: 6px; background: var(--track); overflow: hidden; margin: 8px 0 16px; }
+  .bar i { display: block; height: 100%; width: 0; background: var(--good); transition: width .3s, background .3s; }
+  #grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; }
+  .slot { aspect-ratio: 1; border-radius: 10px; background: rgba(255,255,255,0.04); border: 1px solid var(--line);
+    display: grid; place-items: center; font: 600 12px Bahnschrift, sans-serif; color: #0F1013; overflow: hidden;
+    transition: background .25s, transform .25s, opacity .25s; }
+  .slot.left { background: repeating-linear-gradient(135deg, #3A3D47 0 8px, #444854 8px 16px); color: var(--sub); }
+  .slot.stuck { outline: 3px solid var(--bad); outline-offset: -3px; }
+  #grid.clearing .slot { transform: translateY(30px); opacity: 0; }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
+  button { font: inherit; color: inherit; padding: 8px 14px; border-radius: 12px; border: 1px solid var(--line);
+    background: #22252D; cursor: pointer; font-weight: 700; }
+  button[aria-pressed="true"] { border-color: var(--accent); }
+  button.power { background: var(--accent); color: #0F1013; border-color: var(--accent); }
+  button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  #status { min-height: 3em; color: var(--sub); margin: 12px 0 0; }
+  ul { margin: 0; padding-left: 20px; } li { margin: 6px 0; }
+  footer { color: var(--sub); font-size: 13px; }
+  a { color: var(--accent); }
+
+  #stage { display: none; }
+  body.video { background: #000; display: grid; place-items: center; min-height: 100vh; overflow: hidden; }
+  body.video main { display: none; }
+  body.video #stage { display: block; width: min(100vw, calc(100vh * 9 / 16)); height: auto; aspect-ratio: 9 / 16; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <p class="brand">IT in 60 Seconds</p>
+    <h1>Why does "turn it off and on again" work?</h1>
+    <p class="lead">Your phone keeps open apps in short-term memory (RAM). Closed apps can leave pieces behind, and some apps get stuck. Turning the phone off cuts the power, and this memory can't keep anything without power, so a restart starts everything fresh.</p>
+  </header>
+
+  <section class="card">
+    <div class="meter"><span>Memory used</span><b id="used">0%</b></div>
+    <div class="bar"><i id="bar"></i></div>
+    <div id="grid" aria-label="Phone memory, 30 spaces"></div>
+    <div class="row" id="apps" aria-label="Open or close apps"></div>
+    <div class="row">
+      <button type="button" id="day">Use the phone for a day</button>
+      <button type="button" id="restart" class="power">Restart</button>
+    </div>
+    <p id="status" aria-live="polite">Open a few apps, use the phone for a few days, then restart.</p>
+  </section>
+
+  <section class="card">
+    <h2>What a restart does (and doesn't do)</h2>
+    <ul>
+      <li><strong>Clears short-term memory:</strong> leftovers from closed apps and stuck apps are gone.</li>
+      <li><strong>Starts apps fresh:</strong> often fixes a slow or frozen phone.</li>
+      <li><strong>Security:</strong> the U.S. National Security Agency (NSA) advises turning your phone off and on once a week.</li>
+      <li><strong>Not a cure-all:</strong> if one app keeps crashing, update it or reinstall it.</li>
+    </ul>
+  </section>
+
+  <footer>
+    <p>This is a simple model of phone memory. Real phones manage memory on their own, but leftovers and stuck apps can still build up over days.</p>
+    <p><a href="?video=1">Watch the video version</a></p>
+  </footer>
+</main>
+
+<canvas id="stage" width="1080" height="1920" aria-label="Phone restart animation"></canvas>
+
+<script src="../shared/video-kit.js"></script>
+<script>
+(() => {
+'use strict';
+const $ = s => document.querySelector(s);
+const APP_LIST = [
+  { id: 'chat', name: 'Chat', n: 2, color: '#7FA7FF', glyph: 'chat' },
+  { id: 'camera', name: 'Camera', n: 3, color: '#FFC24A', glyph: 'camera' },
+  { id: 'music', name: 'Music', n: 2, color: '#5BD58A', glyph: 'music' },
+  { id: 'maps', name: 'Maps', n: 3, color: '#FF8A6B', glyph: 'pin' },
+  { id: 'video', name: 'Video', n: 4, color: '#C59BFF', glyph: 'play' },
+  { id: 'game', name: 'Game', n: 3, color: '#56D4E0', glyph: 'game' },
+];
+
+// ============ interactive mode ============
+function initInteractive() {
+  const N = 30, COLS = 6;
+  let slots = new Array(N).fill(null), seed = 75;
+  const rnd = () => { seed = (Math.imul(seed, 1103515245) + 12345) >>> 0; return (seed >>> 8) / 16777216; };
+  const grid = $('#grid'), cells = [];
+  for (let i = 0; i < N; i++) { const d = document.createElement('div'); d.className = 'slot'; grid.append(d); cells.push(d); }
+  const isOpen = id => slots.some(s => s && s.kind !== 'left' && s.id === id);
+  function place(app) {
+    for (let r = 0; r < N / COLS; r++) for (let c = 0; c + app.n <= COLS; c++) {
+      const idx = [...Array(app.n).keys()].map(k => r * COLS + c + k);
+      if (idx.every(i => !slots[i])) { idx.forEach((i, k) => { slots[i] = { id: app.id, kind: 'app', first: k === 0 }; }); return true; }
+    }
+    return false;
+  }
+  function say(msg) { $('#status').textContent = msg; }
+  function render() {
+    slots.forEach((s, i) => {
+      const d = cells[i], app = s && APP_LIST.find(a => a.id === s.id);
+      d.className = 'slot' + (s ? (s.kind === 'left' ? ' left' : '') + (s.kind === 'stuck' ? ' stuck' : '') : '');
+      d.style.background = s && s.kind !== 'left' ? app.color : '';
+      d.textContent = s && s.kind !== 'left' && s.first ? app.name : '';
+    });
+    const used = slots.filter(Boolean).length / N;
+    $('#used').textContent = `${Math.round(used * 100)}%`;
+    $('#bar').style.width = `${used * 100}%`;
+    $('#bar').style.background = used < 0.6 ? 'var(--good)' : used < 0.85 ? 'var(--accent)' : 'var(--bad)';
+    document.querySelectorAll('#apps button').forEach(b => b.setAttribute('aria-pressed', String(isOpen(b.dataset.app))));
+  }
+  APP_LIST.forEach(app => {
+    const b = document.createElement('button');
+    b.type = 'button'; b.dataset.app = app.id; b.textContent = app.name;
+    b.addEventListener('click', () => {
+      if (isOpen(app.id)) {
+        const mine = slots.map((s, i) => (s && s.kind !== 'left' && s.id === app.id ? i : -1)).filter(i => i >= 0);
+        mine.forEach(i => { slots[i] = null; });
+        if (rnd() < 0.7) { slots[mine[mine.length - 1]] = { kind: 'left' }; say(`${app.name} closed, but it left a piece behind in memory.`); }
+        else say(`${app.name} closed and gave its space back.`);
+      } else if (place(app)) say(`${app.name} is open. It uses ${app.n} spaces of memory.`);
+      else say(`Not enough room for ${app.name}. The phone has to make space first, so everything feels slow.`);
+      render();
+    });
+    $('#apps').append(b);
+  });
+  $('#day').addEventListener('click', () => {
+    const free = slots.map((s, i) => (s ? -1 : i)).filter(i => i >= 0);
+    for (let k = 0; k < 3 && free.length; k++) slots[free.splice(Math.floor(rnd() * free.length), 1)[0]] = { kind: 'left' };
+    const open = APP_LIST.filter(a => isOpen(a.id));
+    if (open.length && rnd() < 0.4) {
+      const a = open[Math.floor(rnd() * open.length)];
+      slots.forEach(s => { if (s && s.id === a.id) s.kind = 'stuck'; });
+      say(`A day later: more leftovers, and ${a.name} got stuck.`);
+    } else say('A day later: more leftovers in memory.');
+    render();
+  });
+  $('#restart').addEventListener('click', () => {
+    grid.classList.add('clearing');
+    say('Power off: this memory needs power to keep anything, so it all clears...');
+    setTimeout(() => {
+      slots = new Array(N).fill(null); grid.classList.remove('clearing'); render();
+      say('Back on: a clean start. Open your apps again and they start fresh.');
+    }, 450);
+  });
+  ['chat', 'camera', 'music'].forEach(id => place(APP_LIST.find(a => a.id === id)));
+  render();
+}
+
+// ============ video mode (?video=1) ============
+function initVideo() {
+  const VK = window.VideoKit;
+  const { seg, easeOut, easeIn, easeInOut, spring, clamp } = VK;
+  const T = VK.T, HEAD = VK.HEAD, BODY = VK.BODY;
+  const APPS = Object.fromEntries(APP_LIST.map(a => [a.id, a]));
+  const AT = { chat: 0, camera: 2, music: 6, maps: 8, video: 12, game: 18 };   // first memory space of each app
+  const LEFT = { chat: [1], maps: [10], video: [14, 15] };                      // pieces closed apps leave behind
+  const LEFT0 = [1, 10, 14, 15];
+  const JUNK = [0, 21, 9, 13, 25, 5, 16, 23, 11, 8, 22, 17, 24, 12];             // leftovers that pile up over the days
+  const SLOTS = 30, FULL_USED = 3 + 2 + 3 + LEFT0.length + JUNK.length;          // 26 of 30 at the worst
+
+  const CUES = [
+    { id: 'hook', d: 6.0, say: 'Phone slow? App frozen? Everyone tells you: turn it off and on again. But why does that work?',
+      cap: 'Phone slow? App frozen? Everyone tells you: turn it off and on again. But why does that work?' },
+    { id: 'ram', d: 5.6, say: 'Inside your phone is a short-term memory, called ram. Every app you open takes up space in it.',
+      cap: 'Inside your phone is a short-term memory, called RAM. Every app you open takes up space in it.' },
+    { id: 'leftovers', d: 6.0, say: 'When you close an app, it should give that space back. But some apps leave pieces behind, or get stuck.',
+      cap: 'When you close an app, it should give that space back. But some apps leave pieces behind, or get stuck.' },
+    { id: 'full', d: 6.2, say: 'After days of use, these leftovers pile up. Your phone has less room to work, so it can feel slow.',
+      cap: 'After days of use, these leftovers pile up. Your phone has less room to work, so it can feel slow.' },
+    { id: 'off', d: 6.0, say: "Turning it off cuts the power. And this memory can't keep anything without power, so it all clears.",
+      cap: "Turning it off cuts the power. And this memory can't keep anything without power, so it all clears." },
+    { id: 'fresh', d: 4.2, say: 'When it turns back on, every app starts fresh. The stuck pieces are gone.',
+      cap: 'When it turns back on, every app starts fresh. The stuck pieces are gone.' },
+    { id: 'nsa', d: 6.4, say: "It helps with security too. America's National Security Agency advises turning your phone off and on once a week.",
+      cap: "It helps with security too. America's National Security Agency advises turning your phone off and on once a week." },
+    { id: 'limit', d: 5.0, say: "A restart won't fix everything. If one app keeps crashing, update it or reinstall it.",
+      cap: "A restart won't fix everything. If one app keeps crashing, update it or reinstall it." },
+    { id: 'lesson', d: 4.6, say: 'So, phone acting strange? Restart it. And once a week, restart it anyway.',
+      cap: 'So, phone acting strange? Restart it. And once a week, restart it anyway.' },
+    { id: 'outro', d: 2.6, say: 'Follow for more IT in sixty seconds.', cap: 'Follow for more IT in 60 seconds.' },
+  ];
+  const ctx = () => VK.ctx;
+
+  // ---------- icons ----------
+  function glyph(kind, x, y, s, color) {
+    const c = ctx();
+    c.save(); c.translate(x, y); c.strokeStyle = color; c.fillStyle = color; c.lineWidth = s * 0.12; c.lineCap = 'round'; c.lineJoin = 'round';
+    c.beginPath();
+    if (kind === 'chat') {
+      c.roundRect(-s * 0.5, -s * 0.42, s, s * 0.7, s * 0.2); c.moveTo(-s * 0.2, s * 0.28); c.lineTo(-s * 0.35, s * 0.5); c.lineTo(0, s * 0.28); c.stroke();
+    } else if (kind === 'camera') {
+      c.roundRect(-s * 0.5, -s * 0.3, s, s * 0.66, s * 0.14); c.stroke();
+      c.beginPath(); c.arc(0, s * 0.03, s * 0.18, 0, Math.PI * 2); c.stroke();
+    } else if (kind === 'music') {
+      c.arc(-s * 0.18, s * 0.28, s * 0.16, 0, Math.PI * 2); c.fill();
+      c.beginPath(); c.moveTo(-s * 0.04, s * 0.28); c.lineTo(-s * 0.04, -s * 0.45); c.lineTo(s * 0.32, -s * 0.3); c.stroke();
+    } else if (kind === 'pin') {
+      c.arc(0, -s * 0.12, s * 0.3, Math.PI * 0.85, Math.PI * 2.15); c.lineTo(0, s * 0.5); c.closePath(); c.stroke();
+      c.beginPath(); c.arc(0, -s * 0.12, s * 0.1, 0, Math.PI * 2); c.fill();
+    } else if (kind === 'play') {
+      c.moveTo(-s * 0.28, -s * 0.38); c.lineTo(s * 0.4, 0); c.lineTo(-s * 0.28, s * 0.38); c.closePath(); c.fill();
+    } else if (kind === 'game') {
+      c.roundRect(-s * 0.52, -s * 0.28, s * 1.04, s * 0.56, s * 0.28); c.stroke();
+      c.beginPath(); c.moveTo(-s * 0.3, 0); c.lineTo(-s * 0.1, 0); c.moveTo(-s * 0.2, -s * 0.1); c.lineTo(-s * 0.2, s * 0.1); c.stroke();
+      c.beginPath(); c.arc(s * 0.22, 0, s * 0.06, 0, Math.PI * 2); c.fill();
+    } else if (kind === 'power') {
+      c.arc(0, 0, s * 0.42, -Math.PI * 0.32, Math.PI * 1.32); c.stroke();
+      c.beginPath(); c.moveTo(0, -s * 0.55); c.lineTo(0, -s * 0.08); c.stroke();
+    } else if (kind === 'check') {
+      c.moveTo(-s * 0.32, 0); c.lineTo(-s * 0.08, s * 0.24); c.lineTo(s * 0.36, -s * 0.24); c.stroke();
+    } else if (kind === 'update') {
+      c.arc(0, 0, s * 0.36, -Math.PI * 0.1, Math.PI * 1.35); c.stroke();
+      c.beginPath(); c.moveTo(s * 0.38, -s * 0.38); c.lineTo(s * 0.37, -s * 0.06); c.lineTo(s * 0.06, -s * 0.1); c.stroke();
+    }
+    c.restore();
+  }
+  function spinner(x, y, r, lt, color) {
+    const c = ctx(), a = Math.floor(lt * 2.5) * 0.9;   // jumps in steps: looks stuck
+    c.save(); c.lineWidth = r * 0.28; c.lineCap = 'round'; c.strokeStyle = color;
+    c.beginPath(); c.arc(x, y, r, a, a + Math.PI * 1.3); c.stroke(); c.restore();
+  }
+
+  // ---------- headline (left aligned, words slide in; previous headline lifts away on the same layout) ----------
+  const HL = { hook: ['', ''], ram: ['Short-term memory', 'called RAM. Apps live here while open'],
+    leftovers: ['Closed apps leave pieces', 'and some apps get stuck'], full: ['Days later: no room left', ''],
+    off: ['Off means no power', 'this memory needs power to keep anything'], fresh: ['On again: a clean start', 'every app loads fresh'] };
+  function head(line, sub, lt, t0 = 0.12) {
+    VK.wordsIn(line, 90, 300, 76, lt, t0, { maxW: 900 });
+    if (sub) VK.alpha(seg(lt, t0 + 0.3, t0 + 0.6), () => VK.text(sub, 92, 358, { size: 38, weight: 500, fam: BODY, color: T.sub, align: 'left', maxW: 900 }));
+  }
+  function headSwap(id, lt, subOverride) {
+    const order = ['ram', 'leftovers', 'full', 'off', 'fresh'], prev = order[order.indexOf(id) - 1];
+    if (prev) VK.alpha(1 - seg(lt, 0, 0.2), () => { const c = ctx(); c.save(); c.translate(0, -40 * easeIn(seg(lt, 0, 0.2))); head(HL[prev][0], HL[prev][1], 99); c.restore(); });
+    head(HL[id][0], subOverride ?? HL[id][1], lt);
+  }
+
+  // ---------- memory card ----------
+  const CX = 90, CY = 410, CW = 900, CH = 920;
+  const GX = 140, GY = 600, SW = 120, SH = 112, G = 16;
+  const slotXY = s => [GX + (s % 6) * (SW + G), GY + Math.floor(s / 6) * (SH + G)];
+  function memCard() {
+    VK.card(CX, CY, CW, CH, 48);
+    for (let s = 0; s < SLOTS; s++) { const [x, y] = slotXY(s); VK.rrect(x, y, SW, SH, 22, 'rgba(255,255,255,0.035)', 'rgba(255,255,255,0.06)', 2); }
+  }
+  function meter(used, o = {}) {
+    VK.text('Memory used', 140, 470, { size: 36, weight: 500, fam: BODY, color: T.sub, align: 'left' });
+    VK.text(`${Math.round(used * 100)}%`, 940, 470, { size: 56, weight: 700, color: T.ink, align: 'right' });
+    const col = used < 0.6 ? T.good : used < 0.8 ? T.accent : T.bad;
+    VK.rrect(140, 515, 800, 22, 11, T.track);
+    if (used > 0.01) VK.rrect(140, 515, Math.max(22, 800 * used), 22, 11, col);
+    if (o.pill) VK.pop(spring(o.pillK), o.pillX ?? 640, 470, () => VK.pill(o.pill, 0, 0, o.pillColor, 'rgba(15,16,19,0.9)', 28));
+  }
+  function block(s, n, k, draw) {          // k: 0..1 appear (springy scale from center)
+    if (k <= 0) return;
+    const [x, y] = slotXY(s), w = n * SW + (n - 1) * G, c = ctx(), sc = spring(k);
+    c.save(); c.globalAlpha *= Math.min(1, k * 3); c.translate(x + w / 2, y + SH / 2); c.scale(sc, sc); c.translate(-w / 2, -SH / 2);
+    draw(w); c.restore();
+  }
+  function appBlock(id, k, o = {}) {
+    const a = APPS[id];
+    block(AT[id], a.n, k, w => {
+      VK.rrect(0, 0, w, SH, 22, a.color);
+      if (o.stuck) VK.rrect(0, 0, w, SH, 22, null, T.bad, 7);
+      glyph(a.glyph, 52, SH / 2, 46, '#0F1013');
+      VK.text(a.name, 96, SH / 2 + 2, { size: 36, weight: 700, color: '#0F1013', align: 'left' });
+      if (o.stuck) { VK.rrect(w - 78, SH / 2 - 30, 60, 60, 30, 'rgba(15,16,19,0.85)'); spinner(w - 48, SH / 2, 17, o.lt, T.bad); }
+    });
+  }
+  function leftover(s, k) {
+    block(s, 1, k, w => {
+      const c = ctx();
+      c.save(); c.beginPath(); c.roundRect(0, 0, w, SH, 22); c.clip();
+      c.fillStyle = '#3A3D47'; c.fillRect(0, 0, w, SH);
+      c.strokeStyle = 'rgba(255,255,255,0.07)'; c.lineWidth = 10;
+      c.beginPath(); for (let d = -SH; d < w + SH; d += 28) { c.moveTo(d, SH); c.lineTo(d + SH, 0); } c.stroke();
+      c.restore();
+    });
+  }
+  function legend(k) {
+    VK.alpha(k, () => {
+      leftoverIcon(150, 1270); VK.text('leftover', 200, 1272, { size: 32, weight: 500, fam: BODY, color: T.sub, align: 'left' });
+      VK.rrect(440, 1250, 40, 40, 10, null, T.bad, 5); VK.text('stuck app', 498, 1272, { size: 32, weight: 500, fam: BODY, color: T.sub, align: 'left' });
+    });
+  }
+  function leftoverIcon(x, y) { VK.rrect(x, y - 20, 40, 40, 10, '#3A3D47', 'rgba(255,255,255,0.12)', 2); }
+
+  // ---------- scenes ----------
+  function sceneHook({ p, lt, cd }) {
+    const c = ctx(), swap = seg(p, 0.74, 0.8);
+    VK.alpha(1 - swap, () => {
+      c.save(); c.translate(0, -40 * easeIn(swap));
+      VK.wordsIn('Phone slow?', 90, 300, 100, lt, 0.05);
+      VK.wordsIn('App frozen?', 90, 418, 100, lt, 0.17 * cd, { color: T.accent });
+      c.restore();
+    });
+    const tWhy = 0.8 * cd;
+    if (p > 0.78) { VK.wordsIn('Why does that', 90, 300, 100, lt, tWhy, {}); VK.wordsIn('work?', 90, 418, 100, lt, tWhy + 0.2, { color: T.accent }); }
+    // phone
+    const k = spring(seg(lt, 0.1, 0.8)), jitter = p > 0.12 && p < 0.42 ? Math.sin(lt * 70) * 3 : 0;
+    c.save(); c.translate(540 + jitter, 900 + (1 - k) * 300); c.globalAlpha *= Math.min(1, k * 2);
+    VK.card(-220, -420, 440, 840, 64);
+    VK.rrect(-200, -400, 400, 800, 48, '#121318');
+    VK.rrect(-50, -384, 100, 22, 11, '#000');
+    const cols = ['#7FA7FF', '#FFC24A', '#5BD58A', '#FF8A6B', '#C59BFF', '#56D4E0'];
+    for (let i = 0; i < 12; i++) VK.rrect(-150 + (i % 3) * 110, -320 + Math.floor(i / 3) * 120, 80, 80, 22, cols[i % 6] + '55');
+    // frozen app dialog
+    const dk = spring(seg(lt, 0.5, 1.0));
+    VK.pop(dk, 0, 40, () => {
+      VK.card(-170, -110, 340, 220, 28);
+      spinner(0, -40, 30, lt, T.accent);
+      VK.text('Not responding', 0, 30, { size: 34, weight: 600, color: T.ink });
+      VK.rrect(-140, 62, 130, 36, 18, '#2A2D35'); VK.text('Wait', -75, 81, { size: 24, weight: 600, color: T.sub });
+      VK.rrect(10, 62, 130, 36, 18, '#2A2D35'); VK.text('Close', 75, 81, { size: 24, weight: 600, color: T.sub });
+    });
+    c.restore();
+    // the advice everyone gives
+    const pk = spring(seg(p, 0.4, 0.5));
+    VK.pop(pk, 540, 1240, () => {
+      VK.rrect(-330, -62, 660, 124, 62, T.accent);
+      glyph('power', -258, 0, 54, '#0F1013');
+      VK.text('Turn it off and on again', 26, 3, { size: 46, weight: 700, color: '#0F1013', maxW: 500 });
+    });
+  }
+  function sceneRam({ p, lt }) {
+    headSwap('ram', lt);
+    memCard();
+    let used = 0;
+    APP_LIST.forEach((a, i) => {
+      const k = seg(p, 0.42 + i * 0.08, 0.6 + i * 0.08);
+      appBlock(a.id, k); used += a.n * clamp(k * 2, 0, 1);
+    });
+    meter(used / SLOTS);
+  }
+  function sceneLeftovers({ p, lt, cd }) {
+    headSwap('leftovers', lt);
+    memCard();
+    const close = { chat: 0.12, maps: 0.22, video: 0.32 };
+    let used = 0;
+    APP_LIST.forEach(a => {
+      const t0 = close[a.id];
+      if (t0 === undefined) {
+        const stuck = a.id === 'game' && p > 0.62;
+        const c = ctx(); c.save();
+        if (stuck) VK.shakeAt(lt, 0.62 * cd, 10, 0.4);
+        appBlock(a.id, 1, { stuck, lt }); c.restore();
+        used += a.n;
+      } else {
+        const k = 1 - seg(p, t0, t0 + 0.1);
+        appBlock(a.id, k);
+        LEFT[a.id].forEach(s => leftover(s, seg(p, t0 + 0.06, t0 + 0.16)));
+        used += a.n * k + LEFT[a.id].length * (1 - k);
+      }
+    });
+    meter(used / SLOTS);
+    legend(seg(p, 0.66, 0.76));
+  }
+  function sceneFull({ p, lt }) {
+    const days = 1 + Math.floor(6 * seg(p, 0.08, 0.7));
+    headSwap('full', lt, `Day ${days}: less room to work`);
+    memCard();
+    ['camera', 'music'].forEach(id => appBlock(id, 1));
+    appBlock('game', 1, { stuck: true, lt });
+    LEFT0.forEach(s => leftover(s, 1));
+    let used = 8 + LEFT0.length;
+    JUNK.forEach((s, i) => { const k = seg(p, 0.08 + i * 0.045, 0.2 + i * 0.045); leftover(s, k); used += clamp(k * 2, 0, 1); });
+    const slow = seg(p, 0.7, 0.78);
+    meter(used / SLOTS, { pill: 'feels slow', pillK: slow, pillColor: T.bad, pillX: 690 });
+    legend(1);
+  }
+  function sceneOff({ p, lt, cd }) {
+    headSwap('off', lt);
+    memCard();
+    const c = ctx(), fall = i => seg(p, 0.28 + i * 0.012, 0.5 + i * 0.012);
+    // everything from the last scene, then it all drops out of memory
+    const items = [['camera'], ['music'], ['game'], ...LEFT0.map(s => [null, s]), ...JUNK.map(s => [null, s])];
+    c.save(); c.beginPath(); c.roundRect(CX, CY, CW, CH, 48); c.clip();
+    let used = 0;
+    items.forEach(([id, s], i) => {
+      const f = fall(i);
+      c.save(); c.globalAlpha *= 1 - seg(f, 0.4, 1); c.translate(0, 700 * easeIn(f));
+      if (id) appBlock(id, 1, { stuck: id === 'game', lt }); else leftover(s, 1);
+      c.restore();
+      used += (id ? APPS[id].n : 1) * (1 - f);
+    });
+    // screen off: dark wash over the card while the power is cut
+    const dark = seg(p, 0.2, 0.28) * (1 - seg(p, 0.7, 0.85));
+    VK.alpha(dark * 0.55, () => VK.rrect(CX, CY, CW, CH, 48, '#000'));
+    c.restore();
+    meter(used / SLOTS);
+    // power button
+    const k = spring(seg(p, 0.02, 0.14)) * (1 - seg(p, 0.72, 0.8));
+    const press = 1 - 0.12 * Math.sin(Math.PI * seg(p, 0.17, 0.25));
+    VK.pop(k * press, 540, 900, () => {
+      c.save(); c.shadowColor = 'rgba(255,194,74,0.45)'; c.shadowBlur = 60;
+      VK.rrect(-120, -120, 240, 240, 120, T.accent); c.restore();
+      glyph('power', 0, 0, 120, '#0F1013');
+    });
+    const w = seg(p, 0.22, 0.5);
+    if (w > 0 && w < 1) VK.alpha(1 - w, () => { c.save(); c.lineWidth = 8; c.strokeStyle = T.accent; c.beginPath(); c.arc(540, 900, 130 + 260 * easeOut(w), 0, Math.PI * 2); c.stroke(); c.restore(); });
+  }
+  function sceneFresh({ p, lt }) {
+    headSwap('fresh', lt);
+    memCard();
+    let used = 0;
+    ['chat', 'camera', 'music'].forEach((id, i) => {
+      const k = seg(p, 0.12 + i * 0.1, 0.3 + i * 0.1);
+      appBlock(id, k); used += APPS[id].n * clamp(k * 2, 0, 1);
+    });
+    meter(used / SLOTS, { pill: 'fast again', pillK: seg(p, 0.55, 0.65), pillColor: T.good, pillX: 690 });
+  }
+  function sceneNsa({ p, lt }) {
+    const c = ctx();
+    head('It helps security too', 'advice from the U.S. National Security Agency', lt);
+    const k = spring(seg(lt, 0.1, 0.7));
+    c.save(); c.translate(0, (1 - k) * 200); c.globalAlpha *= Math.min(1, k * 2);
+    VK.card(CX, CY, CW, 880, 48);
+    VK.text('Turn your phone off and on', 540, 500, { size: 54, weight: 700, color: T.ink, maxW: 800 });
+    VK.text('once a week', 540, 575, { size: 64, weight: 700, color: T.accent });
+    const DAYS = ['M', 'T', 'W', 'T', 'F', 'S', 'S'], dx = 112, x0 = 540 - 3 * dx;
+    DAYS.forEach((d, i) => VK.text(d, x0 + i * dx, 680, { size: 32, weight: 600, color: T.sub }));
+    const sweep = 21 * seg(p, 0.3, 0.88);
+    for (let w = 0; w < 3; w++) for (let i = 0; i < 7; i++) {
+      const n = w * 7 + i, x = x0 + i * dx, y = 780 + w * 120, on = sweep > n;
+      const sunday = i === 6;
+      VK.rrect(x - 40, y - 40, 80, 80, 40, on && !sunday ? '#2A2D35' : 'rgba(255,255,255,0.04)', 'rgba(255,255,255,0.06)', 2);
+      if (sunday) {
+        const pk = spring(clamp((sweep - n) / 1.2, 0, 1));
+        VK.pop(pk, x, y, () => { VK.rrect(-40, -40, 80, 80, 40, T.accent); glyph('power', 0, 0, 40, '#0F1013'); });
+        const ring = clamp((sweep - n) / 2, 0, 1);
+        if (ring > 0 && ring < 1) VK.alpha(1 - ring, () => { c.save(); c.lineWidth = 5; c.strokeStyle = T.accent; c.beginPath(); c.arc(x, y, 44 + 50 * ring, 0, Math.PI * 2); c.stroke(); c.restore(); });
+      }
+    }
+    VK.text('Source: NSA, Mobile Device Best Practices', 540, 1200, { size: 30, weight: 500, fam: BODY, color: T.sub, maxW: 800 });
+    c.restore();
+  }
+  function sceneLimit({ p, lt }) {
+    const c = ctx();
+    head("A restart won't fix everything", '', lt);
+    const rows = [
+      { y: 430, t0: 0.05, icon: 'check', col: T.good, title: 'Slow or frozen phone', sub: 'Restart it' },
+      { y: 820, t0: 0.42, icon: 'update', col: T.accent, title: 'One app keeps crashing', sub: 'Update it or reinstall it' },
+    ];
+    rows.forEach(r => {
+      const k = spring(seg(p, r.t0, r.t0 + 0.14));
+      if (k <= 0) return;
+      c.save(); c.globalAlpha *= Math.min(1, k * 2); c.translate((1 - k) * 160, 0);
+      VK.card(CX, r.y, CW, 330, 44);
+      VK.rrect(150, r.y + 105, 120, 120, 60, r.col + '22', r.col, 4);
+      glyph(r.icon, 210, r.y + 165, 64, r.col);
+      VK.text(r.title, 310, r.y + 130, { size: 52, weight: 700, color: T.ink, align: 'left', maxW: 640 });
+      VK.text(r.sub, 310, r.y + 205, { size: 42, weight: 500, fam: BODY, color: r.col, align: 'left', maxW: 640 });
+      c.restore();
+    });
+  }
+  function sceneLesson({ p, lt, cd }) {
+    const c = ctx(), t = x => x * cd;
+    const k = seg(lt, 0, 0.9);
+    c.save(); c.lineCap = 'round';
+    c.lineWidth = 22; c.strokeStyle = 'rgba(255,194,74,0.16)'; c.beginPath(); c.arc(540, 640, 180, 0, Math.PI * 2); c.stroke();
+    c.strokeStyle = T.accent; c.beginPath(); c.arc(540, 640, 180, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.max(0.001, easeOut(k))); c.stroke();
+    c.restore();
+    VK.pop(spring(seg(lt, 0.2, 0.7)), 540, 640, () => glyph('power', 0, 0, 170, T.ink));
+    VK.wordsIn('Acting strange?', 540, 1000, 88, lt, 0.25, { align: 'center' });
+    VK.wordsIn('Restart it.', 540, 1110, 88, lt, t(0.3), { align: 'center', color: T.accent });
+    VK.alpha(seg(p, 0.6, 0.7), () => VK.text('And once a week, anyway.', 540, 1215, { size: 46, weight: 500, fam: BODY, color: T.sub }));
+  }
+
+  const S = (layout, draw) => ({ layout, draw });
+  VK.start({
+    cues: CUES, theme: 'v2', noCaptions: ['hook', 'outro'],
+    scenes: {
+      hook: S('hook', sceneHook), ram: S('mem', sceneRam), leftovers: S('mem', sceneLeftovers), full: S('mem', sceneFull),
+      off: S('mem', sceneOff), fresh: S('mem', sceneFresh), nsa: S('nsa', sceneNsa), limit: S('limit', sceneLimit),
+      lesson: S('lesson', sceneLesson), outro: S('outro', VK.sceneOutro),
+    },
+  });
+  window.SIM.cover = VK.cueStart('ram') - 0.1;   // last frame of the hook: question + frozen phone + the advice
+  window.RESTART_STATS = { slots: SLOTS, worstUsed: FULL_USED, worstPct: Math.round(100 * FULL_USED / SLOTS) };
+}
+
+if (new URLSearchParams(location.search).get('video') === '1') initVideo(); else initInteractive();
+})();
+</script>
+</body>
+</html>

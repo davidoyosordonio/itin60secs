@@ -1,0 +1,221 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Caller ID can be faked · IT in 60 Seconds</title>
+<meta name="description" content="Your phone shows your bank's number, but caller ID can be faked (spoofing). Type any name and number and see what the phone shows. Then: hang up and call the number on your card.">
+<style>
+  :root { --bg: #0F1013; --card: #181A20; --line: rgba(255,255,255,0.08); --ink: #F4F2EE; --sub: #9A9EA8; --accent: #FFC24A; --good: #5BD58A; --bad: #FF6B6B; --radius: 18px; }
+  * { box-sizing: border-box; }
+  html { color-scheme: dark; background: var(--bg); }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 17px/1.55 "Segoe UI Variable Text", "Segoe UI", Inter, Roboto, system-ui, sans-serif; }
+  main { max-width: 760px; margin: 0 auto; padding: 32px 16px 48px; }
+  .brand { margin: 0 0 8px; color: var(--accent); font: 600 14px Bahnschrift, "Segoe UI", sans-serif; letter-spacing: .06em; }
+  h1, h2 { font-family: Bahnschrift, "Segoe UI", sans-serif; font-weight: 700; }
+  h1 { margin: 0 0 8px; font-size: clamp(28px, 6vw, 40px); line-height: 1.15; }
+  h2 { margin: 0 0 8px; font-size: 20px; }
+  .lead { margin: 0 0 24px; color: var(--sub); }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 20px; margin: 0 0 16px; }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; align-items: center; }
+  @media (max-width: 560px) { .grid { grid-template-columns: 1fr; } }
+  label { display: block; font-weight: 700; margin: 10px 0 4px; }
+  input { width: 100%; font: inherit; color: inherit; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--line); background: #121318; }
+  input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .phone { background: #121318; border: 1px solid var(--line); border-radius: 28px; padding: 24px; text-align: center; }
+  .phone small { color: var(--sub); }
+  .phone b { display: block; font: 700 26px Bahnschrift, sans-serif; margin: 10px 0 4px; }
+  .note { color: var(--sub); font-size: 14px; }
+  ul { margin: 0; padding-left: 20px; } li { margin: 6px 0; }
+  footer { color: var(--sub); font-size: 13px; }
+  a { color: var(--accent); }
+  #stage { display: none; }
+  body.video { background: #000; display: grid; place-items: center; min-height: 100vh; overflow: hidden; }
+  body.video main { display: none; }
+  body.video #stage { display: block; width: min(100vw, calc(100vh * 9 / 16)); height: auto; aspect-ratio: 9 / 16; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <p class="brand">IT in 60 Seconds</p>
+    <h1>Your phone shows your bank's number. It may be fake.</h1>
+    <p class="lead">Caller ID shows whatever name and number the caller sends. Scammers fake it on purpose (this is called spoofing), so the screen proves nothing.</p>
+  </header>
+  <section class="card">
+    <h2>Try it: you are the caller</h2>
+    <div class="grid">
+      <div>
+        <label for="name">Show as name</label>
+        <input id="name" value="Your Bank" autocomplete="off">
+        <label for="num">Show as number</label>
+        <input id="num" value="(02) 8000 0000" autocomplete="off">
+        <p class="note">Example only. Real spoofing tools do the same: the caller picks what you see.</p>
+      </div>
+      <div class="phone" aria-live="polite"><small>incoming call</small><b id="pName">Your Bank</b><span id="pNum">(02) 8000 0000</span></div>
+    </div>
+  </section>
+  <section class="card">
+    <h2>What to do</h2>
+    <ul>
+      <li><strong>Hang up</strong> if "your bank" calls about a problem, a refund or a blocked account.</li>
+      <li><strong>Call back yourself</strong> on the number printed on the back of your card, or open your bank's app.</li>
+      <li><strong>Never share</strong> an OTP, password or PIN on a call, whatever the screen says.</li>
+    </ul>
+  </section>
+  <footer>
+    <p>Sources: US FCC consumer guide on caller ID spoofing; Michigan PSC spoofing guide; Bangko Sentral ng Pilipinas and Philippine banks: banks never ask for your OTP.</p>
+    <p><a href="?video=1">Watch the video version</a></p>
+  </footer>
+</main>
+
+<canvas id="stage" width="1080" height="1920" aria-label="Caller ID spoofing animation"></canvas>
+<script src="../shared/video-kit.js"></script>
+<script>
+(() => {
+'use strict';
+const $ = s => document.querySelector(s);
+function initInteractive() {
+  const up = () => { $('#pName').textContent = $('#name').value || ' '; $('#pNum').textContent = $('#num').value || ' '; };
+  $('#name').addEventListener('input', up); $('#num').addEventListener('input', up); up();
+}
+
+function initVideo() {
+  const VK = window.VideoKit;
+  const { seg, easeOut, easeInOut, spring } = VK;
+  const T = VK.T, BODY = VK.BODY;
+  const ctx = () => VK.ctx;
+  const NUM = '(02) 8•••-••••';
+
+  const CUES = [
+    { id: 'hook', d: 5.6, say: "Your phone shows your bank's real number. The caller says your account was hacked. Is it really your bank?",
+      cap: "Your phone shows your bank's real number. The caller says your account was hacked. Is it really your bank?" },
+    { id: 'spoof', d: 6.2, say: 'Caller ID can be faked. Scammers type in any name and number they want, and your phone just shows it. This is called spoofing.',
+      cap: 'Caller ID can be faked. Scammers type in any name and number they want, and your phone just shows it. This is called spoofing.' },
+    { id: 'proof', d: 3.0, say: 'So the name and number on your screen prove nothing.', cap: 'So the name and number on your screen prove nothing.' },
+    { id: 'rule', d: 6.2, say: "If your bank calls about a problem, hang up. Then call the number on the back of your card, or open your bank's app yourself.",
+      cap: "If your bank calls about a problem, hang up. Then call the number on the back of your card, or open your bank's app yourself." },
+    { id: 'never', d: 4.2, say: 'And never give an O-T-P or password on a call, no matter what the screen says.',
+      cap: 'And never give an OTP or password on a call, no matter what the screen says.' },
+    { id: 'lesson', d: 4.0, say: 'Caller ID shows what the caller typed, not who they are.', cap: 'Caller ID shows what the caller typed, not who they are.' },
+    { id: 'outro', d: 2.6, say: 'Follow for more IT in sixty seconds.', cap: 'Follow for more IT in 60 Seconds.' },
+  ];
+
+  const CX = 90, CW = 900;
+  function handset(x, y, s, col, rot = 0) {
+    const c = ctx(); c.save(); c.translate(x, y); c.rotate(rot);
+    c.lineCap = 'round'; c.strokeStyle = col; c.lineWidth = s * 0.22;
+    c.beginPath(); c.arc(0, s * 0.55, s * 0.55, -Math.PI * 0.78, -Math.PI * 0.22); c.stroke(); c.restore();
+  }
+  function stamp(str, x, y, col, k, rot = -0.12, size = 56) {
+    VK.pop(spring(k), x, y, () => { const c = ctx(); c.save(); c.rotate(rot); VK.font(size, 700, VK.HEAD);
+      const w = c.measureText(str).width + 70; VK.rrect(-w / 2, -size * 0.95, w, size * 1.9, 20, col + '29', col, 6);
+      VK.text(str, 0, 4, { size, weight: 700, color: col }); c.restore(); });
+  }
+  // incoming call card: bank icon, name, number, buttons
+  function callCard(y0, lt, o = {}) {
+    VK.card(CX, y0, CW, o.h ?? 700, 56);
+    VK.text(o.top ?? 'incoming call', 540, y0 + 75, { size: 34, weight: 500, fam: BODY, color: T.sub });
+    VK.disc('bank', 540, y0 + 210, 90, T.accent2);
+    VK.text('Your Bank', 540, y0 + 365, { size: 66, weight: 700 });
+    VK.text(NUM, 540, y0 + 430, { size: 40, weight: 500, fam: BODY, color: T.sub });
+    if (o.buttons !== false) {
+      const ring = Math.sin(lt * 16) * 3;
+      VK.rrect(250 + ring, y0 + 520, 130, 130, 65, T.bad); handset(315 + ring, y0 + 595, 70, '#0F1013', Math.PI);
+      VK.rrect(700 - ring, y0 + 520, 130, 130, 65, T.good); handset(765 - ring, y0 + 575, 70, '#0F1013');
+    }
+  }
+
+  function sceneHook({ p, lt, cd }) {
+    VK.wordsIn("It shows your bank's number.", 90, 300, 80, lt, 0.05, { maxW: 900 });
+    VK.wordsIn('Is it really them?', 90, 405, 80, lt, 0.72 * cd, { color: T.accent });
+    VK.rise(seg(lt, 0, 0.6), () => callCard(470, lt));
+    // the caller's claim
+    VK.pop(spring(seg(p, 0.42, 0.52)), 540, 1240, () => {
+      VK.rrect(-370, -60, 740, 120, 30, '#22252D', T.bad, 3);
+      VK.text('"Your account was hacked!"', 0, 3, { size: 44, weight: 600, color: T.ink, maxW: 680 });
+    });
+  }
+  function sceneSpoof({ p, lt }) {
+    VK.headline('Caller ID can be faked', 'this is called spoofing', lt);
+    const c = ctx();
+    VK.rise(seg(lt, 0.1, 0.6), () => {
+      VK.card(CX, 430, CW, 400, 44);
+      VK.icon('laptop', 160, 500, 56, T.bad);
+      VK.text("Scammer's computer", 215, 502, { size: 38, weight: 700, align: 'left' });
+      const fields = [['Show name as:', 'Your Bank'], ['Show number as:', NUM]];
+      fields.forEach(([lab, val], i) => {
+        const y = 590 + i * 110, k = seg(p, 0.15 + i * 0.18, 0.33 + i * 0.18);
+        VK.text(lab, 140, y, { size: 32, weight: 600, color: T.sub, align: 'left' });
+        VK.rrect(450, y - 38, 460, 76, 18, '#121318', T.border, 2);
+        const shown = val.slice(0, Math.round(val.length * k));
+        VK.text(shown + (k > 0 && k < 1 && Math.floor(lt * 3) % 2 ? '|' : ''), 475, y + 2, { size: 36, weight: 600, align: 'left', maxW: 420 });
+      });
+    });
+    // arrow down, then the victim's phone shows it
+    const a = seg(p, 0.55, 0.65);
+    if (a > 0) VK.alpha(a, () => { VK.rrect(534, 850, 12, 60 * a, 6, T.sub); c.save(); c.fillStyle = T.sub; c.beginPath(); c.moveTo(510, 905); c.lineTo(570, 905); c.lineTo(540, 940); c.fill(); c.restore(); });
+    VK.rise(seg(p, 0.62, 0.78), () => {
+      VK.card(CX, 960, CW, 330, 44);
+      VK.text('Your phone shows:', 140, 1020, { size: 32, weight: 600, color: T.sub, align: 'left' });
+      VK.disc('bank', 210, 1150, 60, T.accent2);
+      VK.text('Your Bank', 300, 1125, { size: 56, weight: 700, align: 'left' });
+      VK.text(NUM, 300, 1185, { size: 36, weight: 500, fam: BODY, color: T.sub, align: 'left' });
+    }, 120);
+  }
+  function sceneProof({ p, lt }) {
+    VK.headline('The screen proves nothing', '', lt);
+    callCard(430, lt, { buttons: false, h: 560, top: 'what you see' });
+    stamp('NOT PROOF', 540, 1180, T.bad, seg(p, 0.35, 0.5), -0.1, 70);
+  }
+  function sceneRule({ p, lt }) {
+    VK.headline('Hang up. Call them yourself.', '', lt);
+    const rows = [
+      { y: 420, t0: 0.12, draw: y => { VK.rrect(140, y + 40, 120, 120, 60, T.bad); handset(200, y + 115, 64, '#0F1013', Math.PI);
+          VK.text('Hang up', 300, y + 100, { size: 52, weight: 700, align: 'left' }); } },
+      { y: 650, t0: 0.38, draw: y => { VK.disc('creditcard', 200, y + 100, 60, T.accent);
+          VK.text('Call the number', 300, y + 72, { size: 50, weight: 700, align: 'left' });
+          VK.text('on the back of your card', 300, y + 130, { size: 38, weight: 500, fam: BODY, color: T.accent, align: 'left' }); } },
+      { y: 880, t0: 0.66, draw: y => { VK.disc('phone', 200, y + 100, 60, T.good);
+          VK.text("Or open your bank's app", 300, y + 72, { size: 50, weight: 700, align: 'left', maxW: 640 });
+          VK.text('yourself, not a link they send', 300, y + 130, { size: 38, weight: 500, fam: BODY, color: T.good, align: 'left', maxW: 640 }); } },
+    ];
+    rows.forEach(r => VK.rise(seg(p, r.t0, r.t0 + 0.14), () => { VK.card(CX, r.y, CW, 200, 40); r.draw(r.y); }, 100));
+  }
+  function sceneNever({ p, lt }) {
+    VK.headline('Never share codes on a call', 'whatever the screen says', lt);
+    VK.rise(seg(lt, 0.1, 0.6), () => {
+      VK.card(CX, 440, CW, 820, 48);
+      VK.disc('lock', 540, 620, 110, T.accent);
+      ['OTP', 'Password', 'PIN'].forEach((w, i) => {
+        const x = 540 + (i - 1) * 270, y = 900, k = seg(p, 0.3 + i * 0.12, 0.42 + i * 0.12);
+        VK.pop(spring(k), x, y, () => {
+          VK.rrect(-115, -55, 230, 110, 55, '#22252D', T.border, 2);
+          VK.text(w, 0, 3, { size: 42, weight: 700 });
+          const c = ctx(); c.save(); c.strokeStyle = T.bad; c.lineWidth = 8; c.lineCap = 'round';
+          c.beginPath(); c.moveTo(-90, 30); c.lineTo(90, -30); c.stroke(); c.restore();
+        });
+      });
+      VK.alpha(seg(p, 0.7, 0.8), () => VK.text('Real banks never ask for these on a call', 540, 1120, { size: 38, weight: 500, fam: BODY, color: T.sub, maxW: 820 }));
+    });
+  }
+  function sceneLesson({ p, lt }) {
+    VK.pop(spring(seg(lt, 0, 0.5)), 540, 640, () => { VK.disc('phone', 0, 0, 150, T.accent); });
+    VK.wordsIn('Caller ID shows', 540, 980, 90, lt, 0.2, { align: 'center' });
+    VK.wordsIn('what they typed,', 540, 1090, 90, lt, 0.45, { align: 'center', color: T.accent });
+    VK.alpha(seg(p, 0.55, 0.65), () => VK.text('not who they are.', 540, 1200, { size: 60, weight: 700, color: T.ink }));
+  }
+
+  const S = (layout, draw) => ({ layout, draw });
+  VK.start({
+    cues: CUES, theme: 'v2', noCaptions: ['hook', 'outro'],
+    scenes: { hook: S('hook', sceneHook), spoof: S('spoof', sceneSpoof), proof: S('proof', sceneProof), rule: S('rule', sceneRule),
+      never: S('never', sceneNever), lesson: S('lesson', sceneLesson), outro: S('outro', VK.sceneOutro) },
+  });
+  window.SIM.cover = VK.cueStart('spoof') - 0.1;
+}
+if (new URLSearchParams(location.search).get('video') === '1') initVideo(); else initInteractive();
+})();
+</script>
+</body>
+</html>

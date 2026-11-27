@@ -1,0 +1,358 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Binary Search Game · IT in 60 Seconds</title>
+<meta name="description" content="Find one number out of a million in 20 guesses. Play the higher-or-lower game and watch binary search do it.">
+<style>
+  :root {
+    --bg: #070b14; --bg2: #0e1830; --card: #111c33; --field: #0a1224; --line: #22314f;
+    --text: #eef3ff; --dim: #93a1c3; --cyan: #38d9ff; --orange: #ff9f2e; --green: #39ff88; --red: #ff3b5c; --yellow: #ffd23f;
+    --radius: 16px;
+  }
+  * { box-sizing: border-box; }
+  html { color-scheme: dark; background: var(--bg2); }
+  body { margin: 0; background: linear-gradient(180deg, var(--bg), var(--bg2)) fixed; color: var(--text);
+    font: 16px/1.5 "Segoe UI", Inter, Roboto, system-ui, sans-serif; }
+  main { max-width: 760px; margin: 0 auto; padding: 32px 16px 48px; }
+  .brand { margin: 0 0 8px; color: var(--cyan); font-weight: 800; letter-spacing: .12em; text-transform: uppercase; font-size: 13px; }
+  h1 { margin: 0 0 8px; font-size: clamp(28px, 6vw, 40px); line-height: 1.15; }
+  h2 { margin: 0 0 8px; font-size: 20px; }
+  .lead { margin: 0 0 24px; color: var(--dim); }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 20px; margin: 0 0 16px; }
+  canvas.line { display: block; width: 100%; height: auto; aspect-ratio: 1000 / 240; }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; }
+  label { display: block; font-weight: 700; margin: 0 0 8px; }
+  input, select, button { font: inherit; color: inherit; }
+  input, select { padding: 12px 14px; border-radius: 12px; border: 1px solid var(--line); background: var(--field); }
+  input { flex: 1; min-width: 0; font-family: Consolas, monospace; font-size: 20px; }
+  button { padding: 12px 20px; border-radius: 12px; border: 1px solid var(--line); background: #16233f; cursor: pointer; font-weight: 800; }
+  button.primary { background: var(--cyan); border-color: var(--cyan); color: #04121a; }
+  input:focus, select:focus, button:focus-visible { outline: 2px solid var(--cyan); outline-offset: 2px; }
+  .feedback { font-size: 22px; font-weight: 900; min-height: 1.5em; margin: 12px 0 4px; }
+  .higher { color: var(--green); } .lower { color: var(--orange); } .found { color: var(--yellow); }
+  .stats { display: flex; gap: 24px; flex-wrap: wrap; font-variant-numeric: tabular-nums; color: var(--dim); }
+  .stats b { color: var(--text); }
+  ol.log { margin: 12px 0 0; padding-left: 24px; max-height: 220px; overflow: auto; font-family: Consolas, monospace; font-size: 14px; color: var(--dim); }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; font-variant-numeric: tabular-nums; }
+  th, td { text-align: left; padding: 8px 6px; border-bottom: 1px solid var(--line); }
+  th { color: var(--dim); font-weight: 700; }
+  ul { margin: 0; padding-left: 20px; } li { margin: 6px 0; }
+  footer { color: var(--dim); font-size: 13px; }
+  a { color: var(--cyan); }
+
+  #stage { display: none; }
+  body.video { background: #000; display: grid; place-items: center; min-height: 100vh; overflow: hidden; }
+  body.video main { display: none; }
+  body.video #stage { display: block; width: min(100vw, calc(100vh * 9 / 16)); height: auto; aspect-ratio: 9 / 16; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <p class="brand">IT in 60 Seconds</p>
+    <h1>Find 1 number in a million</h1>
+    <p class="lead">I picked a secret number. Guess it, and I'll say higher or lower. With the right strategy you never need more than 20 guesses.</p>
+  </header>
+
+  <section class="card">
+    <div class="row" style="align-items:end">
+      <div style="flex:1;min-width:180px">
+        <label for="guess">Your guess</label>
+        <div class="row"><input id="guess" inputmode="numeric" autocomplete="off" placeholder="500000"><button id="go" class="primary" type="button">Guess</button></div>
+      </div>
+      <div>
+        <label for="n">Range</label>
+        <select id="n"><option value="100">1 – 100</option><option value="1000">1 – 1,000</option><option value="1000000" selected>1 – 1,000,000</option></select>
+      </div>
+    </div>
+    <p id="feedback" class="feedback" aria-live="polite"></p>
+    <canvas id="line" class="line" width="1000" height="240" aria-label="Number line showing which numbers are still possible"></canvas>
+    <div class="stats"><span>Guesses <b id="count">0</b></span><span>Numbers left <b id="left">1,000,000</b></span><span>Never needs more than <b id="max">20</b></span></div>
+    <div class="row" style="margin-top:14px">
+      <button id="auto" type="button">Let binary search play</button>
+      <button id="new" type="button">New secret</button>
+    </div>
+    <ol id="log" class="log"></ol>
+  </section>
+
+  <section class="card">
+    <h2>The trick: always guess the middle</h2>
+    <ul>
+      <li>Each answer ("higher" or "lower") throws away <strong>half</strong> of the numbers that are left.</li>
+      <li>1,000,000 → 500,000 → 250,000 → … → 1 takes at most 20 halvings, because 2²⁰ = 1,048,576.</li>
+      <li>Guessing one by one could take up to 1,000,000 tries: almost 12 days at one guess per second.</li>
+      <li>It only works when the data is <strong>sorted</strong>. That's why computers keep lists in order.</li>
+    </ul>
+  </section>
+
+  <section class="card">
+    <h2>How many guesses at most?</h2>
+    <table>
+      <thead><tr><th>Numbers</th><th>One by one (worst case)</th><th>Binary search</th></tr></thead>
+      <tbody id="table"></tbody>
+    </table>
+  </section>
+
+  <footer>
+    <p>Binary search here guesses ⌊(low + high) / 2⌋. Maximum guesses = ⌈log₂(n + 1)⌉.</p>
+    <p><a href="?video=1">Watch the video version</a></p>
+  </footer>
+</main>
+
+<canvas id="stage" width="1080" height="1920" aria-label="Binary search animation"></canvas>
+
+<script src="../shared/video-kit.js"></script>
+<script>
+(() => {
+'use strict';
+const $ = s => document.querySelector(s);
+const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
+const fmt = v => Math.round(v).toLocaleString('en-US');
+const maxGuesses = n => Math.ceil(Math.log2(n + 1));
+
+// Binary search trace: one entry per guess { guess, answer: 'higher' | 'lower' | 'found', lo, hi (before), left (after) }
+function trace(secret, n) {
+  const out = [];
+  let lo = 1, hi = n;
+  for (;;) {
+    const m = Math.floor((lo + hi) / 2);
+    const answer = secret > m ? 'higher' : secret < m ? 'lower' : 'found';
+    const before = { lo, hi };
+    if (answer === 'higher') lo = m + 1; else if (answer === 'lower') hi = m - 1;
+    out.push({ guess: m, answer, lo: before.lo, hi: before.hi, newLo: answer === 'found' ? m : lo, newHi: answer === 'found' ? m : hi,
+      left: answer === 'found' ? 1 : hi - lo + 1 });
+    if (answer === 'found') return out;
+  }
+}
+
+// Number line: full range with the still-possible part highlighted.
+function drawLine(ctx, r, n, lo, hi, o = {}) {
+  const X = v => r.x + ((v - 1) / Math.max(1, n - 1)) * r.w;
+  ctx.fillStyle = 'rgba(141,155,189,0.25)';
+  ctx.beginPath(); ctx.roundRect(r.x, r.y, r.w, r.h, r.h / 2); ctx.fill();
+  const x0 = X(lo), x1 = Math.max(X(hi), x0 + 6);
+  ctx.fillStyle = o.color || '#38d9ff';
+  ctx.beginPath(); ctx.roundRect(x0 - 3, r.y, x1 - x0 + 6, r.h, r.h / 2); ctx.fill();
+  if (o.guess !== undefined) {
+    const gx = X(o.guess);
+    ctx.fillStyle = '#ffd23f';
+    ctx.beginPath(); ctx.moveTo(gx, r.y - 6); ctx.lineTo(gx - 16, r.y - 30); ctx.lineTo(gx + 16, r.y - 30); ctx.closePath(); ctx.fill();
+  }
+  return X;
+}
+
+// ============ interactive mode ============
+function initInteractive() {
+  const canvas = $('#line'), ctx = canvas.getContext('2d'), input = $('#guess'), fb = $('#feedback'), log = $('#log');
+  const countEl = $('#count'), leftEl = $('#left'), maxEl = $('#max'), nSel = $('#n');
+  let n, secret, lo, hi, count, done, lastGuess, autoTimer = null;
+
+  function draw() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    ctx.font = '700 22px "Segoe UI", Arial, sans-serif'; ctx.fillStyle = '#93a1c3'; ctx.textBaseline = 'middle';
+    ctx.textAlign = 'left'; ctx.fillText('1', 20, 190); ctx.textAlign = 'right'; ctx.fillText(fmt(n), 980, 190);
+    drawLine(ctx, { x: 20, y: 110, w: 960, h: 34 }, n, lo, hi, { guess: lastGuess, color: done ? '#39ff88' : '#38d9ff' });
+    ctx.textAlign = 'center'; ctx.fillStyle = '#eef3ff'; ctx.font = '800 26px "Segoe UI", Arial, sans-serif';
+    ctx.fillText(done ? `Found: ${fmt(secret)}` : `Still possible: ${fmt(lo)} – ${fmt(hi)}`, 500, 40);
+    countEl.textContent = count; leftEl.textContent = fmt(done ? 1 : hi - lo + 1);
+  }
+  function newGame() {
+    if (autoTimer) { clearInterval(autoTimer); autoTimer = null; }
+    n = Number(nSel.value); secret = 1 + Math.floor(Math.random() * n); lo = 1; hi = n; count = 0; done = false; lastGuess = undefined;
+    maxEl.textContent = maxGuesses(n); log.innerHTML = ''; fb.textContent = 'Make your first guess. Tip: start in the middle.'; fb.className = 'feedback';
+    input.value = ''; draw();
+  }
+  function guess(g) {
+    if (done) return;
+    if (!Number.isInteger(g) || g < 1 || g > n) { fb.textContent = `Enter a whole number from 1 to ${fmt(n)}.`; fb.className = 'feedback lower'; return; }
+    count++; lastGuess = g;
+    let text, cls;
+    if (g === secret) { done = true; text = `Found it in ${count} guesses!`; cls = 'found'; }
+    else if (g < secret) { lo = Math.max(lo, g + 1); text = `${fmt(g)}: HIGHER`; cls = 'higher'; }
+    else { hi = Math.min(hi, g - 1); text = `${fmt(g)}: LOWER`; cls = 'lower'; }
+    fb.textContent = text; fb.className = 'feedback ' + cls;
+    const li = document.createElement('li'); li.textContent = text; log.appendChild(li); log.scrollTop = log.scrollHeight;
+    draw();
+  }
+  $('#go').addEventListener('click', () => { guess(Number(input.value.replace(/[,\s]/g, ''))); input.select(); });
+  input.addEventListener('keydown', e => { if (e.key === 'Enter') $('#go').click(); });
+  $('#new').addEventListener('click', newGame);
+  nSel.addEventListener('change', newGame);
+  $('#auto').addEventListener('click', () => {
+    if (done || autoTimer) return;
+    autoTimer = setInterval(() => {
+      if (done) { clearInterval(autoTimer); autoTimer = null; return; }
+      guess(Math.floor((lo + hi) / 2));
+    }, 450);
+  });
+  $('#table').innerHTML = [100, 1000, 1e6, 1e9, 8.3e9].map(v =>
+    `<tr><td>${v === 8.3e9 ? 'everyone on Earth (8.3 billion)' : fmt(v)}</td><td>${fmt(v)}</td><td>${maxGuesses(v)}</td></tr>`).join('');
+  newGame();
+}
+
+// ============ video mode (?video=1) ============
+function initVideo() {
+  const VK = window.VideoKit;
+  const { COL, seg, easeOut, easeInOut, easeBack } = VK;
+  const N = 1e6, SECRET = 637281, TR = trace(SECRET, N), G = TR.length;   // 20 guesses
+  const DAYS = N / 86400;                                                // 11.57 days at 1 guess/sec
+
+  const CUES = [
+    { id: 'hook', d: 3.2, say: 'Find one number out of a million, in just twenty guesses.', cap: 'Find 1 number out of a million, in just 20 guesses.' },
+    { id: 'setup', d: 5.5, say: "I'm thinking of a number between one and one million. After each guess, I'll say higher, or lower.",
+      cap: "I'm thinking of a number between 1 and 1 million. After each guess, I'll say higher, or lower." },
+    { id: 'slow', d: 6.0, say: "Guessing one by one could take a million tries. At one guess per second, that's almost twelve days.",
+      cap: "Guessing one by one could take a million tries. At one guess per second, that's almost 12 days." },
+    { id: 'trick', d: 6.0, say: "The trick: always guess the middle. Every answer throws away half of what's left.",
+      cap: "The trick: always guess the middle. Every answer throws away half of what's left." },
+    { id: 'run', d: 3.0, say: 'Half. Half again. And again.', cap: 'Half. Half again. And again.' },
+    { id: 'found', d: 5.0, say: 'Guess twenty: found it! Six hundred thirty-seven thousand, two hundred eighty-one.',
+      cap: 'Guess 20: found it! 637,281.' },
+    { id: 'scale', d: 5.0, say: 'A billion numbers? Just thirty guesses. Everyone on Earth? Thirty-three.',
+      cap: 'A billion numbers? Just 30 guesses. Everyone on Earth? 33.' },
+    { id: 'lesson', d: 5.5, say: "It's called binary search. It only works on sorted lists, and it's how computers find things fast.",
+      cap: "It's called binary search. It only works on sorted lists, and it's how computers find things fast." },
+    { id: 'outro', d: 2.6, say: 'Follow for more IT in sixty seconds.', cap: 'Follow for more IT in 60 seconds.' },
+  ];
+
+  const FULL = { x: 110, y: 500, w: 860, h: 26 };
+  function fullLine(lo, hi, guess, color) {
+    VK.text('ALL 1,000,000 NUMBERS', 540, 445, { size: 30, weight: 800, color: COL.dim });
+    drawLine(VK.ctx, FULL, N, lo, hi, { guess, color });
+    VK.text('1', FULL.x, FULL.y + 58, { size: 30, color: COL.dim });
+    VK.text('1,000,000', FULL.x + FULL.w, FULL.y + 58, { size: 30, color: COL.dim });
+  }
+  // Zoomed line: shows the range before the current guess, eliminated half fades to grey.
+  function zoomLine(step, f) {
+    const ctx = VK.ctx, s = TR[step], y = 690, x0 = 110, w = 860, h = 40;
+    const span = Math.max(1, s.hi - s.lo), X = v => x0 + ((v - s.lo) / span) * w;
+    VK.text('STILL POSSIBLE (ZOOMED IN)', 540, 640, { size: 30, weight: 800, color: COL.dim });
+    ctx.fillStyle = COL.cyan; ctx.beginPath(); ctx.roundRect(x0, y, w, h, h / 2); ctx.fill();
+    if (f >= 0.5 && s.answer !== 'found') {
+      const k = easeOut(seg(f, 0.5, 0.8));
+      const gx = X(s.guess);
+      ctx.fillStyle = `rgba(60,70,95,${0.95 * k})`;
+      if (s.answer === 'higher') { ctx.beginPath(); ctx.roundRect(x0, y, gx - x0 + 4, h, h / 2); ctx.fill(); }
+      else { ctx.beginPath(); ctx.roundRect(gx - 4, y, x0 + w - gx + 4, h, h / 2); ctx.fill(); }
+    }
+    const gx = X(s.guess), mk = easeBack(seg(f, 0, 0.3));
+    VK.pop(mk, gx, y - 14, () => {
+      ctx.fillStyle = COL.yellow; ctx.beginPath(); ctx.moveTo(0, 8); ctx.lineTo(-20, -22); ctx.lineTo(20, -22); ctx.closePath(); ctx.fill();
+    });
+    VK.text(fmt(s.lo), x0, y + 74, { size: 32, weight: 800, align: 'left', color: COL.text });
+    VK.text(fmt(s.hi), x0 + w, y + 74, { size: 32, weight: 800, align: 'right', color: COL.text });
+  }
+  // x = progress in guesses (fractional part animates the current guess).
+  function searchScene(x, o = {}) {
+    const k = Math.min(Math.floor(x), G - 1), f = Math.min(1, x - k), s = TR[k];
+    const shownLo = f >= 0.65 ? s.newLo : s.lo, shownHi = f >= 0.65 ? s.newHi : s.hi;
+    fullLine(shownLo, shownHi, s.guess, s.answer === 'found' && f >= 0.5 ? COL.green : COL.cyan);
+    zoomLine(k, f);
+    VK.text(`GUESS #${k + 1}`, 540, 860, { size: 40, weight: 900, color: COL.dim });
+    VK.text(fmt(s.guess), 540, 945, { size: 120, weight: 900, mono: true, color: COL.yellow });
+    if (f >= 0.45) {
+      const kk = easeBack(seg(f, 0.45, 0.65));
+      const label = s.answer === 'higher' ? 'HIGHER' : s.answer === 'lower' ? 'LOWER' : 'FOUND IT!';
+      const color = s.answer === 'higher' ? COL.green : s.answer === 'lower' ? COL.orange : COL.green;
+      VK.pop(kk, 540, 1060, () => VK.pill(label, 0, 0, color, 'rgba(6,16,28,0.92)', 50));
+    }
+    const left = f >= 0.65 ? s.left : (k === 0 ? N : TR[k - 1].left);
+    VK.text('NUMBERS LEFT', 360, 1175, { size: 34, weight: 800, color: COL.dim });
+    VK.text(fmt(left), 360, 1245, { size: 72, weight: 900, mono: true, color: left === 1 ? COL.green : COL.cyan });
+    VK.text('GUESSES', 800, 1175, { size: 34, weight: 800, color: COL.dim });
+    VK.text(`${k + (f >= 0.45 ? 1 : 0)}`, 800, 1245, { size: 72, weight: 900, mono: true });
+    if (o.ff) VK.pill('FAST-FORWARD >>', 540, 590, COL.orange, 'rgba(6,16,28,0.92)', 30);
+  }
+
+  function sceneHook({ lt }) {
+    VK.pop(easeBack(seg(lt, -0.15, 0.15)), 540, 470, () => VK.text('FIND 1 NUMBER', 0, 0, { size: 104, weight: 900 }));
+    VK.pop(easeBack(seg(lt, 0.05, 0.35)), 540, 600, () => VK.text('OUT OF 1,000,000', 0, 0, { size: 84, weight: 900, color: COL.cyan, maxW: 940 }));
+    VK.pop(easeBack(seg(lt, 0.3, 0.6)), 540, 760, () => VK.text('IN 20 GUESSES', 0, 0, { size: 110, weight: 900, color: COL.yellow }));
+    drawLine(VK.ctx, { x: 110, y: 920, w: 860, h: 30 }, N, 1, N, {});
+    VK.text('?', 540 + 860 * 0.137, 880, { size: 60, weight: 900, color: COL.yellow });
+  }
+  function sceneSetup({ p }) {
+    VK.text('MY SECRET NUMBER', 540, 360, { size: 52, weight: 900, color: COL.dim });
+    VK.rrect(340, 410, 400, 220, 30, COL.panel, COL.yellow, 5);
+    VK.text('?', 540, 525, { size: 160, weight: 900, color: COL.yellow });
+    drawLine(VK.ctx, { x: 110, y: 740, w: 860, h: 30 }, N, 1, N, {});
+    VK.text('1', 110, 805, { size: 34, weight: 800, color: COL.dim });
+    VK.text('1,000,000', 970, 805, { size: 34, weight: 800, color: COL.dim });
+    VK.text('it is somewhere on this line', 540, 690, { size: 34, color: COL.dim });
+    VK.alpha(seg(p, 0.55, 0.7), () => VK.pill('HIGHER', 330, 960, COL.green, 'rgba(6,16,28,0.92)', 48));
+    VK.alpha(seg(p, 0.7, 0.85), () => VK.pill('LOWER', 750, 960, COL.orange, 'rgba(6,16,28,0.92)', 48));
+  }
+  function sceneSlow({ lt, p }) {
+    const ctx = VK.ctx;
+    VK.text('ONE BY ONE', 540, 380, { size: 72, weight: 900, color: COL.orange });
+    const n = Math.min(N, 1 + Math.floor(lt * 9));
+    VK.text(`is it ${fmt(n)}?`, 540, 520, { size: 80, weight: 900, mono: true });
+    VK.text('no', 540, 610, { size: 52, weight: 900, color: COL.red });
+    drawLine(ctx, { x: 110, y: 700, w: 860, h: 30 }, N, 1, N, { color: 'rgba(56,217,255,0.4)' });
+    ctx.fillStyle = COL.orange; ctx.fillRect(110, 700, 4, 30);
+    VK.text('checked so far: a tiny sliver', 540, 780, { size: 34, color: COL.dim });
+    VK.alpha(seg(p, 0.1, 0.25), () => {
+      VK.text('up to', 540, 880, { size: 40, color: COL.dim });
+      VK.text('1,000,000 TRIES', 540, 960, { size: 92, weight: 900, color: COL.orange, maxW: 940 });
+    });
+    VK.alpha(seg(p, 0.55, 0.7), () => {
+      VK.text('at 1 guess per second:', 540, 1080, { size: 40, color: COL.dim });
+      VK.text(`${DAYS.toFixed(1)} DAYS`, 540, 1180, { size: 110, weight: 900, color: COL.red });
+    });
+  }
+  function sceneTrick({ p }) { searchScene(3 * seg(p, 0.12, 0.98)); }
+  // run fast-forwards guesses 4-19, so guess 20 lands exactly on "Guess twenty: found it!"
+  function sceneRun({ p }) { searchScene(3 + 16 * easeInOut(seg(p, 0.03, 0.97)), { ff: true }); }
+  function sceneFound({ p }) {
+    searchScene(19 + seg(p, 0.0, 0.4));
+    VK.alpha(seg(p, 0.55, 0.7), () => VK.text(`only ${G} guesses`, 540, 1330, { size: 44, weight: 900, color: COL.green }));
+  }
+  function scaleCard(y, big, label, guesses, color, a) {
+    VK.alpha(a, () => {
+      VK.rrect(90, y, 900, 300, 30, COL.panel, color, 4);
+      VK.text(big, 540, y + 75, { size: 64, weight: 900, mono: true, maxW: 840 });
+      VK.text(label, 540, y + 140, { size: 36, color: COL.dim });
+      VK.text(`${guesses} GUESSES`, 540, y + 225, { size: 96, weight: 900, color });
+    });
+  }
+  function sceneScale({ p }) {
+    scaleCard(360, '1,000,000,000', 'numbers', maxGuesses(1e9), COL.cyan, easeOut(seg(p, 0.02, 0.15)));
+    scaleCard(720, '8,000,000,000+', 'people on Earth', maxGuesses(8.3e9), COL.yellow, easeOut(seg(p, 0.5, 0.63)));
+    VK.alpha(seg(p, 0.75, 0.9), () => VK.text('each extra guess doubles what you can search', 540, 1110, { size: 36, color: COL.dim, maxW: 940 }));
+  }
+  function sceneLesson({ p, lt }) {
+    const ctx = VK.ctx;
+    VK.pop(easeBack(seg(lt, 0, 0.3)), 540, 400, () => VK.text('BINARY SEARCH', 0, 0, { size: 110, weight: 900, color: COL.cyan, maxW: 940 }));
+    VK.alpha(seg(p, 0.3, 0.45), () => {
+      VK.text('needs a SORTED list', 540, 520, { size: 52, weight: 900 });
+      const n = 16, x0 = 140, w = 800, base = 940, slot = w / n;
+      for (let i = 0; i < n; i++) {
+        const h = 60 + i * 20, mid = i === Math.floor(n / 2);
+        ctx.fillStyle = mid ? COL.yellow : 'rgba(56,217,255,0.85)';
+        ctx.beginPath(); ctx.roundRect(x0 + i * slot + 6, base - h, slot - 12, h, 8); ctx.fill();
+      }
+      VK.text('middle', x0 + (Math.floor(n / 2) + 0.5) * slot, base + 40, { size: 32, weight: 900, color: COL.yellow });
+    });
+    VK.alpha(seg(p, 0.65, 0.8), () => VK.text('dictionaries · contact lists · sorted files', 540, 1080, { size: 38, color: COL.dim, maxW: 940 }));
+  }
+
+  const S = (layout, draw) => ({ layout, draw });
+  VK.start({
+    cues: CUES, cover: 1.0, noCaptions: ['hook'],
+    scenes: {
+      hook: S('hook', sceneHook), setup: S('setup', sceneSetup), slow: S('slow', sceneSlow),
+      trick: S('search', sceneTrick), run: S('search', sceneRun), found: S('search', sceneFound),
+      scale: S('scale', sceneScale), lesson: S('lesson', sceneLesson), outro: S('outro', VK.sceneOutro),
+    },
+  });
+  window.SEARCH_STATS = { secret: SECRET, guesses: G, guesses1e9: maxGuesses(1e9), guessesEarth: maxGuesses(8.3e9), daysLinear: DAYS,
+    trace: TR.map(s => `${s.guess}${s.answer[0]}`).join(' ') };
+}
+
+if (new URLSearchParams(location.search).get('video') === '1') initVideo(); else initInteractive();
+})();
+</script>
+</body>
+</html>

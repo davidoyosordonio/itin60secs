@@ -1,0 +1,364 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Same password everywhere · IT in 60 Seconds</title>
+<meta name="description" content="Why one leaked password can open all your accounts, and how different passwords and two-step login stop it. Try it: pick which sites share your shop password, then leak the shop.">
+<style>
+  :root {
+    --bg: #0F1013; --card: #181A20; --field: #121318; --line: rgba(255,255,255,0.08); --track: #2A2D35;
+    --ink: #F4F2EE; --sub: #9A9EA8; --accent: #FFC24A; --good: #5BD58A; --bad: #FF6B6B; --radius: 18px;
+  }
+  * { box-sizing: border-box; }
+  html { color-scheme: dark; background: var(--bg); }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.5 "Segoe UI Variable Text", "Segoe UI", Inter, Roboto, system-ui, sans-serif; }
+  main { max-width: 760px; margin: 0 auto; padding: 32px 16px 48px; }
+  .brand { margin: 0 0 8px; color: var(--accent); font: 600 14px Bahnschrift, "Segoe UI", sans-serif; letter-spacing: .06em; }
+  h1, h2 { font-family: Bahnschrift, "Segoe UI", sans-serif; font-weight: 700; }
+  h1 { margin: 0 0 8px; font-size: clamp(28px, 6vw, 40px); line-height: 1.15; }
+  h2 { margin: 0 0 8px; font-size: 20px; }
+  .lead { margin: 0 0 24px; color: var(--sub); }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 20px; margin: 0 0 16px; }
+  table { width: 100%; border-collapse: collapse; }
+  th, td { text-align: left; padding: 10px 8px; border-bottom: 1px solid var(--line); vertical-align: middle; }
+  th { color: var(--sub); font-weight: 600; font-size: 14px; }
+  select, button { font: inherit; color: inherit; padding: 8px 12px; border-radius: 12px; border: 1px solid var(--line); background: #22252D; }
+  button { cursor: pointer; font-weight: 700; }
+  button.go { background: var(--accent); color: #0F1013; border-color: var(--accent); margin-top: 14px; }
+  select:focus-visible, button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .res { font-weight: 700; white-space: nowrap; }
+  .open { color: var(--bad); } .safe { color: var(--good); } .wait { color: var(--sub); font-weight: 400; }
+  #summary { min-height: 1.5em; margin: 12px 0 0; }
+  ul { margin: 0; padding-left: 20px; } li { margin: 6px 0; }
+  footer { color: var(--sub); font-size: 13px; }
+  a { color: var(--accent); }
+  #stage { display: none; }
+  body.video { background: #000; display: grid; place-items: center; min-height: 100vh; overflow: hidden; }
+  body.video main { display: none; }
+  body.video #stage { display: block; width: min(100vw, calc(100vh * 9 / 16)); height: auto; aspect-ratio: 9 / 16; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <p class="brand">IT in 60 Seconds</p>
+    <h1>Same password everywhere? One leak opens everything</h1>
+    <p class="lead">When a site is hacked, its list of emails and passwords gets sold and shared. Programs then try those pairs on other sites automatically (this is called credential stuffing). Only sites with the same password fall.</p>
+  </header>
+
+  <section class="card">
+    <h2>Your accounts</h2>
+    <table>
+      <thead><tr><th>Site</th><th>Password</th><th>Two-step login</th><th>After the shop leak</th></tr></thead>
+      <tbody id="rows"></tbody>
+    </table>
+    <button type="button" class="go" id="leak">The shop gets hacked</button>
+    <p id="summary" aria-live="polite"></p>
+  </section>
+
+  <section class="card">
+    <h2>How to stay safe</h2>
+    <ul>
+      <li><strong>One site, one password.</strong> Then a leak only affects that one site.</li>
+      <li><strong>Use a password manager.</strong> It makes a strong password for every site and remembers them, so you only remember one.</li>
+      <li><strong>Turn on two-step login</strong>, especially for email, banking and social media. Even the right password isn't enough without the code, and never share that code.</li>
+    </ul>
+  </section>
+
+  <footer>
+    <p>A simple model: real attacks try huge leaked lists on many sites at once.</p>
+    <p><a href="?video=1">Watch the video version</a></p>
+  </footer>
+</main>
+
+<canvas id="stage" width="1080" height="1920" aria-label="Password reuse animation"></canvas>
+
+<script src="../shared/video-kit.js"></script>
+<script>
+(() => {
+'use strict';
+const $ = s => document.querySelector(s);
+const SITES = [
+  { id: 'email', name: 'Email', icon: 'mail', color: '#7FA7FF' },
+  { id: 'bank', name: 'Bank', icon: 'bank', color: '#5BD58A' },
+  { id: 'social', name: 'Social', icon: 'user', color: '#C59BFF' },
+  { id: 'games', name: 'Games', icon: 'game', color: '#56D4E0' },
+  { id: 'video', name: 'Video', icon: 'play', color: '#FF8A6B' },
+];
+
+// ============ interactive mode ============
+function initInteractive() {
+  const tbody = $('#rows');
+  SITES.forEach((s, i) => {
+    const tr = document.createElement('tr');
+    tr.innerHTML = `<td>${s.name}</td>
+      <td><select aria-label="${s.name} password"><option value="same"${i < 3 ? ' selected' : ''}>Same as the shop</option><option value="own"${i >= 3 ? ' selected' : ''}>Its own password</option></select></td>
+      <td><input type="checkbox" aria-label="${s.name} two-step login"${i === 1 ? ' checked' : ''}></td>
+      <td class="res wait">-</td>`;
+    tbody.append(tr);
+  });
+  function reset() { tbody.querySelectorAll('.res').forEach(td => { td.className = 'res wait'; td.textContent = '-'; }); $('#summary').textContent = ''; }
+  tbody.addEventListener('change', reset);
+  $('#leak').addEventListener('click', () => {
+    let open = 0;
+    [...tbody.rows].forEach(tr => {
+      const same = tr.querySelector('select').value === 'same', twoStep = tr.querySelector('input').checked, td = tr.querySelector('.res');
+      if (!same) { td.className = 'res safe'; td.textContent = 'Locked: wrong password'; }
+      else if (twoStep) { td.className = 'res safe'; td.textContent = 'Password works, but blocked: needs your code'; }
+      else { td.className = 'res open'; td.textContent = 'Opened'; open++; }
+    });
+    $('#summary').textContent = open ? `${open} of ${SITES.length} accounts opened with one leaked password.` : 'Nothing opened. The leak stayed at the shop.';
+  });
+}
+
+// ============ video mode (?video=1) ============
+function initVideo() {
+  const VK = window.VideoKit;
+  const { seg, easeOut, easeIn, easeInOut, spring, clamp } = VK;
+  const T = VK.T, BODY = VK.BODY;
+  const ctx = () => VK.ctx;
+  const STOLEN = 'Maria1995!';
+  const LIST = [['ana', 'sunshine12'], ['jun', 'qwerty123'], ['you', STOLEN], ['ben', 'iloveyou2'], ['kim', 'manila2020'], ['ray', 'password1']];
+  const OWN = ['vT8#qL2m!pX4', 'Gz7!rN3w@kD9', 'h4$Wc8Ln!eR2', 'Pq9@xM2v#tB6', 'sR5!kZ8d$Hn3'];
+  const KEYCOL = ['#7FA7FF', '#5BD58A', '#C59BFF', '#56D4E0', '#FF8A6B'];
+
+  const CUES = [
+    { id: 'hook', d: 5.0, say: 'A shopping site you used once gets hacked. Then someone logs into your email. How?',
+      cap: 'A shopping site you used once gets hacked. Then someone logs into your email. How?' },
+    { id: 'leak', d: 5.6, say: "Hackers copy the site's list of emails and passwords. Lists like that get sold and shared online.",
+      cap: "Hackers copy the site's list of emails and passwords. Lists like that get sold and shared online." },
+    { id: 'stuff', d: 6.0, say: "Then a program tries each email and password on other sites, automatically. It's called credential stuffing.",
+      cap: "Then a program tries each email and password on other sites, automatically. It's called credential stuffing." },
+    { id: 'reuse', d: 4.6, say: 'If you used the same password there, it works. One key opens every door.',
+      cap: 'If you used the same password there, it works. One key opens every door.' },
+    { id: 'unique', d: 6.0, say: 'With a different password for each site, the stolen one only opens the shop. Everything else stays locked.',
+      cap: 'With a different password for each site, the stolen one only opens the shop. Everything else stays locked.' },
+    { id: 'manager', d: 6.0, say: 'Too many to remember? A password manager makes a strong one for every site, and remembers them for you.',
+      cap: 'Too many to remember? A password manager makes a strong one for every site, and remembers them for you.' },
+    { id: 'twofa', d: 6.0, say: 'And turn on two-step login. Even with the right password, they still need the code sent to your phone.',
+      cap: 'And turn on two-step login. Even with the right password, they still need the code sent to your phone.' },
+    { id: 'lesson', d: 4.4, say: 'One site, one password. That way, one leak stays one leak.',
+      cap: 'One site, one password. That way, one leak stays one leak.' },
+    { id: 'outro', d: 2.6, say: 'Follow for more IT in sixty seconds.', cap: 'Follow for more IT in 60 seconds.' },
+  ];
+
+  const CX = 90, CW = 900;
+  function rise(k, fn, dy = 160) {           // card springs up into place
+    if (k <= 0) return;
+    const c = ctx(); c.save(); c.globalAlpha *= Math.min(1, k * 2); c.translate(0, (1 - spring(k)) * dy); fn(); c.restore();
+  }
+  function iconDisc(kind, x, y, r, col, fill) {
+    VK.rrect(x - r, y - r, 2 * r, 2 * r, r, fill ?? col + '26', col, 3);
+    VK.icon(kind, x, y, r * 1.1, col);
+  }
+  function statusPill(str, x, y, col, iconKind) {
+    VK.font(36, 700, VK.HEAD);
+    const w = ctx().measureText(str).width + (iconKind ? 100 : 56);
+    VK.rrect(x - w, y - 34, w, 68, 34, col + '22', col, 3);
+    if (iconKind) VK.icon(iconKind, x - w + 42, y, 34, col);
+    VK.text(str, x - 28, y + 2, { size: 36, weight: 700, color: col, align: 'right' });
+  }
+  const typed = (str, k) => str.slice(0, Math.round(str.length * clamp(k, 0, 1)));
+  const dots = n => '•'.repeat(n);
+
+  // ---------- hook ----------
+  function sceneHook({ p, lt, cd }) {
+    VK.wordsIn('A shop site got hacked.', 90, 300, 84, lt, 0.05, { maxW: 900 });
+    VK.wordsIn('Now your email too?', 90, 410, 84, lt, 0.5 * cd, { color: T.accent, maxW: 900 });
+    const c = ctx();
+    rise(seg(lt, 0.1, 0.7), () => {
+      VK.card(CX, 500, CW, 300, 44);
+      iconDisc('cart', 220, 650, 70, T.accent);
+      VK.text('Shop', 330, 610, { size: 60, weight: 700, align: 'left' });
+      VK.text('the site you used once', 330, 680, { size: 36, weight: 500, fam: BODY, color: T.sub, align: 'left' });
+      const hk = spring(seg(p, 0.2, 0.32));
+      VK.pop(hk, 830, 650, () => { c.save(); c.rotate(-0.12); VK.rrect(-130, -50, 260, 100, 20, 'rgba(255,107,107,0.16)', T.bad, 5); VK.text('HACKED', 0, 4, { size: 46, weight: 700, color: T.bad }); c.restore(); });
+      if (p > 0.2) VK.shakeAt(lt, 0.2 * cd, 14, 0.35);
+    });
+    const nk = seg(p, 0.5, 0.62);
+    if (nk > 0) {
+      c.save(); c.globalAlpha *= Math.min(1, nk * 2); c.translate((1 - spring(nk)) * 700, 0);
+      VK.card(CX, 860, CW, 300, 44);
+      iconDisc('warn', 220, 1010, 70, T.bad);
+      VK.text('New sign-in to your email', 330, 970, { size: 48, weight: 700, align: 'left', maxW: 620 });
+      VK.text('Was this you?  ·  just now', 330, 1040, { size: 36, weight: 500, fam: BODY, color: T.sub, align: 'left' });
+      c.restore();
+    }
+  }
+
+  // ---------- leaked list ----------
+  function sceneLeak({ p, lt }) {
+    VK.headline('Hackers copy the list', 'then it gets sold and shared online', lt);
+    const c = ctx();
+    // copies of the list fly off to buyers
+    for (let k = 0; k < 4; k++) {
+      const kk = seg(p, 0.6 + k * 0.06, 0.9 + k * 0.06);
+      if (kk <= 0 || kk >= 1) continue;
+      const ang = [-2.4, -0.7, 2.5, 0.6][k], dist = 900 * easeIn(kk);
+      VK.alpha(1 - kk, () => { c.save(); c.translate(540 + Math.cos(ang) * dist, 870 + Math.sin(ang) * dist); c.rotate(ang * 0.2); c.scale(0.45, 0.45); VK.card(-450, -400, 900, 800, 44); c.restore(); });
+    }
+    rise(seg(lt, 0.15, 0.7), () => {
+      VK.card(CX, 430, CW, 830, 48);
+      iconDisc('cart', 170, 515, 40, T.accent);
+      VK.text('Leaked from Shop', 230, 515, { size: 46, weight: 700, align: 'left' });
+      VK.text('Email', 150, 610, { size: 34, weight: 600, color: T.sub, align: 'left' });
+      VK.text('Password', 600, 610, { size: 34, weight: 600, color: T.sub, align: 'left' });
+      VK.rrect(140, 640, 800, 2, 1, T.border);
+      LIST.forEach(([who, pw], i) => {
+        const y = 710 + i * 95, k = seg(p, 0.12 + i * 0.05, 0.22 + i * 0.05);
+        if (k <= 0) return;
+        const you = who === 'you';
+        VK.alpha(Math.min(1, k * 2), () => {
+          c.save(); c.translate((1 - easeOut(k)) * 60, 0);
+          if (you) VK.rrect(120, y - 42, 840, 84, 20, 'rgba(255,194,74,0.12)', T.accent, 3);
+          VK.text(`${who}•••@•••.com`, 150, y, { size: 40, weight: 600, color: you ? T.accent : T.ink, align: 'left' });
+          VK.text(pw, 600, y, { size: 40, weight: 600, color: you ? T.accent : T.ink, align: 'left' });
+          c.restore();
+        });
+      });
+      VK.alpha(seg(p, 0.45, 0.55), () => VK.pill('you', 885, 900, T.accent, 'rgba(15,16,19,0.92)', 26));
+      VK.pop(spring(seg(p, 0.62, 0.72)), 850, 515, () => VK.pill('for sale', 0, 0, T.bad, 'rgba(15,16,19,0.95)', 30));
+    });
+  }
+
+  // ---------- site rows (stuff / reuse / unique share one layout) ----------
+  const ROW_Y = i => 430 + i * 168;
+  function siteRow(i, o) {
+    const s = SITES[i], y = ROW_Y(i), cy = y + 74;
+    VK.card(CX, y, CW, 148, 36);
+    if (o.border) VK.rrect(CX, y, CW, 148, 36, null, o.border, 4);
+    iconDisc(s.icon, 175, cy, 44, s.color);
+    VK.text(s.name, 245, cy - 18, { size: 44, weight: 700, align: 'left' });
+    if (o.keyLabel) {
+      VK.icon('key', 262, cy + 32, 34, o.keyColor);
+      VK.text(o.keyLabel, 292, cy + 34, { size: 30, weight: 600, color: o.keyColor, align: 'left' });
+    }
+    if (o.typing !== undefined) {       // the bot typing the stolen login into this site
+      VK.rrect(560, cy - 34, 260, 68, 18, '#121318', T.border, 2);
+      VK.text(dots(Math.round(10 * o.typing)), 580, cy + 4, { size: 34, weight: 700, color: T.sub, align: 'left' });
+      if (o.typing > 0 && o.typing < 1) { VK.icon('robot', 880, cy, 64, T.accent2); }
+    }
+    if (o.status) o.status(960, cy);
+  }
+  function sceneStuff({ p, lt }) {
+    VK.headline('A program tries it everywhere', 'automatically, site after site', lt);
+    SITES.forEach((s, i) => {
+      const k = seg(p, 0.05 + i * 0.05, 0.25 + i * 0.05);
+      rise(k, () => {
+        const t0 = 0.3 + i * 0.11, ty = seg(p, t0, t0 + 0.1);
+        siteRow(i, {
+          keyLabel: STOLEN, keyColor: T.accent, typing: ty,
+          status: ty >= 1 ? (x, y) => { VK.rrect(x - 68, y - 34, 68, 68, 34, 'rgba(255,255,255,0.05)'); spin(x - 34, y, 18, lt); } : null,
+        });
+      }, 100);
+    });
+  }
+  function spin(x, y, r, lt) {
+    const c = ctx(), a = lt * 7;
+    c.save(); c.lineWidth = 6; c.lineCap = 'round'; c.strokeStyle = T.sub; c.beginPath(); c.arc(x, y, r, a, a + Math.PI * 1.3); c.stroke(); c.restore();
+  }
+  function sceneReuse({ p, lt }) {
+    VK.headline('Same password? It works', 'one key opens every door', lt);
+    SITES.forEach((s, i) => {
+      const k = seg(p, 0.08 + i * 0.08, 0.16 + i * 0.08);
+      siteRow(i, {
+        keyLabel: STOLEN, keyColor: T.accent, border: k > 0 ? T.bad : null,
+        status: (x, y) => {
+          if (k <= 0) { VK.rrect(x - 68, y - 34, 68, 68, 34, 'rgba(255,255,255,0.05)'); spin(x - 34, y, 18, lt); return; }
+          VK.pop(spring(k), x - 120, y, () => statusPill('Opened', 120, 0, T.bad, 'unlock'));
+        },
+      });
+    });
+  }
+  function sceneUnique({ p, lt }) {
+    VK.headline('Different password per site', 'the stolen one only opens the shop', lt);
+    SITES.forEach((s, i) => {
+      const sw = seg(p, 0.06 + i * 0.05, 0.16 + i * 0.05);      // key changes to its own password
+      const t0 = 0.42 + i * 0.08, ty = seg(p, t0, t0 + 0.06), res = seg(p, t0 + 0.07, t0 + 0.13);
+      siteRow(i, {
+        keyLabel: sw > 0.5 ? OWN[i].slice(0, 6) + '…' : STOLEN, keyColor: sw > 0.5 ? KEYCOL[i] : T.accent,
+        border: res > 0 ? T.good : null, typing: res > 0 ? undefined : ty,
+        status: res > 0 ? (x, y) => VK.pop(spring(res), x - 120, y, () => statusPill('Locked', 120, 0, T.good, 'lock')) : null,
+      });
+    });
+  }
+
+  // ---------- password manager ----------
+  function sceneManager({ p, lt }) {
+    VK.headline('Too many to remember?', 'a password manager makes and keeps them', lt);
+    rise(seg(lt, 0.1, 0.7), () => {
+      VK.card(CX, 430, CW, 860, 48);
+      iconDisc('lock', 170, 520, 42, T.accent);
+      VK.text('Password manager', 235, 505, { size: 46, weight: 700, align: 'left' });
+      VK.text('you remember one main password', 235, 552, { size: 32, weight: 500, fam: BODY, color: T.sub, align: 'left' });
+      SITES.forEach((s, i) => {
+        const y = 680 + i * 125, k = seg(p, 0.3 + i * 0.1, 0.42 + i * 0.1);
+        VK.rrect(130, y - 50, 820, 100, 24, 'rgba(255,255,255,0.03)', T.border, 2);
+        iconDisc(s.icon, 185, y, 30, s.color);
+        VK.text(s.name, 235, y + 2, { size: 38, weight: 700, align: 'left' });
+        VK.text(typed(OWN[i], k), 450, y + 2, { size: 38, weight: 600, color: KEYCOL[i], align: 'left' });
+        if (k >= 1) VK.pop(spring(seg(p, 0.42 + i * 0.1, 0.5 + i * 0.1)), 880, y, () => { VK.rrect(-40, -26, 80, 52, 26, T.good + '22', T.good, 3); VK.icon('check', 0, 0, 34, T.good); });
+      });
+    });
+  }
+
+  // ---------- two-step login ----------
+  function sceneTwofa({ p, lt }) {
+    VK.headline('Turn on two-step login', 'the password alone is not enough', lt);
+    const c = ctx();
+    rise(seg(lt, 0.1, 0.6), () => {
+      VK.card(CX, 430, CW, 470, 44);
+      VK.icon('robot', 160, 500, 52, T.accent2);
+      VK.text('Their login to your email', 210, 502, { size: 40, weight: 700, align: 'left' });
+      VK.rrect(140, 560, 800, 80, 20, '#121318', T.border, 2);
+      VK.text(`you•••@•••.com`, 170, 602, { size: 36, weight: 600, color: T.sub, align: 'left' });
+      VK.rrect(140, 660, 800, 80, 20, '#121318', T.border, 2);
+      VK.text(dots(10), 170, 702, { size: 36, weight: 700, color: T.sub, align: 'left' });
+      VK.pop(spring(seg(p, 0.22, 0.3)), 890, 700, () => { VK.rrect(-30, -30, 60, 60, 30, T.good + '22', T.good, 3); VK.icon('check', 0, 0, 30, T.good); });
+      VK.alpha(seg(p, 0.3, 0.38), () => {
+        VK.text('Enter the code sent to the phone', 140, 790, { size: 34, weight: 600, color: T.ink, align: 'left' });
+        for (let i = 0; i < 6; i++) VK.rrect(140 + i * 96, 820, 80, 60, 14, '#121318', T.border, 2);
+        if (Math.floor(lt * 2) % 2 === 0) VK.rrect(160, 836, 4, 30, 2, T.ink);
+      });
+      const blocked = spring(seg(p, 0.78, 0.88));
+      VK.pop(blocked, 830, 850, () => { c.save(); c.rotate(-0.1); VK.rrect(-120, -40, 240, 80, 18, 'rgba(255,107,107,0.18)', T.bad, 4); VK.text('STUCK', 0, 3, { size: 40, weight: 700, color: T.bad }); c.restore(); });
+    });
+    rise(seg(p, 0.45, 0.6), () => {
+      VK.card(CX, 940, CW, 330, 44);
+      iconDisc('phone', 175, 1040, 44, T.accent);
+      VK.text('Your phone', 245, 1040, { size: 40, weight: 700, align: 'left' });
+      VK.rrect(140, 1110, 800, 120, 24, '#121318', T.border, 2);
+      VK.text('Your code is 482 917.', 170, 1152, { size: 36, weight: 600, align: 'left' });
+      VK.text('Never share it with anyone.', 170, 1198, { size: 30, weight: 500, fam: BODY, color: T.sub, align: 'left' });
+    });
+  }
+
+  // ---------- lesson ----------
+  function sceneLesson({ p, lt, cd }) {
+    KEYCOL.forEach((col, i) => {
+      const x = 540 + (i - 2) * 170;
+      VK.pop(spring(seg(lt, 0.05 + i * 0.1, 0.5 + i * 0.1)), x, 620, () => { VK.rrect(-70, -70, 140, 140, 70, col + '1f', col, 4); VK.icon('key', 0, 0, 90, col); });
+    });
+    VK.wordsIn('One site,', 540, 900, 100, lt, 0.3, { align: 'center' });
+    VK.wordsIn('one password.', 540, 1020, 100, lt, 0.5, { align: 'center', color: T.accent });
+    VK.alpha(seg(p, 0.55, 0.65), () => VK.text('so one leak stays one leak', 540, 1130, { size: 46, weight: 500, fam: BODY, color: T.sub }));
+  }
+
+  const S = (layout, draw) => ({ layout, draw });
+  VK.start({
+    cues: CUES, theme: 'v2', noCaptions: ['hook', 'outro'],
+    scenes: {
+      hook: S('hook', sceneHook), leak: S('leak', sceneLeak), stuff: S('sites', sceneStuff), reuse: S('sites', sceneReuse),
+      unique: S('sites', sceneUnique), manager: S('manager', sceneManager), twofa: S('twofa', sceneTwofa),
+      lesson: S('lesson', sceneLesson), outro: S('outro', VK.sceneOutro),
+    },
+  });
+  window.SIM.cover = VK.cueStart('leak') - 0.1;
+}
+
+if (new URLSearchParams(location.search).get('video') === '1') initVideo(); else initInteractive();
+})();
+</script>
+</body>
+</html>

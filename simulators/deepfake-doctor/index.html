@@ -1,0 +1,243 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Deepfake doctor ads · IT in 60 Seconds</title>
+<meta name="description" content="A famous doctor in a video ad says one capsule cures diabetes, but the doctor never said it. How deepfake medical ads work, red flags, and how to check.">
+<style>
+  :root { --bg: #0F1013; --card: #181A20; --line: rgba(255,255,255,0.08); --ink: #F4F2EE; --sub: #9A9EA8; --accent: #FFC24A; --radius: 18px; }
+  * { box-sizing: border-box; } html { color-scheme: dark; background: var(--bg); }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 17px/1.55 "Segoe UI Variable Text", "Segoe UI", Inter, Roboto, system-ui, sans-serif; }
+  main { max-width: 760px; margin: 0 auto; padding: 32px 16px 48px; }
+  .brand { margin: 0 0 8px; color: var(--accent); font: 600 14px Bahnschrift, "Segoe UI", sans-serif; letter-spacing: .06em; }
+  h1, h2 { font-family: Bahnschrift, "Segoe UI", sans-serif; font-weight: 700; }
+  h1 { margin: 0 0 8px; font-size: clamp(28px, 6vw, 40px); line-height: 1.15; } h2 { margin: 0 0 8px; font-size: 20px; }
+  .lead { margin: 0 0 24px; color: var(--sub); }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 20px; margin: 0 0 16px; }
+  ol { margin: 0; padding-left: 20px; } li { margin: 6px 0; } footer { color: var(--sub); font-size: 13px; } a { color: var(--accent); }
+  #stage { display: none; }
+  body.video { background: #000; display: grid; place-items: center; min-height: 100vh; overflow: hidden; }
+  body.video main { display: none; }
+  body.video #stage { display: block; width: min(100vw, calc(100vh * 9 / 16)); height: auto; aspect-ratio: 9 / 16; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <p class="brand">IT in 60 Seconds</p>
+    <h1>The famous doctor in that "miracle cure" ad might be a deepfake</h1>
+    <p class="lead">Scammers copy a real doctor's face and voice from old videos and make them say new words. Fact-checkers in the Philippines keep finding these ads, often for products not registered with the FDA.</p>
+  </header>
+  <section class="card">
+    <h2>Check before you buy</h2>
+    <ol>
+      <li>Red flags: "miracle cure", "limited stock", a brand-new page, lips that don't match the voice, comments turned off.</li>
+      <li>Look for the same message on the doctor's own official page.</li>
+      <li>Search the product on the FDA's verification portal (verification.fda.gov.ph).</li>
+      <li>Ask your own doctor before taking anything new.</li>
+    </ol>
+  </section>
+  <footer>
+    <p>Sources: VERA Files fact check (joint-pain "cure" ad used deepfake videos; product not FDA-registered); Rappler fact checks (unregistered product not endorsed by the doctor shown; diabetes "cure" ad using a fake hospital page); Department of Health advisory (2025): it does not endorse commercial products. The doctor in the video is a cartoon, not a real person.</p>
+    <p><a href="?video=1">Watch the video version</a></p>
+  </footer>
+</main>
+
+<canvas id="stage" width="1080" height="1920" aria-label="Deepfake doctor ad animation"></canvas>
+<script src="../shared/lucide-icons.js"></script>
+<script src="../shared/video-kit.js"></script>
+<script src="../shared/scam-kit.js"></script>
+<script>
+(() => {
+'use strict';
+function initVideo() {
+  const VK = window.VideoKit, SK = window.ScamKit;
+  const { seg, easeOut, easeInOut, spring } = VK;
+  const T = VK.T, BODY = VK.BODY, HEAD = VK.HEAD;
+  const ctx = () => VK.ctx;
+  const W = (id, word, from) => VK.wordTime(id, word, from);
+  const CX = 90, CW = 900;
+
+  const CUES = [
+    { id: 'hook', d: 5.0, say: 'A famous doctor in a video ad says one capsule cures diabetes. But the doctor never said it.',
+      cap: 'A famous doctor in a video ad says one capsule cures diabetes. But the doctor never said it.' },
+    { id: 'how', d: 6.0, say: "Scammers copy a real doctor's face and voice from old videos, and make them say new words. That's a deepfake.",
+      cap: "Scammers copy a real doctor's face and voice from old videos, and make them say new words. That's a deepfake." },
+    { id: 'real', d: 5.2, say: 'Fact-checkers in the Philippines keep finding these ads, often for products not registered with the F-D-A.',
+      cap: 'Fact-checkers in the Philippines keep finding these ads, often for products not registered with the FDA.' },
+    { id: 'doh', d: 4.0, say: "And the Department of Health says it doesn't endorse any commercial product.",
+      cap: "And the Department of Health says it doesn't endorse any commercial product." },
+    { id: 'flags', d: 5.6, say: "Red flags: a miracle cure, limited stock, a brand-new page, and lips that don't quite match the voice.",
+      cap: "Red flags: a miracle cure, limited stock, a brand-new page, and lips that don't quite match the voice." },
+    { id: 'check', d: 4.8, say: "Check the doctor's own official page, and search the product on the F-D-A's website.",
+      cap: "Check the doctor's own official page, and search the product on the FDA's website." },
+    { id: 'ask', d: 4.0, say: 'Have you seen a famous person selling something that seemed off?', cap: 'Have you seen a famous person "selling" something that seemed off?' },
+    { id: 'outro', d: 2.6, say: 'Follow for more IT in sixty seconds.', cap: 'Follow for more IT in 60 Seconds.' },
+  ];
+
+  // a cartoon doctor (not a real person). mouth: 0..1 open
+  function doctor(x, y, s, mouth, o = {}) {
+    const c = ctx();
+    c.save(); c.translate(x, y); c.scale(s, s);
+    VK.rrect(-170, 120, 340, 300, 80, '#F4F6F8'); // coat
+    c.fillStyle = '#7FA7FF'; c.beginPath(); c.moveTo(-40, 120); c.lineTo(0, 210); c.lineTo(40, 120); c.closePath(); c.fill(); // shirt
+    c.strokeStyle = '#DDE2E8'; c.lineWidth = 6; c.beginPath(); c.moveTo(-40, 120); c.lineTo(-10, 300); c.moveTo(40, 120); c.lineTo(10, 300); c.stroke();
+    c.strokeStyle = '#2B2F3A'; c.lineWidth = 9; c.beginPath(); c.moveTo(-60, 130); c.quadraticCurveTo(-90, 240, -40, 270); c.stroke(); // stethoscope
+    c.fillStyle = '#9AA3B5'; c.beginPath(); c.arc(-40, 280, 16, 0, Math.PI * 2); c.fill();
+    VK.rrect(60, 200, 90, 40, 8, '#FFFFFF', '#C9CED9', 2); VK.text('Dr. •••', 105, 221, { size: 18, weight: 700, fam: BODY, color: '#2B2F3A' });
+    VK.rrect(-34, 70, 68, 70, 20, '#C68E63'); // neck
+    c.fillStyle = '#C68E63'; c.beginPath(); c.ellipse(0, 0, 100, 118, 0, 0, Math.PI * 2); c.fill(); // head
+    c.fillStyle = '#4A3B32'; c.beginPath(); c.ellipse(0, -60, 104, 70, 0, Math.PI, Math.PI * 2); c.fill(); c.fillRect(-104, -62, 26, 50); c.fillRect(78, -62, 26, 50);
+    c.fillStyle = '#1D1F24'; [-36, 36].forEach(ex => { c.beginPath(); c.ellipse(ex, 0, 10, 13, 0, 0, Math.PI * 2); c.fill(); });
+    c.strokeStyle = '#2B2F3A'; c.lineWidth = 4; [-36, 36].forEach(ex => { c.beginPath(); c.arc(ex, 0, 26, 0, Math.PI * 2); c.stroke(); }); c.beginPath(); c.moveTo(-10, 0); c.lineTo(10, 0); c.stroke();
+    c.fillStyle = '#7A3B2E'; c.beginPath(); c.ellipse(0, 60, 26, 6 + 16 * mouth, 0, 0, Math.PI * 2); c.fill();
+    if (o.glitch > 0) { c.globalAlpha = 0.5 * o.glitch; c.fillStyle = '#FF4F8B'; c.fillRect(-110, 40 + 10 * Math.sin(o.t * 40), 220, 14); c.fillStyle = '#4FD1FF'; c.fillRect(-110, 70 - 8 * Math.sin(o.t * 33), 220, 10); }
+    c.restore();
+  }
+  const talk = t => 0.5 + 0.5 * Math.sin(t * 13) * Math.sin(t * 3.1);
+
+  function adPost(lt, t, tNever) {
+    const c = ctx();
+    VK.card(70, 228, 940, 1180, 44);
+    VK.rrect(110, 268, 76, 76, 38, '#2E7D32'); VK.lucide('heart', 148, 306, 40, '#FFFFFF');
+    VK.text('Natural Health Cures PH', 208, 290, { size: 32, weight: 700, fam: HEAD, align: 'left' });
+    VK.text('Sponsored', 208, 328, { size: 24, weight: 500, fam: BODY, color: T.sub, align: 'left' });
+    c.save(); c.beginPath(); c.roundRect(104, 372, 872, 880, 26); c.clip();
+    const g = c.createLinearGradient(0, 372, 0, 1252); g.addColorStop(0, '#DDE8F3'); g.addColorStop(1, '#B9CBDD'); c.fillStyle = g; c.fillRect(104, 372, 872, 880);
+    VK.rrect(150, 420, 300, 200, 12, 'rgba(255,255,255,0.6)'); VK.lucide('plus', 300, 520, 90, '#E53935', { sw: 3 });
+    doctor(560, 760, 1.25, talk(t), { glitch: seg(lt, tNever, tNever + 0.25) * (1 - seg(lt, tNever + 0.6, tNever + 1)), t });
+    VK.rrect(104, 1060, 872, 192, 0, 'rgba(15,16,19,0.78)');
+    VK.text('"One capsule. Diabetes gone."', 540, 1120, { size: 48, weight: 700, fam: HEAD, color: '#FFFFFF' });
+    VK.text('Limited stock · Order now', 540, 1190, { size: 34, weight: 600, fam: BODY, color: T.accent });
+    VK.rrect(104, 1244, 872 * Math.min(1, lt / 5), 8, 0, '#E53935');
+    c.restore();
+    VK.text('Comments are turned off for this post', 540, 1340, { size: 26, weight: 500, fam: BODY, color: T.sub });
+  }
+  function sceneHook({ lt, t }) {
+    const tNever = W('hook', 'never');
+    VK.rise(seg(lt, 0, 0.35), () => adPost(lt, t, tNever), 80);
+    SK.stamp('NEVER SAID IT', 540, 760, T.bad, seg(lt, tNever, tNever + 0.35), -0.1, 64);
+  }
+
+  // how a deepfake is made
+  function wave(x, y, w, t, col, phase) {
+    const c = ctx(); c.save(); c.strokeStyle = col; c.lineWidth = 5; c.beginPath();
+    for (let i = 0; i <= 60; i++) { const xx = x + (i / 60) * w, a = Math.abs(Math.sin(i * 0.7 + t * 6 + phase)) * (0.4 + 0.6 * Math.abs(Math.sin(i * 0.23 + phase))); c.moveTo(xx, y - 30 * a); c.lineTo(xx, y + 30 * a); }
+    c.stroke(); c.restore();
+  }
+  function sceneHow({ lt, t }) {
+    VK.headline('How a deepfake is made', '', lt);
+    const tOld = W('how', 'old'), tNew = W('how', 'new'), tDeep = W('how', 'deepfake');
+    VK.rise(seg(lt, 0.05, 0.5), () => {
+      VK.card(CX, 410, 420, 520, 40);
+      VK.text('Old real video', 300, 470, { size: 32, weight: 700, fam: HEAD, color: T.good });
+      const c = ctx(); c.save(); c.beginPath(); c.roundRect(120, 500, 360, 300, 20); c.clip(); c.fillStyle = '#2A2D35'; c.fillRect(120, 500, 360, 300);
+      doctor(300, 640, 0.7, talk(t * 0.8)); c.restore();
+      VK.text('talk about exercise, 2021', 300, 860, { size: 24, weight: 500, fam: BODY, color: T.sub });
+    });
+    VK.alpha(seg(lt, tOld, tOld + 0.4), () => {
+      VK.lucide('arrow-right', 540, 670, 60, T.accent);
+      VK.ldisc('cpu', 540, 580, 40, T.accent);
+    });
+    VK.rise(seg(lt, tNew - 0.3, tNew + 0.2), () => {
+      VK.card(570, 410, 420, 520, 40);
+      VK.text('Fake ad', 780, 470, { size: 32, weight: 700, fam: HEAD, color: T.bad });
+      const c = ctx(); c.save(); c.beginPath(); c.roundRect(600, 500, 360, 300, 20); c.clip(); c.fillStyle = '#2A2D35'; c.fillRect(600, 500, 360, 300);
+      doctor(780, 640, 0.7, talk(t), { glitch: 0.4, t }); c.restore();
+      VK.text('"one capsule cures it"', 780, 860, { size: 24, weight: 600, fam: BODY, color: T.bad });
+    }, 80);
+    VK.rise(seg(lt, tDeep - 0.3, tDeep + 0.1), () => {
+      VK.card(CX, 970, CW, 300, 40);
+      VK.text('Same face. Same voice.', 540, 1050, { size: 50, weight: 700, fam: HEAD });
+      VK.text('New words they never said.', 540, 1120, { size: 44, weight: 700, fam: HEAD, color: T.accent });
+      VK.text('= deepfake', 540, 1196, { size: 38, weight: 600, fam: BODY, color: T.sub });
+    }, 80);
+  }
+
+  function sceneReal({ lt }) {
+    VK.headline('Fact-checkers keep finding them', 'real fact checks, Philippines', lt, 0.12, { size: 68 });
+    const tFind = W('real', 'finding'), tFda = W('real', 'FDA');
+    const items = [['VERA Files', 'Joint-pain "cure" ad used deepfake videos'], ['Rappler', 'Product not endorsed by the doctor in the ad'], ['Rappler', 'Diabetes "cure" ad used a fake hospital page']];
+    items.forEach(([who, what], i) => VK.rise(seg(lt, tFind - 0.4 + i * 0.3, tFind + 0.1 + i * 0.3), () => {
+      const y = 430 + i * 210;
+      VK.card(CX, y, CW, 180, 34);
+      VK.text(who, 140, y + 54, { size: 30, weight: 700, fam: HEAD, color: T.accent2, align: 'left' });
+      VK.text(what, 140, y + 108, { size: 34, weight: 600, fam: BODY, align: 'left', maxW: 640 });
+      SK.stamp('FAKE', 880, y + 90, T.bad, 1, -0.12, 34);
+    }, 70));
+    VK.alpha(seg(lt, tFda - 0.2, tFda + 0.2), () => VK.pill('often: not FDA-registered', 540, 1110, T.bad, 'rgba(15,16,19,0.92)', 34));
+  }
+
+  function sceneDoh({ lt }) {
+    const tEnd = W('doh', 'endorse');
+    VK.pop(spring(seg(lt, 0, 0.45)), 540, 620, () => VK.ldisc('landmark', 0, 0, 120, T.accent2));
+    VK.wordsIn('Department of Health:', 540, 880, 70, lt, 0.2, { align: 'center' });
+    VK.wordsIn('"does not endorse any', 540, 990, 76, lt, tEnd - 0.3, { align: 'center', color: T.accent, maxW: 940 });
+    VK.wordsIn('commercial product"', 540, 1090, 76, lt, tEnd, { align: 'center', color: T.accent });
+    VK.alpha(seg(lt, tEnd + 0.5, tEnd + 0.8), () => VK.text('DOH advisory, 2025', 540, 1180, { size: 30, weight: 500, fam: BODY, color: T.sub }));
+  }
+
+  function sceneFlags({ lt, t }) {
+    VK.headline('Red flags', '', lt);
+    const rows = [['sparkles', 'Miracle cure', W('flags', 'miracle')], ['timer', 'Limited stock', W('flags', 'limited')],
+      ['calendar', 'Brand-new page', W('flags', 'brand-new')], ['mic-off', "Lips don't match the voice", W('flags', 'lips')]];
+    rows.forEach(([ic, label, t0], i) => VK.rise(seg(lt, t0 - 0.2, t0 + 0.2), () => {
+      const y = 410 + i * 215;
+      VK.card(CX, y, CW, 185, 36);
+      VK.ldisc(ic, 195, y + 92, 52, T.bad);
+      VK.text(label, 280, y + 94, { size: 46, weight: 700, fam: HEAD, align: 'left', maxW: 640 });
+    }, 80));
+  }
+
+  function sceneCheck({ lt }) {
+    VK.headline('Check before you buy', '', lt);
+    const tOff = W('check', 'official'), tFda = W('check', 'FDA');
+    VK.rise(seg(lt, tOff - 0.4, tOff), () => {
+      VK.card(CX, 410, CW, 300, 40);
+      VK.ldisc('badge-check', 200, 560, 58, T.good);
+      VK.text("Doctor's own official page", 290, 534, { size: 44, weight: 700, fam: HEAD, align: 'left', maxW: 660 });
+      VK.text('is the same message there?', 290, 594, { size: 34, weight: 500, fam: BODY, color: T.good, align: 'left' });
+    }, 90);
+    VK.rise(seg(lt, tFda - 0.4, tFda), () => {
+      VK.card(CX, 750, CW, 470, 40);
+      VK.ldisc('search', 200, 860, 58, T.accent2);
+      VK.text('FDA product search', 290, 836, { size: 44, weight: 700, fam: HEAD, align: 'left' });
+      VK.text('verification.fda.gov.ph', 290, 894, { size: 34, weight: 500, fam: BODY, color: T.accent2, align: 'left' });
+      VK.rrect(140, 970, 800, 90, 22, '#121318', T.border, 2);
+      VK.text('"Diabetes Gone capsule"', 180, 1016, { size: 32, weight: 600, fam: BODY, align: 'left' });
+      VK.alpha(seg(lt, tFda + 0.4, tFda + 0.7), () => { VK.lucide('circle-x', 190, 1130, 44, T.bad); VK.text('No record found', 230, 1130, { size: 38, weight: 700, fam: HEAD, color: T.bad, align: 'left' }); });
+    }, 90);
+  }
+
+  function sceneAsk({ lt }) {
+    VK.pop(spring(seg(lt, 0, 0.45)), 540, 620, () => VK.ldisc('video', 0, 0, 120, T.accent));
+    VK.wordsIn('Seen a famous person', 540, 900, 84, lt, 0.1, { align: 'center', maxW: 940 });
+    VK.wordsIn('"selling" something', 540, 1004, 84, lt, W('ask', 'selling') - 0.1, { align: 'center', color: T.accent });
+    VK.wordsIn('that seemed off?', 540, 1108, 84, lt, W('ask', 'seemed') - 0.1, { align: 'center', color: T.accent });
+  }
+
+  const S = (layout, draw) => ({ layout, draw });
+  VK.start({
+    cues: CUES, theme: 'v2', noCaptions: ['hook', 'doh', 'ask', 'outro'], lead: 0.3,
+    scenes: { hook: S('hook', sceneHook), how: S('how', sceneHow), real: S('real', sceneReal), doh: S('doh', sceneDoh),
+      flags: S('flags', sceneFlags), check: S('check', sceneCheck), ask: S('ask', sceneAsk), outro: S('outro', VK.sceneOutro) },
+    sfx: {
+      transitions: 'swish',
+      events: [
+        { cue: 'hook', at: 0.05, kind: 'pop', gain: 0.7 }, { cue: 'hook', word: 'never', kind: 'glitch' }, { cue: 'hook', word: 'never', shift: 0.2, kind: 'thump', gain: 0.7 },
+        { cue: 'how', word: 'old', kind: 'whoosh', gain: 0.6 }, { cue: 'how', word: 'deepfake', shift: -0.3, kind: 'pop' },
+        { cue: 'real', word: 'finding', shift: -0.4, kind: 'thump', gain: 0.5 }, { cue: 'real', word: 'finding', shift: -0.1, kind: 'thump', gain: 0.5 }, { cue: 'real', word: 'finding', shift: 0.2, kind: 'thump', gain: 0.5 },
+        { cue: 'flags', word: 'miracle', kind: 'tick' }, { cue: 'flags', word: 'limited', kind: 'tick' }, { cue: 'flags', word: 'brand-new', kind: 'tick' }, { cue: 'flags', word: 'lips', kind: 'tick' },
+        { cue: 'check', word: 'FDA', shift: 0.4, kind: 'glitch', gain: 0.6 },
+        { cue: 'outro', at: 0.05, kind: 'pop', gain: 0.7 },
+      ],
+    },
+  });
+  window.SIM.cover = VK.cueStart('how') - 0.1;
+}
+if (new URLSearchParams(location.search).get('video') === '1') initVideo();
+})();
+</script>
+</body>
+</html>

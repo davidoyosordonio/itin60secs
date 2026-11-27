@@ -1,0 +1,252 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Spot the fake 12.12 shop · IT in 60 Seconds</title>
+<meta name="description" content="Two shop pages look the same: same name, same photos. One was made last week and wants you to pay outside the shopping app. How to check a seller before a big sale.">
+<style>
+  :root { --bg: #0F1013; --card: #181A20; --line: rgba(255,255,255,0.08); --ink: #F4F2EE; --sub: #9A9EA8; --accent: #FFC24A; --good: #5BD58A; --bad: #FF6B6B; --radius: 18px; }
+  * { box-sizing: border-box; } html { color-scheme: dark; background: var(--bg); }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 17px/1.55 "Segoe UI Variable Text", "Segoe UI", Inter, Roboto, system-ui, sans-serif; }
+  main { max-width: 760px; margin: 0 auto; padding: 32px 16px 48px; }
+  .brand { margin: 0 0 8px; color: var(--accent); font: 600 14px Bahnschrift, "Segoe UI", sans-serif; letter-spacing: .06em; }
+  h1, h2 { font-family: Bahnschrift, "Segoe UI", sans-serif; font-weight: 700; }
+  h1 { margin: 0 0 8px; font-size: clamp(28px, 6vw, 40px); line-height: 1.15; } h2 { margin: 0 0 8px; font-size: 20px; }
+  .lead { margin: 0 0 24px; color: var(--sub); }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 20px; margin: 0 0 16px; }
+  ol { margin: 0; padding-left: 20px; } li { margin: 6px 0; } footer { color: var(--sub); font-size: 13px; } a { color: var(--accent); }
+  #stage { display: none; }
+  body.video { background: #000; display: grid; place-items: center; min-height: 100vh; overflow: hidden; }
+  body.video main { display: none; }
+  body.video #stage { display: block; width: min(100vw, calc(100vh * 9 / 16)); height: auto; aspect-ratio: 9 / 16; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <p class="brand">IT in 60 Seconds</p>
+    <h1>Two shop pages, one fake: checking a seller before 12.12</h1>
+    <p class="lead">Fake shops copy real stores, then ask you to pay outside the shopping app. After you pay, the page disappears. The government's cybercrime center says online shopping and fake delivery scams are the most common holiday frauds.</p>
+  </header>
+  <section class="card">
+    <h2>Before you buy</h2>
+    <ol>
+      <li>On Facebook, open the page's "Page transparency": when was it created, did it change its name?</li>
+      <li>Be careful if comments are turned off or every review is new.</li>
+      <li>Pay inside the official shopping app, which holds your payment until you confirm you got your order. Don't pay by GCash or bank transfer "to reserve".</li>
+    </ol>
+  </section>
+  <footer>
+    <p>Sources: CICC holiday warning (online shopping and fake delivery ranked the most prevalent frauds; use legitimate shopping apps that hold payment until receipt), via DZRH; DTI warning about sites that imitate real stores. "Kusina Goods PH" is made up.</p>
+    <p><a href="?video=1">Watch the video version</a></p>
+  </footer>
+</main>
+
+<canvas id="stage" width="1080" height="1920" aria-label="Fake shop animation"></canvas>
+<script src="../shared/lucide-icons.js"></script>
+<script src="../shared/video-kit.js"></script>
+<script src="../shared/scam-kit.js"></script>
+<script>
+(() => {
+'use strict';
+function initVideo() {
+  const VK = window.VideoKit, SK = window.ScamKit;
+  const { seg, easeOut, easeInOut, spring } = VK;
+  const T = VK.T, BODY = VK.BODY, HEAD = VK.HEAD;
+  const ctx = () => VK.ctx;
+  const W = (id, word, from) => VK.wordTime(id, word, from);
+  const CX = 90, CW = 900;
+
+  const CUES = [
+    { id: 'hook', d: 6.0, say: 'Twelve twelve sale. Two shop pages look exactly the same: same name, same photos. One of them was made last week.',
+      cap: '12.12 sale. Two shop pages look exactly the same: same name, same photos. One of them was made last week.' },
+    { id: 'trap', d: 5.6, say: 'Fake shops copy real stores, then ask you to pay outside the shopping app, by G-Cash or bank transfer.',
+      cap: 'Fake shops copy real stores, then ask you to pay outside the shopping app, by GCash or bank transfer.' },
+    { id: 'gone', d: 3.4, say: 'After you pay, the page disappears, and so does your money.',
+      cap: 'After you pay, the page disappears, and so does your money.' },
+    { id: 'real', d: 5.2, say: "The government's cybercrime center says online shopping and fake delivery scams are the most common holiday frauds.",
+      cap: "The government's cybercrime center says online shopping and fake delivery scams are the most common holiday frauds." },
+    { id: 'check', d: 6.0, say: 'Before you buy, open Page Transparency. It shows when the page was made, and if it changed its name.',
+      cap: 'Before you buy, open Page Transparency. It shows when the page was made, and if it changed its name.' },
+    { id: 'pay', d: 5.0, say: 'And pay inside the official shopping app. It holds your money until your order arrives.',
+      cap: 'And pay inside the official shopping app. It holds your money until your order arrives.' },
+    { id: 'ask', d: 4.4, say: 'Where do you shop on twelve twelve, and how do you check a seller?', cap: 'Where do you shop on 12.12, and how do you check a seller?' },
+    { id: 'outro', d: 2.6, say: 'Follow for more IT in sixty seconds.', cap: 'Follow for more IT in 60 Seconds.' },
+  ];
+
+  // a shop page mock-up, 420 x 780, drawn at (x, y)
+  function shopPage(x, y, o) {
+    const c = ctx();
+    c.save(); c.translate(x, y);
+    c.save(); c.shadowColor = 'rgba(0,0,0,0.5)'; c.shadowBlur = 40; c.shadowOffsetY = 16; VK.rrect(0, 0, 420, 780, 34, '#F4F3F0'); c.restore();
+    c.save(); c.beginPath(); c.roundRect(0, 0, 420, 780, 34); c.clip();
+    const g = c.createLinearGradient(0, 0, 420, 220); g.addColorStop(0, '#E8590C'); g.addColorStop(1, '#F7B731');
+    c.fillStyle = g; c.fillRect(0, 0, 420, 220);
+    VK.text('12.12', 210, 92, { size: 84, weight: 700, fam: HEAD, color: '#FFFFFF' });
+    VK.text('SALE  70% OFF', 210, 160, { size: 34, weight: 700, fam: HEAD, color: '#FFF4E0' });
+    VK.rrect(40, 180, 110, 110, 55, '#FFFFFF', '#F4F3F0', 6); VK.lucide('chef-hat', 95, 235, 60, '#E8590C');
+    VK.text(o.name, 40, 330, { size: 32, weight: 700, fam: BODY, color: SK.INK, align: 'left', maxW: 350 });
+    VK.text('Kitchen and home store', 40, 368, { size: 22, weight: 500, fam: BODY, color: SK.GREY, align: 'left' });
+    VK.rrect(40, 396, 160, 54, 14, '#1F6FEB'); VK.text('Follow', 120, 423, { size: 24, weight: 700, fam: BODY, color: '#FFFFFF' });
+    VK.rrect(214, 396, 166, 54, 14, '#E4E6EB'); VK.text('Message', 297, 423, { size: 24, weight: 700, fam: BODY, color: SK.INK });
+    // product
+    VK.rrect(40, 474, 340, 180, 18, '#FFFFFF', '#E1E3E8', 2);
+    VK.rrect(56, 490, 148, 148, 14, '#2E3440'); c.fillStyle = '#5B6372'; c.beginPath(); c.ellipse(130, 564, 52, 52, 0, 0, Math.PI * 2); c.fill();
+    c.fillStyle = '#3A4150'; c.beginPath(); c.ellipse(130, 564, 36, 36, 0, 0, Math.PI * 2); c.fill(); VK.rrect(176, 556, 40, 16, 6, '#5B6372');
+    VK.text('Pan set', 222, 520, { size: 26, weight: 700, fam: BODY, color: SK.INK, align: 'left' });
+    VK.text('₱499', 222, 566, { size: 34, weight: 700, fam: HEAD, color: '#E8590C', align: 'left' });
+    VK.text('₱1,699', 222, 604, { size: 22, weight: 500, fam: BODY, color: '#9AA0A8', align: 'left' }); VK.rrect(222, 602, 72, 2, 1, '#9AA0A8');
+    // details revealed at the end of the hook
+    if (o.reveal > 0) VK.alpha(o.reveal, () => {
+      VK.rrect(30, 676, 360, 84, 18, o.fake ? 'rgba(229,57,53,0.12)' : 'rgba(30,142,78,0.12)', o.fake ? '#E53935' : '#1E8E4E', 3);
+      VK.text(o.fake ? 'Made last week' : 'Since 2019', 210, 704, { size: 28, weight: 700, fam: HEAD, color: o.fake ? '#C0392B' : '#1E8E4E' });
+      VK.text(o.fake ? 'comments turned off' : '48K followers, reviews', 210, 740, { size: 22, weight: 600, fam: BODY, color: o.fake ? '#C0392B' : '#1E8E4E' });
+    });
+    c.restore(); c.restore();
+  }
+  function sceneHook({ lt }) {
+    const tOne = W('hook', 'One');
+    VK.wordsIn('Spot the fake shop.', 90, 300, 82, lt, 0.2, { maxW: 900 });
+    VK.wordsIn('Same name, same photos.', 90, 392, 60, lt, W('hook', 'same') - 0.2, { color: T.accent, maxW: 900 });
+    const r = seg(lt, tOne, tOne + 0.4);
+    VK.rise(seg(lt, 0, 0.45), () => shopPage(80, 470, { name: 'Kusina Goods PH', reveal: r }), 80);
+    VK.rise(seg(lt, 0.1, 0.55), () => shopPage(580, 470, { name: 'Kusina Goods PH', reveal: r, fake: true }), 80);
+    if (r > 0) {
+      VK.pop(spring(r), 290, 1300, () => VK.pill('real', 0, 0, T.good, 'rgba(15,16,19,0.92)', 34));
+      VK.pop(spring(r), 790, 1300, () => VK.pill('fake', 0, 0, T.bad, 'rgba(15,16,19,0.92)', 34));
+    }
+  }
+
+  // the fake shop's chat
+  function sceneTrap({ lt }) {
+    const tOut = W('trap', 'outside'), tG = W('trap', 'GCash');
+    VK.headline('"Pay outside the app po"', '', lt);
+    VK.rise(seg(lt, 0.05, 0.5), () => SK.phone(250, 410, 0.86, () => {
+      SK.chatHeader('Kusina Goods PH', 'Usually replies instantly', { initials: 'KG', avatar: '#E8590C' });
+      let y = 250;
+      [[0.2, 'left', '70% off today only po! Limited stocks.'], [0.9, 'right', 'Pwede po sa app mag-order?'], [tOut - 0.3, 'left', 'Mas mura po pag direct. GCash or bank transfer po to reserve.']].forEach(([t0, side, m]) => {
+        const k = seg(lt, t0, t0 + 0.35); if (k <= 0) return;
+        const c = ctx(); c.save(); c.globalAlpha *= Math.min(1, k * 2);
+        const b = SK.bubble(side === 'right' ? 540 : 40, y, m, { side, maxW: 380, border: side === 'left' && t0 > 1 && lt > tG ? 'rgba(229,57,53,0.9)' : null });
+        c.restore(); y += b.h + 18;
+      });
+      SK.replyBox('Message');
+    }));
+    SK.stamp('OUTSIDE THE APP', 540, 1130, T.bad, seg(lt, tG, tG + 0.35), -0.08, 56);
+  }
+
+  // paid, then gone
+  function sceneGone({ lt }) {
+    const tGone = W('gone', 'disappears');
+    VK.headline('Then the page is gone', '', lt);
+    VK.rise(seg(lt, 0.05, 0.45), () => SK.phone(250, 410, 0.86, () => {
+      const gone = lt >= tGone;
+      if (!gone) {
+        VK.rrect(60, 260, 460, 360, 30, '#FFFFFF', '#E1E3E8', 2);
+        VK.ldisc('circle-check', 290, 350, 50, '#1E8E4E');
+        VK.text('Sent', 290, 440, { size: 34, weight: 700, fam: HEAD, color: SK.INK });
+        VK.text('₱1,497.00', 290, 500, { size: 54, weight: 700, fam: HEAD, color: SK.INK });
+        VK.text('to K*** G*** P***', 290, 560, { size: 26, weight: 500, fam: BODY, color: SK.GREY });
+      } else {
+        VK.alpha(seg(lt, tGone, tGone + 0.3), () => {
+          VK.lucide('unlink', 290, 380, 110, '#9AA0A8');
+          VK.text('This page isn’t available', 290, 500, { size: 34, weight: 700, fam: BODY, color: SK.INK });
+          VK.text('The link may be broken, or the', 290, 550, { size: 24, weight: 500, fam: BODY, color: SK.GREY });
+          VK.text('page may have been removed.', 290, 584, { size: 24, weight: 500, fam: BODY, color: SK.GREY });
+        });
+      }
+    }));
+    VK.alpha(seg(lt, tGone + 0.3, tGone + 0.6), () => VK.pill('money gone too', 540, 1290, T.bad, 'rgba(15,16,19,0.92)', 34));
+  }
+
+  // most common holiday frauds
+  function sceneReal({ lt }) {
+    VK.headline('The most common holiday frauds', "the government's cybercrime center", lt);
+    const tOn = W('real', 'online'), tFd = W('real', 'delivery');
+    VK.rise(seg(lt, 0.05, 0.5), () => {
+      VK.card(CX, 430, CW, 640, 44);
+      [[tOn, 'shopping-cart', 'Online shopping scams', 'fake shops, fake sellers'], [tFd, 'truck', 'Fake delivery scams', 'fake parcel texts, fake COD']].forEach(([t0, ic, a, b], i) =>
+        VK.rise(seg(lt, t0 - 0.1, t0 + 0.3), () => {
+          const y = 560 + i * 230;
+          VK.rrect(130, y - 90, 820, 190, 30, 'rgba(255,107,107,0.10)', 'rgba(255,107,107,0.6)', 2);
+          VK.text(String(i + 1), 200, y + 4, { size: 110, weight: 700, fam: HEAD, color: T.bad });
+          VK.lucide(ic, 310, y, 60, T.ink);
+          VK.text(a, 370, y - 22, { size: 42, weight: 700, fam: HEAD, align: 'left', maxW: 560 });
+          VK.text(b, 370, y + 30, { size: 30, weight: 500, fam: BODY, color: T.sub, align: 'left' });
+        }, 60));
+      VK.text('Source: CICC holiday warning, via DZRH', 540, 1040, { size: 22, weight: 500, fam: BODY, color: T.sub });
+    });
+  }
+
+  // Page Transparency
+  function sceneCheck({ lt }) {
+    VK.headline('Check: Page Transparency', 'on the shop’s Facebook page', lt);
+    const tMade = W('check', 'made'), tName = W('check', 'name');
+    VK.rise(seg(lt, 0.05, 0.5), () => {
+      VK.card(CX, 430, CW, 640, 44);
+      VK.ldisc('info', 175, 520, 44, T.accent2);
+      VK.text('Page transparency', 245, 520, { size: 44, weight: 700, fam: HEAD, align: 'left' });
+      const row = (y, ic, label, val, hi, k) => VK.rise(k, () => {
+        VK.rrect(130, y - 70, 820, 160, 26, hi ? 'rgba(255,107,107,0.12)' : '#121318', hi ? T.bad : T.border, hi ? 3 : 2);
+        VK.lucide(ic, 195, y + 8, 50, hi ? T.bad : T.sub);
+        VK.text(label, 250, y - 14, { size: 30, weight: 600, fam: BODY, color: T.sub, align: 'left' });
+        VK.text(val, 250, y + 36, { size: 42, weight: 700, fam: HEAD, color: hi ? T.bad : T.ink, align: 'left', maxW: 660 });
+      }, 60);
+      row(700, 'calendar', 'Page created', 'November 20, 2026', true, seg(lt, tMade - 0.2, tMade + 0.2));
+      row(900, 'refresh-cw', 'Name changes', '2, was "Lucky Wins 2026"', true, seg(lt, tName - 0.2, tName + 0.2));
+    });
+  }
+
+  // pay inside the app
+  function scenePay({ lt }) {
+    VK.headline('Pay inside the app', 'not by GCash "to reserve"', lt);
+    const tHold = W('pay', 'holds');
+    VK.rise(seg(lt, 0.05, 0.5), () => SK.phone(250, 430, 0.86, () => {
+      VK.text('Checkout', 290, 130, { size: 38, weight: 700, fam: HEAD, color: SK.INK });
+      VK.rrect(50, 190, 480, 150, 20, '#FFFFFF', '#E1E3E8', 2);
+      VK.text('Pan set', 80, 240, { size: 30, weight: 700, fam: BODY, color: SK.INK, align: 'left' });
+      VK.text('₱1,499', 500, 240, { size: 30, weight: 700, fam: HEAD, color: SK.INK, align: 'right' });
+      VK.text('Kusina Goods PH (official store)', 80, 290, { size: 22, weight: 500, fam: BODY, color: SK.GREY, align: 'left' });
+      VK.alpha(seg(lt, tHold - 0.2, tHold + 0.3), () => {
+        VK.rrect(50, 370, 480, 250, 20, 'rgba(30,142,78,0.10)', '#1E8E4E', 3);
+        VK.lucide('shield-check', 120, 450, 70, '#1E8E4E');
+        VK.text('Payment protected', 170, 430, { size: 30, weight: 700, fam: BODY, color: '#1E8E4E', align: 'left' });
+        VK.text('Held until you confirm', 170, 470, { size: 24, weight: 500, fam: BODY, color: '#2F6B45', align: 'left' });
+        VK.text('you got your order', 170, 502, { size: 24, weight: 500, fam: BODY, color: '#2F6B45', align: 'left' });
+      });
+      VK.rrect(50, 900, 480, 84, 18, '#E8590C'); VK.text('Place order', 290, 942, { size: 32, weight: 700, fam: HEAD, color: '#FFFFFF' });
+    }));
+  }
+
+  function sceneAsk({ lt }) {
+    VK.pop(spring(seg(lt, 0, 0.45)), 540, 620, () => VK.ldisc('shopping-bag', 0, 0, 120, T.accent));
+    VK.wordsIn('Where do you shop on 12.12,', 540, 900, 78, lt, 0.1, { align: 'center', maxW: 960 });
+    VK.wordsIn('and how do you check a seller?', 540, 1004, 74, lt, W('ask', 'how') - 0.1, { align: 'center', color: T.accent, maxW: 960 });
+  }
+
+  const S = (layout, draw) => ({ layout, draw });
+  VK.start({
+    cues: CUES, theme: 'v2', noCaptions: ['hook', 'ask', 'outro'], lead: 0.3,
+    scenes: { hook: S('hook', sceneHook), trap: S('trap', sceneTrap), gone: S('gone', sceneGone), real: S('real', sceneReal),
+      check: S('check', sceneCheck), pay: S('pay', scenePay), ask: S('ask', sceneAsk), outro: S('outro', VK.sceneOutro) },
+    sfx: {
+      transitions: 'swish',
+      events: [
+        { cue: 'hook', at: 0.02, kind: 'pop', gain: 0.8 }, { cue: 'hook', word: 'One', kind: 'thump', gain: 0.7 },
+        { cue: 'trap', word: 'GCash', kind: 'thump' },
+        { cue: 'gone', word: 'disappears', kind: 'glitch' },
+        { cue: 'real', word: 'online', kind: 'pop' }, { cue: 'real', word: 'delivery', kind: 'pop' },
+        { cue: 'check', word: 'made', kind: 'tick' }, { cue: 'check', word: 'name', kind: 'tick' },
+        { cue: 'pay', word: 'holds', kind: 'ding', gain: 0.7 },
+        { cue: 'outro', at: 0.05, kind: 'pop', gain: 0.7 },
+      ],
+    },
+  });
+  window.SIM.cover = VK.cueStart('trap') - 0.1;
+}
+if (new URLSearchParams(location.search).get('video') === '1') initVideo();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,222 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fake café Wi-Fi · IT in 60 Seconds</title>
+<meta name="description" content="Anyone can name a hotspot after a café. Learn how fake Wi-Fi sign-in pages steal passwords, why most browsing is encrypted now, and what to check before you connect.">
+<style>
+  :root { --bg: #0F1013; --card: #181A20; --line: rgba(255,255,255,0.08); --ink: #F4F2EE; --sub: #9A9EA8; --accent: #FFC24A; --good: #5BD58A; --bad: #FF6B6B; --radius: 18px; }
+  * { box-sizing: border-box; }
+  html { color-scheme: dark; background: var(--bg); }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 17px/1.55 "Segoe UI Variable Text", "Segoe UI", Inter, Roboto, system-ui, sans-serif; }
+  main { max-width: 760px; margin: 0 auto; padding: 32px 16px 48px; }
+  .brand { margin: 0 0 8px; color: var(--accent); font: 600 14px Bahnschrift, "Segoe UI", sans-serif; letter-spacing: .06em; }
+  h1, h2 { font-family: Bahnschrift, "Segoe UI", sans-serif; font-weight: 700; }
+  h1 { margin: 0 0 8px; font-size: clamp(28px, 6vw, 40px); line-height: 1.15; }
+  h2 { margin: 0 0 8px; font-size: 20px; }
+  .lead { margin: 0 0 24px; color: var(--sub); }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 20px; margin: 0 0 16px; }
+  .q { border-top: 1px solid var(--line); padding: 14px 0; }
+  .q:first-of-type { border-top: 0; }
+  .row { display: flex; gap: 8px; margin-top: 8px; }
+  button { font: inherit; color: inherit; padding: 8px 14px; border-radius: 12px; border: 1px solid var(--line); background: #22252D; cursor: pointer; font-weight: 700; }
+  button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .res { margin: 8px 0 0; min-height: 1.4em; }
+  .good { color: var(--good); } .bad { color: var(--bad); }
+  ul { margin: 0; padding-left: 20px; } li { margin: 6px 0; }
+  footer { color: var(--sub); font-size: 13px; }
+  a { color: var(--accent); }
+  #stage { display: none; }
+  body.video { background: #000; display: grid; place-items: center; min-height: 100vh; overflow: hidden; }
+  body.video main { display: none; }
+  body.video #stage { display: block; width: min(100vw, calc(100vh * 9 / 16)); height: auto; aspect-ratio: 9 / 16; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <p class="brand">IT in 60 Seconds</p>
+    <h1>Free café Wi-Fi with the right name might be fake</h1>
+    <p class="lead">Anyone can turn a phone or laptop into a hotspot and give it any name. Most websites are encrypted now, so the main danger is a fake sign-in page that asks for your passwords or card.</p>
+  </header>
+  <section class="card" id="quiz">
+    <h2>Safe or not?</h2>
+  </section>
+  <section class="card">
+    <h2>Before you connect</h2>
+    <ul>
+      <li>Ask the staff for the exact network name.</li>
+      <li>Never type email passwords or card numbers into a Wi-Fi sign-in page.</li>
+      <li>Use mobile data for banking and shopping.</li>
+      <li>Turn off auto-join for networks you don't use anymore.</li>
+    </ul>
+  </section>
+  <footer>
+    <p>Sources: US FTC on public Wi-Fi (most sites use encryption); AT&T on fake hotspots with the same name; AARP public Wi-Fi tips.</p>
+    <p><a href="?video=1">Watch the video version</a></p>
+  </footer>
+</main>
+
+<canvas id="stage" width="1080" height="1920" aria-label="Fake Wi-Fi animation"></canvas>
+<script src="../shared/video-kit.js"></script>
+<script>
+(() => {
+'use strict';
+const $ = s => document.querySelector(s);
+function initInteractive() {
+  const Q = [
+    ['Two networks called "Kape Corner Free". You join the one with the stronger signal.', false, 'Not safe to assume. Ask the staff which one is theirs.'],
+    ['The Wi-Fi sign-in page asks for your email address and email password.', false, 'Never. A real café only needs a code or a click, not your email password.'],
+    ['You read the news on a site with a lock icon in the address bar.', true, 'Mostly safe. The lock means the page is encrypted.'],
+    ['You open your bank app on café Wi-Fi.', false, 'Better to switch to mobile data for banking.'],
+  ];
+  Q.forEach(([text, safe, why]) => {
+    const d = document.createElement('div'); d.className = 'q';
+    d.innerHTML = `<div>${text}</div><div class="row"><button type="button">Safe</button><button type="button">Not safe</button></div><p class="res" aria-live="polite"></p>`;
+    const [b1, b2] = d.querySelectorAll('button'), res = d.querySelector('.res');
+    const answer = pick => { const ok = pick === safe; res.className = 'res ' + (ok ? 'good' : 'bad'); res.textContent = (ok ? 'Right. ' : 'Careful. ') + why; };
+    b1.onclick = () => answer(true); b2.onclick = () => answer(false);
+    $('#quiz').append(d);
+  });
+}
+
+function initVideo() {
+  const VK = window.VideoKit;
+  const { seg, easeOut, easeInOut, spring } = VK;
+  const T = VK.T, BODY = VK.BODY;
+  const ctx = () => VK.ctx;
+  const NAME = 'Kape Corner Free';
+
+  const CUES = [
+    { id: 'hook', d: 5.0, say: 'Free Wi-Fi at a café, and two networks have the same name. One of them might be fake.',
+      cap: 'Free Wi-Fi at a café, and two networks have the same name. One of them might be fake.' },
+    { id: 'anyone', d: 5.2, say: "Anyone can turn a phone or laptop into a hotspot, and give it any name, even the café's name.",
+      cap: "Anyone can turn a phone or laptop into a hotspot, and give it any name, even the café's name." },
+    { id: 'trap', d: 5.4, say: "The fake one can show a sign-in page that asks for your email password, or your card. That's how they steal it.",
+      cap: "The fake one can show a sign-in page that asks for your email password, or your card. That's how they steal it." },
+    { id: 'lock', d: 6.4, say: 'The good news: most websites are encrypted now, so normal browsing is mostly safe. The danger is what you type into pages the Wi-Fi shows you.',
+      cap: 'The good news: most websites are encrypted now, so normal browsing is mostly safe. The danger is what you type into pages the Wi-Fi shows you.' },
+    { id: 'tips', d: 6.6, say: 'So ask the staff for the exact Wi-Fi name. Never type passwords or card numbers into a Wi-Fi sign-in page. And use mobile data for banking.',
+      cap: 'So ask the staff for the exact Wi-Fi name. Never type passwords or card numbers into a Wi-Fi sign-in page. And use mobile data for banking.' },
+    { id: 'lesson', d: 3.4, say: 'A Wi-Fi name proves nothing. Check before you connect.', cap: 'A Wi-Fi name proves nothing. Check before you connect.' },
+    { id: 'outro', d: 2.6, say: 'Follow for more IT in sixty seconds.', cap: 'Follow for more IT in 60 Seconds.' },
+  ];
+  const CX = 90, CW = 900;
+  function stamp(str, x, y, col, k, rot = -0.1, size = 48) {
+    VK.pop(spring(k), x, y, () => { const c = ctx(); c.save(); c.rotate(rot); VK.font(size, 700, VK.HEAD);
+      const w = c.measureText(str).width + 60; VK.rrect(-w / 2, -size * 0.95, w, size * 1.9, 18, col + '29', col, 5);
+      VK.text(str, 0, 4, { size, weight: 700, color: col }); c.restore(); });
+  }
+  function netRow(y, name, o = {}) {
+    VK.rrect(140, y - 55, 800, 110, 26, o.hi ? 'rgba(255,107,107,0.10)' : 'rgba(255,255,255,0.03)', o.hi ? T.bad : T.border, o.hi ? 3 : 2);
+    VK.icon('wifi', 205, y + 4, 54, o.col ?? T.ink);
+    VK.text(name, 260, y + 2, { size: 42, weight: 600, align: 'left', maxW: 520 });
+    if (o.tag) VK.pill(o.tag, 820, y, o.tagCol, 'rgba(15,16,19,0.9)', 26);
+  }
+
+  function sceneHook({ p, lt, cd }) {
+    VK.wordsIn('Two networks, same name.', 90, 300, 82, lt, 0.05, { maxW: 900 });
+    VK.wordsIn('One might be fake.', 90, 410, 82, lt, 0.6 * cd, { color: T.accent });
+    VK.rise(seg(lt, 0, 0.6), () => {
+      VK.card(CX, 480, CW, 700, 48);
+      VK.text('Wi-Fi networks', 140, 560, { size: 40, weight: 700, align: 'left' });
+      const rows = [['Home_Fiber', 0.1], [NAME, 0.2], [NAME, 0.3], ['Guest_Network', 0.4]];
+      rows.forEach(([n, t0], i) => VK.alpha(seg(lt, t0, t0 + 0.4), () => netRow(670 + i * 135, n, { hi: n === NAME && p > 0.45, col: n === NAME ? T.accent : T.sub })));
+      VK.alpha(seg(p, 0.5, 0.6), () => { VK.text('?', 900, 806, { size: 54, weight: 700, color: T.bad }); VK.text('?', 900, 941, { size: 54, weight: 700, color: T.bad }); });
+    });
+  }
+  function sceneAnyone({ p, lt }) {
+    VK.headline('Anyone can name a hotspot', "even the café's name", lt);
+    VK.rise(seg(lt, 0.1, 0.6), () => {
+      VK.card(CX, 430, CW, 520, 44);
+      VK.icon('laptop', 165, 510, 60, T.bad);
+      VK.text('Hotspot settings', 225, 512, { size: 40, weight: 700, align: 'left' });
+      VK.text('Network name', 140, 630, { size: 34, weight: 600, color: T.sub, align: 'left' });
+      VK.rrect(140, 670, 800, 96, 22, '#121318', T.border, 2);
+      const k = seg(p, 0.25, 0.6), shown = NAME.slice(0, Math.round(NAME.length * k));
+      VK.text(shown + (k > 0 && k < 1 && Math.floor(lt * 3) % 2 ? '|' : ''), 170, 720, { size: 44, weight: 600, align: 'left' });
+      VK.text('Password', 140, 830, { size: 34, weight: 600, color: T.sub, align: 'left' });
+      VK.text('none (open)', 400, 830, { size: 34, weight: 600, color: T.ink, align: 'left' });
+    });
+    VK.rise(seg(p, 0.65, 0.8), () => {
+      VK.card(CX, 1000, CW, 250, 40);
+      netRow(1125, NAME, { col: T.accent, tag: 'fake', tagCol: T.bad });
+    }, 100);
+  }
+  function sceneTrap({ p, lt }) {
+    VK.headline('A fake sign-in page', 'asks for what it should never need', lt);
+    const c = ctx();
+    VK.rise(seg(lt, 0.1, 0.6), () => {
+      VK.card(240, 430, 600, 860, 56);
+      VK.rrect(260, 450, 560, 820, 40, '#F4F2EE');
+      VK.text(NAME, 540, 540, { size: 38, weight: 700, color: '#0F1013' });
+      VK.text('Sign in to get free Wi-Fi', 540, 590, { size: 28, weight: 500, fam: BODY, color: '#5A5F6A' });
+      const f = [['Email', 'you@mail.com'], ['Email password', '••••••••'], ['Card number', '•••• •••• ••••']];
+      f.forEach(([lab, val], i) => {
+        const y = 680 + i * 140, k = seg(p, 0.2 + i * 0.12, 0.32 + i * 0.12);
+        VK.text(lab, 300, y, { size: 28, weight: 600, color: '#3A3F4A', align: 'left' });
+        VK.rrect(300, y + 22, 480, 70, 14, '#FFFFFF', i > 0 ? T.bad : '#C9CCD3', i > 0 ? 3 : 2);
+        VK.text(val.slice(0, Math.round(val.length * k)), 320, y + 58, { size: 30, weight: 600, color: '#0F1013', align: 'left' });
+      });
+      VK.rrect(300, 1110, 480, 86, 20, '#1F6FEB'); VK.text('Connect', 540, 1154, { size: 36, weight: 700, color: '#FFFFFF' });
+    });
+    stamp("Don't type it", 540, 900, T.bad, seg(p, 0.7, 0.8), -0.12, 54);
+  }
+  function sceneLock({ p, lt }) {
+    VK.headline('Good news: sites are encrypted', 'the lock scrambles what you browse', lt);
+    VK.rise(seg(lt, 0.1, 0.6), () => {
+      VK.card(CX, 430, CW, 520, 44);
+      VK.rrect(140, 490, 800, 96, 48, '#121318', T.border, 2);
+      VK.icon('lock', 200, 540, 40, T.good);
+      VK.text('https://news-site.example', 240, 540, { size: 36, weight: 600, color: T.ink, align: 'left', maxW: 660 });
+      // data travels scrambled
+      const words = ['k7#Qp', 'x9!mR', '2@vLs', 'Hq8$z'];
+      words.forEach((w, i) => {
+        const x = 160 + ((p * 900 + i * 210) % 800);
+        VK.rrect(x - 70, 680, 140, 70, 18, 'rgba(91,213,138,0.14)', T.good, 2);
+        VK.text(w, x, 717, { size: 30, weight: 700, color: T.good });
+      });
+      VK.text('what others on the Wi-Fi see', 540, 820, { size: 32, weight: 500, fam: BODY, color: T.sub });
+    });
+    VK.rise(seg(p, 0.55, 0.7), () => {
+      VK.card(CX, 1000, CW, 250, 40);
+      VK.disc('warn', 200, 1125, 56, T.bad);
+      VK.text('The danger:', 290, 1095, { size: 40, weight: 700, align: 'left' });
+      VK.text('what you type into Wi-Fi pages', 290, 1155, { size: 38, weight: 500, fam: BODY, color: T.bad, align: 'left', maxW: 640 });
+    }, 100);
+  }
+  function sceneTips({ p, lt }) {
+    VK.headline('Before you connect', '', lt);
+    const rows = [
+      { y: 410, t0: 0.05, icon: 'chat', col: T.accent2, title: 'Ask staff for the exact name', sub: 'pick that one, not the strongest' },
+      { y: 690, t0: 0.32, icon: 'lock', col: T.bad, title: 'No passwords on Wi-Fi pages', sub: 'no email password, no card number' },
+      { y: 970, t0: 0.66, icon: 'bank', col: T.good, title: 'Banking? Use mobile data', sub: 'switch off Wi-Fi first' },
+    ];
+    rows.forEach(r => VK.rise(seg(p, r.t0, r.t0 + 0.14), () => {
+      VK.card(CX, r.y, CW, 250, 40);
+      VK.disc(r.icon, 200, r.y + 125, 58, r.col);
+      VK.text(r.title, 290, r.y + 100, { size: 46, weight: 700, align: 'left', maxW: 660 });
+      VK.text(r.sub, 290, r.y + 160, { size: 36, weight: 500, fam: BODY, color: r.col, align: 'left', maxW: 660 });
+    }, 100));
+  }
+  function sceneLesson({ p, lt }) {
+    VK.pop(spring(seg(lt, 0, 0.5)), 540, 650, () => VK.disc('wifi', 0, 0, 150, T.accent));
+    VK.wordsIn('A Wi-Fi name', 540, 980, 92, lt, 0.2, { align: 'center' });
+    VK.wordsIn('proves nothing.', 540, 1090, 92, lt, 0.45, { align: 'center', color: T.accent });
+    VK.alpha(seg(p, 0.5, 0.6), () => VK.text('Check before you connect.', 540, 1195, { size: 48, weight: 500, fam: BODY, color: T.sub }));
+  }
+
+  const S = (layout, draw) => ({ layout, draw });
+  VK.start({
+    cues: CUES, theme: 'v2', noCaptions: ['hook', 'outro'],
+    scenes: { hook: S('hook', sceneHook), anyone: S('anyone', sceneAnyone), trap: S('trap', sceneTrap), lock: S('lock', sceneLock),
+      tips: S('tips', sceneTips), lesson: S('lesson', sceneLesson), outro: S('outro', VK.sceneOutro) },
+  });
+  window.SIM.cover = VK.cueStart('anyone') - 0.1;
+}
+if (new URLSearchParams(location.search).get('video') === '1') initVideo(); else initInteractive();
+})();
+</script>
+</body>
+</html>

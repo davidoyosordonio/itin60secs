@@ -1,0 +1,213 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fake giveaway fees · IT in 60 Seconds</title>
+<meta name="description" content="You won a gift card, just pay a small processing fee. Then a delivery fee, then taxes. How fake giveaways work and how to check a promo.">
+<style>
+  :root { --bg: #0F1013; --card: #181A20; --line: rgba(255,255,255,0.08); --ink: #F4F2EE; --sub: #9A9EA8; --accent: #FFC24A; --radius: 18px; }
+  * { box-sizing: border-box; } html { color-scheme: dark; background: var(--bg); }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 17px/1.55 "Segoe UI Variable Text", "Segoe UI", Inter, Roboto, system-ui, sans-serif; }
+  main { max-width: 760px; margin: 0 auto; padding: 32px 16px 48px; }
+  .brand { margin: 0 0 8px; color: var(--accent); font: 600 14px Bahnschrift, "Segoe UI", sans-serif; letter-spacing: .06em; }
+  h1, h2 { font-family: Bahnschrift, "Segoe UI", sans-serif; font-weight: 700; }
+  h1 { margin: 0 0 8px; font-size: clamp(28px, 6vw, 40px); line-height: 1.15; } h2 { margin: 0 0 8px; font-size: 20px; }
+  .lead { margin: 0 0 24px; color: var(--sub); }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 20px; margin: 0 0 16px; }
+  ol { margin: 0; padding-left: 20px; } li { margin: 6px 0; } footer { color: var(--sub); font-size: 13px; } a { color: var(--accent); }
+  #stage { display: none; }
+  body.video { background: #000; display: grid; place-items: center; min-height: 100vh; overflow: hidden; }
+  body.video main { display: none; }
+  body.video #stage { display: block; width: min(100vw, calc(100vh * 9 / 16)); height: auto; aspect-ratio: 9 / 16; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <p class="brand">IT in 60 Seconds</p>
+    <h1>"You won! Just pay the processing fee"</h1>
+    <p class="lead">Fake giveaways promise a prize, then ask for a fee to claim it, and then another fee. They often borrow the names of famous brands.</p>
+  </header>
+  <section class="card">
+    <h2>Before you pay anything</h2>
+    <ol>
+      <li>Check the brand's official, verified page. Is the same promo there?</li>
+      <li>Never send a "processing fee" to someone's personal GCash or bank account.</li>
+      <li>Report fake promo pages to the brand and to the platform.</li>
+    </ol>
+  </section>
+  <footer>
+    <p>Sources: Jollibee warning against a fake ₱6,000 gift card giveaway (Interaksyon, Aug 7, 2026); reports on prize scams that keep adding fees. "SnackBox PH" and all amounts are made up.</p>
+    <p><a href="?video=1">Watch the video version</a></p>
+  </footer>
+</main>
+
+<canvas id="stage" width="1080" height="1920" aria-label="Fake giveaway animation"></canvas>
+<script src="../shared/lucide-icons.js"></script>
+<script src="../shared/video-kit.js"></script>
+<script src="../shared/scam-kit.js"></script>
+<script>
+(() => {
+'use strict';
+function initVideo() {
+  const VK = window.VideoKit, SK = window.ScamKit;
+  const { seg, easeOut, easeInOut, spring } = VK;
+  const T = VK.T, BODY = VK.BODY, HEAD = VK.HEAD;
+  const ctx = () => VK.ctx;
+  const W = (id, word, from) => VK.wordTime(id, word, from);
+  const CX = 90, CW = 900;
+
+  const CUES = [
+    { id: 'hook', d: 5.2, say: 'Congratulations, you won a fifteen thousand peso gift card! Just pay a small processing fee to claim it.',
+      cap: 'Congratulations, you won a ₱15,000 gift card! Just pay a small processing fee to claim it.' },
+    { id: 'fees', d: 5.4, say: 'Then comes a delivery fee. Then taxes. The fees keep coming, and the prize never does.',
+      cap: 'Then comes a delivery fee. Then taxes. The fees keep coming, and the prize never does.' },
+    { id: 'real', d: 5.6, say: 'Fake giveaways borrow big names. In August, Jollibee warned about a fake gift card giveaway using its name.',
+      cap: 'Fake giveaways borrow big names. In August, Jollibee warned about a fake gift card giveaway using its name.' },
+    { id: 'check', d: 4.8, say: "Check the brand's official page, with the verified badge. Is the same promo there?",
+      cap: "Check the brand's official page, with the verified badge. Is the same promo there?" },
+    { id: 'rule', d: 4.8, say: "And a real promo won't ask you to send a fee to someone's personal G-Cash.",
+      cap: "And a real promo won't ask you to send a fee to someone's personal GCash." },
+    { id: 'ask', d: 3.4, say: "Have you ever won something you never joined?", cap: 'Have you ever "won" something you never joined?' },
+    { id: 'outro', d: 2.6, say: 'Follow for more IT in sixty seconds.', cap: 'Follow for more IT in 60 Seconds.' },
+  ];
+
+  function confetti(t, x0, y0, w, h, n = 40) {
+    const c = ctx(), cols = ['#FFC24A', '#FF6B6B', '#5BD58A', '#7FA7FF', '#C77DFF'];
+    for (let k = 0; k < n; k++) {
+      const ph = (t * (0.25 + (k % 5) * 0.05) + k * 0.137) % 1;
+      const x = x0 + ((k * 97) % w) + Math.sin(t * 2 + k) * 14, y = y0 + ph * h;
+      c.save(); c.translate(x, y); c.rotate(t * 3 + k); c.fillStyle = cols[k % 5]; c.fillRect(-7, -4, 14, 8); c.restore();
+    }
+  }
+  function giftCard(x, y, s) {
+    const c = ctx();
+    c.save(); c.translate(x, y); c.scale(s, s);
+    const g = c.createLinearGradient(-200, -120, 200, 120); g.addColorStop(0, '#E53935'); g.addColorStop(1, '#FFB300');
+    c.save(); c.shadowColor = 'rgba(0,0,0,0.35)'; c.shadowBlur = 30; c.shadowOffsetY = 12; c.fillStyle = g; c.beginPath(); c.roundRect(-200, -120, 400, 240, 24); c.fill(); c.restore();
+    VK.text('GIFT CARD', -170, -70, { size: 30, weight: 700, fam: HEAD, color: '#FFFFFF', align: 'left' });
+    VK.text('₱15,000', -170, 10, { size: 76, weight: 700, fam: HEAD, color: '#FFFFFF', align: 'left' });
+    VK.text('SnackBox PH', -170, 80, { size: 26, weight: 600, fam: BODY, color: '#FFF3E0', align: 'left' });
+    VK.lucide('gift', 140, -50, 70, '#FFFFFF');
+    c.restore();
+  }
+  function winScreen(lt, t, tFee) {
+    SK.chatHeader('SnackBox PH Officiall', 'Page · Promo team', { initials: 'SB', avatar: '#E53935' });
+    VK.lucide('badge-check', 470, 128, 26, '#1F6FEB');
+    confetti(t, 30, 220, 520, 500);
+    VK.pop(spring(seg(lt, 0.1, 0.6)), 290, 400, () => giftCard(0, 0, 1.15));
+    VK.text('CONGRATULATIONS!', 290, 600, { size: 40, weight: 700, fam: HEAD, color: '#E53935' });
+    VK.text('You are our lucky winner!', 290, 645, { size: 28, weight: 600, fam: BODY, color: SK.INK });
+    VK.alpha(seg(lt, tFee - 0.3, tFee + 0.1), () => SK.bubble(40, 690, 'To claim, pay ₱350 processing fee via GCash: 09•• ••• 7812', { maxW: 400, border: 'rgba(229,57,53,0.9)' }));
+    SK.replyBox('Message');
+  }
+  function sceneHook({ lt, t }) {
+    const tFee = W('hook', 'processing');
+    VK.wordsIn('You won ₱15,000!', 90, 300, 84, lt, 0.2);
+    VK.wordsIn('Just pay a small fee.', 90, 395, 70, lt, tFee - 0.3, { color: T.accent });
+    SK.phone(250, 480, 1, () => winScreen(lt, t, tFee), { hand: true, time: '6:30' });
+  }
+
+  function sceneFees({ lt }) {
+    VK.headline('Fee after fee', '', lt);
+    const tDel = W('fees', 'delivery'), tTax = W('fees', 'taxes'), tKeep = W('fees', 'keep'), tNever = W('fees', 'never');
+    const rows = [[0.1, 'Processing fee', 350], [tDel - 0.1, 'Delivery fee', 500], [tTax - 0.1, 'Tax clearance', 1200], [tKeep, 'Insurance', 2000], [tKeep + 0.4, 'Release fee', 3500]];
+    VK.rise(seg(lt, 0.05, 0.5), () => {
+      VK.card(CX, 410, CW, 760, 44);
+      let total = 0;
+      rows.forEach(([t0, label, amt], i) => {
+        const k = seg(lt, t0, t0 + 0.3); if (k <= 0) return;
+        total += amt;
+        VK.rise(k, () => {
+          const y = 480 + i * 110;
+          VK.rrect(130, y, 820, 90, 20, '#121318', T.border, 2);
+          VK.lucide('receipt', 180, y + 45, 40, T.bad);
+          VK.text(label, 220, y + 46, { size: 36, weight: 600, fam: HEAD, align: 'left' });
+          VK.text('₱' + amt.toLocaleString('en-US'), 910, y + 46, { size: 40, weight: 700, fam: HEAD, color: T.bad, align: 'right' });
+        }, 50);
+      });
+      VK.rrect(130, 1050, 820, 2, 1, T.border);
+      VK.text('You paid', 140, 1105, { size: 38, weight: 600, fam: BODY, color: T.sub, align: 'left' });
+      VK.text('₱' + total.toLocaleString('en-US'), 940, 1105, { size: 56, weight: 700, fam: HEAD, color: T.bad, align: 'right' });
+    });
+    VK.alpha(seg(lt, tNever - 0.1, tNever + 0.3), () => VK.pill('prize: never arrives', 540, 1280, T.bad, 'rgba(15,16,19,0.92)', 34));
+  }
+
+  function sceneReal({ lt }) {
+    VK.headline('They borrow big names', 'a real warning, August 2026', lt);
+    const tJ = W('real', 'Jollibee');
+    VK.rise(seg(lt, 0.05, 0.5), () => {
+      VK.card(CX, 430, CW, 560, 44);
+      VK.ldisc('megaphone', 180, 530, 48, T.accent);
+      VK.text('Brand warning', 260, 514, { size: 40, weight: 700, fam: HEAD, align: 'left' });
+      VK.text('Interaksyon (Philstar), Aug 7, 2026', 260, 556, { size: 26, weight: 500, fam: BODY, color: T.sub, align: 'left' });
+      VK.alpha(seg(lt, tJ - 0.2, tJ + 0.2), () => {
+        VK.text('"Gift card worth ₱6,000?', 140, 690, { size: 52, weight: 700, fam: HEAD, align: 'left', maxW: 800 });
+        VK.text('Jollibee warns vs fake', 140, 760, { size: 52, weight: 700, fam: HEAD, align: 'left', maxW: 800 });
+        VK.text('giveaway circulating online"', 140, 830, { size: 52, weight: 700, fam: HEAD, color: T.accent, align: 'left', maxW: 800 });
+        VK.text('headline', 140, 910, { size: 26, weight: 500, fam: BODY, color: T.sub, align: 'left' });
+      });
+    });
+  }
+
+  function pageCard(x, y, o) {
+    VK.rrect(x, y, 400, 460, 30, '#121318', o.fake ? 'rgba(255,107,107,0.6)' : 'rgba(91,213,138,0.6)', 3);
+    VK.rrect(x + 30, y + 30, 90, 90, 45, '#E53935'); VK.text('SB', x + 75, y + 77, { size: 34, weight: 700, fam: HEAD, color: '#FFFFFF' });
+    VK.text(o.name, x + 140, y + 62, { size: 30, weight: 700, fam: HEAD, align: 'left', maxW: 230 });
+    if (!o.fake) VK.lucide('badge-check', x + 360, y + 62, 32, T.accent2);
+    VK.text(o.followers, x + 140, y + 100, { size: 24, weight: 500, fam: BODY, color: T.sub, align: 'left' });
+    VK.text(o.line1, x + 30, y + 200, { size: 28, weight: 600, fam: BODY, align: 'left', maxW: 340 });
+    VK.text(o.line2, x + 30, y + 244, { size: 28, weight: 600, fam: BODY, color: o.fake ? T.bad : T.good, align: 'left', maxW: 340 });
+  }
+  function sceneCheck({ lt }) {
+    VK.headline('Check the official page', '', lt);
+    const tBadge = W('check', 'verified'), tSame = W('check', 'same');
+    VK.rise(seg(lt, 0.05, 0.5), () => {
+      VK.card(CX, 410, CW, 640, 44);
+      pageCard(120, 460, { name: 'SnackBox PH Officiall', followers: '312 followers · new page', line1: 'Giveaway post:', line2: '"You won ₱15,000!"', fake: true });
+      VK.alpha(seg(lt, tBadge - 0.1, tBadge + 0.3), () => pageCard(560, 460, { name: 'SnackBox PH', followers: '2.1M followers', line1: 'Search posts:', line2: lt >= tSame ? 'no such promo' : '…' }));
+      VK.alpha(seg(lt, tSame, tSame + 0.3), () => VK.text('Not on the official page = fake', 540, 990, { size: 40, weight: 700, fam: HEAD, color: T.accent }));
+    });
+  }
+
+  function sceneRule({ lt }) {
+    const tPers = W('rule', 'personal');
+    VK.pop(spring(seg(lt, 0, 0.45)), 540, 600, () => VK.ldisc('wallet', 0, 0, 110, T.bad));
+    VK.pop(spring(seg(lt, tPers - 0.1, tPers + 0.3)), 620, 520, () => VK.lucide('x', 0, 0, 120, T.bad, { sw: 3 }));
+    VK.wordsIn('A real promo won’t ask', 540, 880, 80, lt, 0.2, { align: 'center', maxW: 940 });
+    VK.wordsIn('for a fee to a personal', 540, 980, 80, lt, W('rule', 'fee') - 0.2, { align: 'center', color: T.accent, maxW: 940 });
+    VK.wordsIn('GCash account.', 540, 1080, 80, lt, tPers - 0.1, { align: 'center', color: T.accent });
+  }
+
+  function sceneAsk({ lt }) {
+    VK.pop(spring(seg(lt, 0, 0.45)), 540, 640, () => VK.ldisc('party-popper', 0, 0, 120, T.accent));
+    VK.wordsIn('Have you ever "won"', 540, 920, 88, lt, 0.1, { align: 'center' });
+    VK.wordsIn('something you never joined?', 540, 1030, 80, lt, W('ask', 'something') - 0.1, { align: 'center', color: T.accent, maxW: 960 });
+  }
+
+  const S = (layout, draw) => ({ layout, draw });
+  VK.start({
+    cues: CUES, theme: 'v2', noCaptions: ['hook', 'rule', 'ask', 'outro'], lead: 0.3,
+    scenes: { hook: S('hook', sceneHook), fees: S('fees', sceneFees), real: S('real', sceneReal), check: S('check', sceneCheck),
+      rule: S('rule', sceneRule), ask: S('ask', sceneAsk), outro: S('outro', VK.sceneOutro) },
+    sfx: {
+      transitions: 'swish',
+      events: [
+        { cue: 'hook', at: 0.1, kind: 'ding' }, { cue: 'hook', word: 'processing', shift: -0.3, kind: 'pop' },
+        { cue: 'fees', at: 0.1, kind: 'tick' }, { cue: 'fees', word: 'delivery', shift: -0.1, kind: 'tick' }, { cue: 'fees', word: 'taxes', shift: -0.1, kind: 'tick' },
+        { cue: 'fees', word: 'keep', kind: 'tick' }, { cue: 'fees', word: 'keep', shift: 0.4, kind: 'tick' }, { cue: 'fees', word: 'never', kind: 'glitch', gain: 0.7 },
+        { cue: 'real', word: 'Jollibee', shift: -0.3, kind: 'thump', gain: 0.7 },
+        { cue: 'check', word: 'same', kind: 'pop' },
+        { cue: 'rule', word: 'personal', kind: 'thump', gain: 0.7 },
+        { cue: 'outro', at: 0.05, kind: 'pop', gain: 0.7 },
+      ],
+    },
+  });
+  window.SIM.cover = VK.cueStart('fees') - 0.1;
+}
+if (new URLSearchParams(location.search).get('video') === '1') initVideo();
+})();
+</script>
+</body>
+</html>

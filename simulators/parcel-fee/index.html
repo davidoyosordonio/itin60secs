@@ -1,0 +1,266 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fake parcel texts and COD · IT in 60 Seconds</title>
+<meta name="description" content="A courier texts that they are lost with your parcel and sends a link. Or a parcel you never ordered arrives, cash on delivery. How fake delivery scams work and three habits that stop them.">
+<style>
+  :root { --bg: #0F1013; --card: #181A20; --line: rgba(255,255,255,0.08); --ink: #F4F2EE; --sub: #9A9EA8; --accent: #FFC24A; --good: #5BD58A; --bad: #FF6B6B; --radius: 18px; }
+  * { box-sizing: border-box; }
+  html { color-scheme: dark; background: var(--bg); }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 17px/1.55 "Segoe UI Variable Text", "Segoe UI", Inter, Roboto, system-ui, sans-serif; }
+  main { max-width: 760px; margin: 0 auto; padding: 32px 16px 48px; }
+  .brand { margin: 0 0 8px; color: var(--accent); font: 600 14px Bahnschrift, "Segoe UI", sans-serif; letter-spacing: .06em; }
+  h1, h2 { font-family: Bahnschrift, "Segoe UI", sans-serif; font-weight: 700; }
+  h1 { margin: 0 0 8px; font-size: clamp(28px, 6vw, 40px); line-height: 1.15; }
+  h2 { margin: 0 0 8px; font-size: 20px; }
+  .lead { margin: 0 0 24px; color: var(--sub); }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 20px; margin: 0 0 16px; }
+  .q { border-top: 1px solid var(--line); padding: 14px 0; } .q:first-of-type { border-top: 0; }
+  .row { display: flex; gap: 8px; margin-top: 8px; }
+  button { font: inherit; color: inherit; padding: 8px 14px; border-radius: 12px; border: 1px solid var(--line); background: #22252D; cursor: pointer; font-weight: 700; }
+  button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .res { margin: 8px 0 0; min-height: 1.4em; } .good { color: var(--good); } .bad { color: var(--bad); }
+  ol { margin: 0; padding-left: 20px; } li { margin: 6px 0; }
+  footer { color: var(--sub); font-size: 13px; } a { color: var(--accent); }
+  #stage { display: none; }
+  body.video { background: #000; display: grid; place-items: center; min-height: 100vh; overflow: hidden; }
+  body.video main { display: none; }
+  body.video #stage { display: block; width: min(100vw, calc(100vh * 9 / 16)); height: auto; aspect-ratio: 9 / 16; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <p class="brand">IT in 60 Seconds</p>
+    <h1>"Nawawala po ako, paki-update ang address": a fake delivery text</h1>
+    <p class="lead">Fake delivery is on the government's list of the top holiday scams. Two versions: a text with a link to a fake page, and a parcel you never ordered, cash on delivery.</p>
+  </header>
+  <section class="card" id="quiz"><h2>Safe or not?</h2></section>
+  <section class="card">
+    <h2>Three habits</h2>
+    <ol>
+      <li>Track parcels only inside your shopping app.</li>
+      <li>Never tap delivery links in texts. Use "Report junk" instead.</li>
+      <li>Before paying cash on delivery, check your orders. Didn't order it? Don't pay.</li>
+    </ol>
+  </section>
+  <footer>
+    <p>Sources: Cybercrime Investigation and Coordinating Center (CICC) holiday scam warnings (Manila Bulletin, Nov 17, 2025; GMA News); PHLPost and Scam Watch Pilipinas advice on "Report junk".</p>
+    <p><a href="?video=1">Watch the video version</a></p>
+  </footer>
+</main>
+
+<canvas id="stage" width="1080" height="1920" aria-label="Fake parcel text animation"></canvas>
+<script src="../shared/lucide-icons.js"></script>
+<script src="../shared/video-kit.js"></script>
+<script src="../shared/scam-kit.js"></script>
+<script>
+(() => {
+'use strict';
+const $ = s => document.querySelector(s);
+function initInteractive() {
+  const Q = [
+    ['A text says your parcel is on hold and asks you to update your address on a link.', false, 'Not safe. Check your orders inside the shopping app instead.'],
+    ['A rider brings a cash-on-delivery parcel. You check your app: you never ordered it.', false, 'Don\'t pay. You can refuse it.'],
+    ['You track your order inside the shopping app you bought it from.', true, 'Safe. That is the right place to track it.'],
+  ];
+  Q.forEach(([text, safe, why]) => {
+    const d = document.createElement('div'); d.className = 'q';
+    d.innerHTML = `<div>${text}</div><div class="row"><button type="button">Safe</button><button type="button">Not safe</button></div><p class="res" aria-live="polite"></p>`;
+    const [b1, b2] = d.querySelectorAll('button'), res = d.querySelector('.res');
+    const answer = pick => { const ok = pick === safe; res.className = 'res ' + (ok ? 'good' : 'bad'); res.textContent = (ok ? 'Right. ' : 'Careful. ') + why; };
+    b1.onclick = () => answer(true); b2.onclick = () => answer(false);
+    $('#quiz').append(d);
+  });
+}
+
+function initVideo() {
+  const VK = window.VideoKit, SK = window.ScamKit;
+  const { seg, easeOut, easeInOut, spring } = VK;
+  const T = VK.T, BODY = VK.BODY, HEAD = VK.HEAD;
+  const ctx = () => VK.ctx;
+  const W = (id, word, from) => VK.wordTime(id, word, from);
+  const CX = 90, CW = 900;
+
+  const CUES = [
+    { id: 'hook', d: 5.4, say: 'A text says the courier is lost with your parcel, and asks you to update your address on a link.',
+      cap: 'A text says the courier is lost with your parcel, and asks you to update your address on a link.' },
+    { id: 'trap', d: 6.0, say: 'The link opens a fake page. It asks for your details, sometimes a small fee, then steals your card or wallet login.',
+      cap: 'The link opens a fake page. It asks for your details, sometimes a small fee, then steals your card or wallet login.' },
+    { id: 'cod', d: 6.0, say: 'The other trick: a courier shows up with a parcel you never ordered. Cash on delivery. Pay, and your money is gone.',
+      cap: 'The other trick: a courier shows up with a parcel you never ordered. Cash on delivery. Pay, and your money is gone.' },
+    { id: 'real', d: 4.8, say: "The government's cybercrime center lists fake delivery among the top twelve holiday scams.",
+      cap: "The government's cybercrime center lists fake delivery among the top 12 holiday scams." },
+    { id: 'action', d: 8.0, say: "So, track parcels only inside your shopping app. Never tap delivery links in texts. And before paying cash on delivery, check your orders. Didn't order it? Don't pay.",
+      cap: "So, track parcels only inside your shopping app. Never tap delivery links in texts. And before paying cash on delivery, check your orders. Didn't order it? Don't pay." },
+    { id: 'ask', d: 3.0, say: 'What did your fake parcel text say?', cap: 'What did your fake parcel text say?' },
+    { id: 'outro', d: 2.6, say: 'Follow for more IT in sixty seconds.', cap: 'Follow for more IT in 60 Seconds.' },
+  ];
+
+  const SMS = 'Hi po! May delivery po kayo ngayon. Nawawala po ako, paki-update po yung address:';
+  const LINK = 'bit.ly/dlvr-•••';
+  function smsScreen(st) {
+    SK.chatHeader('+63 9•• ••• 4127', 'Text message', { icon: 'user', call: true });
+    VK.text('Today 10:42 AM', SK.PW / 2, 262, { size: 22, weight: 600, fam: BODY, color: '#8A8F98' });
+    if (st.k > 0) {
+      const c = ctx(); c.save(); c.globalAlpha *= Math.min(1, st.k * 2); c.translate(0, (1 - spring(st.k)) * 50);
+      const b = SK.bubble(40, 292, [...SK.wrapBubble(SMS, 360), LINK], { link: true, border: st.red > 0 ? `rgba(229,57,53,${0.9 * st.red})` : null, strike: st.strike ?? 0 });
+      if (st.tap > 0) VK.alpha(st.tap, () => { const c2 = ctx(); c2.lineWidth = 5; c2.strokeStyle = T.accent; c2.beginPath(); c2.arc(140, 292 + b.h - 40, 30 + 40 * st.tap, 0, Math.PI * 2); c2.stroke(); });
+      c.restore();
+    }
+    SK.replyBox('Text message');
+  }
+  function sceneHook({ lt }) {
+    const tLink = W('hook', 'link');
+    VK.wordsIn('Your parcel is lost?', 90, 300, 80, lt, 0.25, { maxW: 900 });
+    VK.wordsIn('Update your address here.', 90, 395, 70, lt, tLink - 0.3, { color: T.accent, maxW: 900 });
+    SK.phone(250, 480, 1, () => smsScreen({ k: seg(lt, 0, 0.4), tap: seg(lt, tLink, tLink + 0.5) }), { hand: true, time: '10:42' });
+  }
+
+  // the fake courier page
+  function fakePage(lt, tDetails, tFee, tSteal) {
+    VK.rrect(16, 86, SK.PW - 32, 70, 0, '#E9ECF1');
+    VK.lucide('lock-open', 60, 121, 28, '#C0392B');
+    VK.text('parcel-update-ph.top/re-deliver', 90, 122, { size: 24, weight: 500, fam: BODY, color: '#5A5F6A', align: 'left', maxW: 440 });
+    VK.rrect(16, 156, SK.PW - 32, 120, 0, '#E8590C');
+    VK.lucide('truck', 80, 216, 54, '#FFFFFF');
+    VK.text('Parcel Delivery PH', 130, 202, { size: 34, weight: 700, fam: HEAD, color: '#FFFFFF', align: 'left' });
+    VK.text('Your parcel is on hold', 130, 240, { size: 24, weight: 500, fam: BODY, color: '#FFE8D6', align: 'left' });
+    const field = (label, val, y, k, warn) => {
+      VK.text(label, 50, y, { size: 24, weight: 600, fam: BODY, color: '#3A3F4A', align: 'left' });
+      VK.rrect(50, y + 18, 480, 64, 12, '#FFFFFF', warn ? '#E53935' : '#C9CCD3', warn ? 3 : 2);
+      VK.text(val.slice(0, Math.round(val.length * k)), 70, y + 51, { size: 26, weight: 600, fam: BODY, color: '#0F1013', align: 'left', maxW: 440 });
+    };
+    field('Full name', 'Maria Santos', 330, seg(lt, tDetails, tDetails + 0.5));
+    field('Address', 'Blk 4 Lot 12, Quezon City', 440, seg(lt, tDetails + 0.3, tDetails + 0.9));
+    VK.alpha(seg(lt, tFee - 0.1, tFee + 0.3), () => {
+      VK.rrect(50, 560, 480, 76, 14, '#FFF4E5', '#F0A35E', 2);
+      VK.text('Re-delivery fee', 74, 598, { size: 26, weight: 600, fam: BODY, color: '#8A4B12', align: 'left' });
+      VK.text('₱35.00', 506, 598, { size: 30, weight: 700, fam: HEAD, color: '#8A4B12', align: 'right' });
+    });
+    VK.alpha(seg(lt, tFee + 0.4, tFee + 0.8), () => {
+      field('Card number', '4••• •••• •••• 2290', 670, seg(lt, tFee + 0.6, tFee + 1.4), true);
+      field('Wallet MPIN', '••••', 780, seg(lt, tFee + 1.0, tFee + 1.6), true);
+    });
+    VK.rrect(50, 900, 480, 84, 18, '#E8590C'); VK.text('Pay & re-deliver', SK.PW / 2, 942, { size: 32, weight: 700, fam: HEAD, color: '#FFFFFF' });
+  }
+  function sceneTrap({ lt }) {
+    VK.headline('A fake courier page', '', lt);
+    const tDetails = W('trap', 'details'), tFee = W('trap', 'fee'), tSteal = W('trap', 'steals');
+    VK.rise(seg(lt, 0.05, 0.5), () => SK.phone(290, 410, 0.86, () => fakePage(lt, tDetails, tFee, tSteal), { time: '10:43' }));
+    SK.stamp('STEALS YOUR LOGIN', 540, 1080, T.bad, seg(lt, tSteal, tSteal + 0.35), -0.1, 54);
+  }
+
+  // cash on delivery at the door
+  function sceneCod({ lt, t }) {
+    VK.headline('A parcel you never ordered', 'cash on delivery', lt);
+    const tCod = W('cod', 'Cash'), tPay = W('cod', 'Pay'), tGone = W('cod', 'gone');
+    VK.rise(seg(lt, 0.05, 0.5), () => {
+      const c = ctx();
+      VK.card(CX, 430, CW, 720, 44);
+      c.save(); c.beginPath(); c.roundRect(CX, 430, CW, 720, 44); c.clip();
+      c.fillStyle = '#2A2523'; c.fillRect(CX, 430, CW, 720);
+      // door frame and door
+      VK.rrect(170, 470, 360, 700, 10, '#4A3B32');
+      VK.rrect(190, 490, 320, 680, 8, '#7A5638');
+      for (let k = 0; k < 3; k++) VK.rrect(220, 515 + k * 205, 260, 180, 10, null, 'rgba(0,0,0,0.25)', 4);
+      VK.rrect(470, 800, 22, 60, 10, '#D9B26A');
+      // doorbell + house number
+      VK.rrect(560, 700, 50, 80, 12, '#9AA3B5'); VK.rrect(574, 716, 22, 22, 11, T.accent);
+      VK.text('12', 585, 650, { size: 40, weight: 700, fam: HEAD, color: '#D9B26A' });
+      // the parcel, held out
+      const k = spring(seg(lt, 0.2, 0.8)), px = 700 - (1 - k) * 300;
+      c.save(); c.translate(px, 1000); c.rotate(-0.04);
+      VK.rrect(-170, -150, 340, 260, 12, '#C8965A'); VK.rrect(-170, -150, 340, 40, 10, '#B3814A');
+      VK.rrect(-20, -150, 40, 260, 0, 'rgba(255,255,255,0.18)');
+      VK.rrect(-140, -70, 280, 150, 10, '#FFFFFF');
+      VK.text('COD', -120, -36, { size: 34, weight: 700, fam: HEAD, color: '#C0392B', align: 'left' });
+      VK.text('₱1,299.00', -120, 6, { size: 40, weight: 700, fam: HEAD, color: '#0F1013', align: 'left' });
+      VK.text('To: M. Santos, Blk 4…', -120, 46, { size: 22, weight: 500, fam: BODY, color: '#5A5F6A', align: 'left' });
+      c.restore();
+      // "did you order this?"
+      VK.alpha(seg(lt, tCod, tCod + 0.3), () => VK.pill('Did you order this?', 720, 560, T.accent, 'rgba(15,16,19,0.92)', 32));
+      c.restore();
+    });
+    VK.rise(seg(lt, tPay - 0.1, tPay + 0.3), () => {
+      VK.card(CX, 1180, CW, 120, 36);
+      VK.ldisc('banknote', 160, 1240, 38, T.bad);
+      VK.text('Pay ₱1,299', 220, 1240, { size: 40, weight: 700, fam: HEAD, align: 'left' });
+      VK.alpha(seg(lt, tGone - 0.1, tGone + 0.2), () => VK.text('money gone', 900, 1240, { size: 38, weight: 700, fam: HEAD, color: T.bad, align: 'right' }));
+    }, 80);
+  }
+
+  // it's on the government's holiday list
+  function sceneReal({ lt }) {
+    VK.headline('On the top 12 holiday scams', "the government's cybercrime center", lt);
+    const tFake = W('real', 'fake');
+    const items = [['shopping-cart', 'Online shopping scams'], ['truck', 'Fake delivery'], ['phone', 'Scam calls'], ['banknote', 'Loan scams']];
+    VK.rise(seg(lt, 0.05, 0.5), () => {
+      VK.card(CX, 430, CW, 790, 44);
+      VK.ldisc('shield-exclamation-point', 170, 516, 44, T.accent);
+      VK.text('CICC holiday scam list', 240, 500, { size: 38, weight: 700, fam: HEAD, align: 'left' });
+      VK.text('some of the 12, Nov 2025', 240, 540, { size: 26, weight: 500, fam: BODY, color: T.sub, align: 'left' });
+      items.forEach(([ic, label], i) => {
+        const y = 640 + i * 130, hi = i === 1 && lt >= tFake;
+        VK.rise(seg(lt, 0.3 + i * 0.15, 0.6 + i * 0.15), () => {
+          VK.rrect(130, y - 50, 820, 100, 24, hi ? 'rgba(255,107,107,0.14)' : '#121318', hi ? T.bad : T.border, hi ? 3 : 2);
+          VK.lucide(ic, 190, y, 44, hi ? T.bad : T.sub);
+          VK.text(label, 240, y + 2, { size: 38, weight: hi ? 700 : 600, fam: HEAD, color: hi ? T.ink : T.sub, align: 'left' });
+        }, 60);
+      });
+      VK.text('Source: CICC Holiday Watch, via Manila Bulletin, Nov 17, 2025', 540, 1190, { size: 22, weight: 500, fam: BODY, color: T.sub });
+    });
+  }
+
+  // three habits
+  function sceneAction({ lt }) {
+    VK.headline('Three habits', '', lt);
+    const tTrack = W('action', 'track'), tNever = W('action', 'Never'), tCheck = W('action', 'check');
+    const rows = [
+      { y: 410, t0: tTrack - 0.2, icon: 'package', col: T.good, title: 'Track only in your shopping app', sub: 'not from a text' },
+      { y: 690, t0: tNever - 0.2, icon: 'link', col: T.bad, title: 'Never tap delivery links', sub: 'use "Report junk" instead' },
+      { y: 970, t0: tCheck - 0.4, icon: 'clipboard-check', col: T.accent, title: 'COD? Check your orders first', sub: "didn't order it? don't pay" },
+    ];
+    rows.forEach(r => VK.rise(seg(lt, r.t0, r.t0 + 0.4), () => {
+      VK.card(CX, r.y, CW, 250, 40);
+      VK.ldisc(r.icon, 200, r.y + 125, 58, r.col);
+      VK.text(r.title, 290, r.y + 100, { size: 44, weight: 700, fam: HEAD, align: 'left', maxW: 660 });
+      VK.text(r.sub, 290, r.y + 160, { size: 34, weight: 500, fam: BODY, color: r.col, align: 'left', maxW: 660 });
+    }, 100));
+  }
+
+  function sceneAsk({ lt }) {
+    VK.pop(spring(seg(lt, 0, 0.45)), 540, 640, () => VK.ldisc('message-square-text', 0, 0, 120, T.accent));
+    VK.wordsIn('What did your', 540, 920, 88, lt, 0.1, { align: 'center' });
+    VK.wordsIn('fake parcel text say?', 540, 1030, 88, lt, W('ask', 'fake') - 0.1, { align: 'center', color: T.accent, maxW: 940 });
+  }
+
+  const S = (layout, draw) => ({ layout, draw });
+  VK.start({
+    cues: CUES, theme: 'v2', noCaptions: ['hook', 'ask', 'outro'], lead: 0.35,
+    scenes: { hook: S('hook', sceneHook), trap: S('trap', sceneTrap), cod: S('cod', sceneCod), real: S('real', sceneReal),
+      action: S('action', sceneAction), ask: S('ask', sceneAsk), outro: S('outro', VK.sceneOutro) },
+    sfx: {
+      transitions: 'swish',
+      events: [
+        { cue: 'hook', at: 0.0, kind: 'buzz', gain: 0.8 }, { cue: 'hook', at: 0.05, kind: 'ding' },
+        { cue: 'hook', word: 'link', kind: 'tick' },
+        { cue: 'trap', word: 'fee', kind: 'pop' },
+        { cue: 'trap', word: 'steals', kind: 'thump' },
+        { cue: 'cod', at: 0.25, kind: 'whoosh', gain: 0.7 },
+        { cue: 'cod', word: 'gone', kind: 'glitch', gain: 0.8 },
+        { cue: 'real', word: 'fake', kind: 'pop' },
+        { cue: 'action', word: 'track', kind: 'tick' }, { cue: 'action', word: 'Never', kind: 'tick' }, { cue: 'action', word: 'check', kind: 'tick' },
+        { cue: 'outro', at: 0.05, kind: 'pop', gain: 0.7 },
+      ],
+    },
+  });
+  window.SIM.cover = VK.cueStart('trap') - 0.1;
+}
+if (new URLSearchParams(location.search).get('video') === '1') initVideo(); else initInteractive();
+})();
+</script>
+</body>
+</html>

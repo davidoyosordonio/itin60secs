@@ -1,0 +1,316 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cloned voice scam · IT in 60 Seconds</title>
+<meta name="description" content="A family member calls crying and needs money now. It may be a cloned voice. Practice what to do: hang up, call back on a number you know, and use a family code word.">
+<style>
+  :root {
+    --bg: #0F1013; --card: #181A20; --line: rgba(255,255,255,0.08);
+    --ink: #F4F2EE; --sub: #9A9EA8; --accent: #FFC24A; --good: #5BD58A; --bad: #FF6B6B; --radius: 18px;
+  }
+  * { box-sizing: border-box; }
+  html { color-scheme: dark; background: var(--bg); }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.5 "Segoe UI Variable Text", "Segoe UI", Inter, Roboto, system-ui, sans-serif; }
+  main { max-width: 760px; margin: 0 auto; padding: 32px 16px 48px; }
+  .brand { margin: 0 0 8px; color: var(--accent); font: 600 14px Bahnschrift, "Segoe UI", sans-serif; letter-spacing: .06em; }
+  h1, h2 { font-family: Bahnschrift, "Segoe UI", sans-serif; font-weight: 700; }
+  h1 { margin: 0 0 8px; font-size: clamp(28px, 6vw, 40px); line-height: 1.15; }
+  h2 { margin: 0 0 8px; font-size: 20px; }
+  .lead { margin: 0 0 24px; color: var(--sub); }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 20px; margin: 0 0 16px; }
+  .call { font-size: 18px; border-left: 4px solid var(--accent); padding-left: 12px; margin: 0 0 12px; }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; }
+  button { font: inherit; color: inherit; padding: 10px 14px; border-radius: 12px; border: 1px solid var(--line); background: #22252D; cursor: pointer; font-weight: 700; }
+  button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  #result { min-height: 3em; margin: 14px 0 0; }
+  .good { color: var(--good); } .bad { color: var(--bad); }
+  ul { margin: 0; padding-left: 20px; } li { margin: 6px 0; }
+  footer { color: var(--sub); font-size: 13px; }
+  a { color: var(--accent); }
+  #stage { display: none; }
+  body.video { background: #000; display: grid; place-items: center; min-height: 100vh; overflow: hidden; }
+  body.video main { display: none; }
+  body.video #stage { display: block; width: min(100vw, calc(100vh * 9 / 16)); height: auto; aspect-ratio: 9 / 16; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <p class="brand">IT in 60 Seconds</p>
+    <h1>Your family calls crying for money. Is it really them?</h1>
+    <p class="lead">Voice cloning programs can copy someone's voice from a short clip, like a video posted online. Scammers use it to fake an emergency call from a family member.</p>
+  </header>
+
+  <section class="card">
+    <h2>Practice: what do you do?</h2>
+    <p class="call">"Ma, it's me. I had an accident. I need money right now. Please don't tell anyone."</p>
+    <div class="row">
+      <button type="button" data-a="send">Send the money now</button>
+      <button type="button" data-a="word">Ask for the family code word</button>
+      <button type="button" data-a="call">Hang up and call back on their saved number</button>
+    </div>
+    <p id="result" aria-live="polite"></p>
+  </section>
+
+  <section class="card">
+    <h2>What to do</h2>
+    <ul>
+      <li><strong>Don't trust the voice alone.</strong> Rushing you and asking you to keep it secret are warning signs.</li>
+      <li><strong>Hang up and call back</strong> on a number you know is theirs, or check with another family member.</li>
+      <li><strong>Agree on a family code word</strong> now, before anyone needs it. The FBI recommends this.</li>
+      <li>Be careful with requests to pay by wire transfer, gift cards or crypto: that money is hard to get back.</li>
+    </ul>
+  </section>
+
+  <footer>
+    <p>Sources: US Federal Trade Commission consumer alerts (2023, 2026); FBI public service announcement I-120324-PSA (December 2024).</p>
+    <p><a href="?video=1">Watch the video version</a></p>
+  </footer>
+</main>
+
+<canvas id="stage" width="1080" height="1920" aria-label="Cloned voice scam animation"></canvas>
+
+<script src="../shared/video-kit.js"></script>
+<script>
+(() => {
+'use strict';
+const $ = s => document.querySelector(s);
+
+// ============ interactive mode ============
+function initInteractive() {
+  const msg = {
+    send: ['bad', 'Stop. This is exactly what the scammer wants: money fast, before you can check. A real emergency can wait two minutes for a call back.'],
+    word: ['good', 'Good. A cloned voice can copy how someone sounds, not what only your family knows. If they can\'t say the word, hang up.'],
+    call: ['good', 'Good. Call the number you already have saved. If they pick up and they\'re fine, it was a scam.'],
+  };
+  document.querySelectorAll('[data-a]').forEach(b => b.addEventListener('click', () => {
+    const [cls, text] = msg[b.dataset.a];
+    $('#result').className = cls; $('#result').textContent = text;
+  }));
+}
+
+// ============ video mode (?video=1) ============
+function initVideo() {
+  const VK = window.VideoKit;
+  const { seg, easeOut, easeIn, easeInOut, spring, clamp } = VK;
+  const T = VK.T, BODY = VK.BODY, HEAD = VK.HEAD;
+  const ctx = () => VK.ctx;
+  const NAME = 'Miguel';
+
+  const CUES = [
+    { id: 'hook', d: 6.2, say: "Your phone rings. It's your son, crying. He's in trouble and needs money, right now. But it might not be him.",
+      cap: "Your phone rings. It's your son, crying. He's in trouble and needs money, right now. But it might not be him." },
+    { id: 'clip', d: 5.0, say: 'Scammers can copy a voice from a short clip. A video posted online can be enough.',
+      cap: 'Scammers can copy a voice from a short clip. A video posted online can be enough.' },
+    { id: 'clone', d: 5.6, say: 'A voice cloning program learns how that voice sounds, then says anything the scammer types.',
+      cap: 'A voice cloning program learns how that voice sounds, then says anything the scammer types.' },
+    { id: 'pressure', d: 5.0, say: "Then comes the pressure: there's been an accident, send money now, and don't tell anyone.",
+      cap: "Then comes the pressure: there's been an accident, send money now, and don't tell anyone." },
+    { id: 'rule', d: 5.6, say: "So don't trust the voice alone. Hang up, and call them back on the number you already have.",
+      cap: "So don't trust the voice alone. Hang up, and call them back on the number you already have." },
+    { id: 'code', d: 6.0, say: "Even better: agree on a secret family word. The FBI recommends it. A fake caller won't know it.",
+      cap: "Even better: agree on a secret family word. The FBI recommends it. A fake caller won't know it." },
+    { id: 'lesson', d: 4.4, say: "A familiar voice isn't proof anymore. Check before you send money.",
+      cap: "A familiar voice isn't proof anymore. Check before you send money." },
+    { id: 'outro', d: 2.6, say: 'Follow for more IT in sixty seconds.', cap: 'Follow for more IT in 60 seconds.' },
+  ];
+
+  const CX = 90, CW = 900;
+  function rise(k, fn, dy = 160) {
+    if (k <= 0) return;
+    const c = ctx(); c.save(); c.globalAlpha *= Math.min(1, k * 2); c.translate(0, (1 - spring(k)) * dy); fn(); c.restore();
+  }
+  // Voice bars. seed picks the shape; level 0..1 scales them; lt animates.
+  function bars(x, y, w, h, lt, col, seed = 1, level = 1, n = 28) {
+    const bw = w / n;
+    for (let i = 0; i < n; i++) {
+      const v = 0.25 + 0.75 * Math.abs(Math.sin(i * 0.9 + seed * 1.7) * Math.sin(lt * (5 + seed) + i * 0.6 + seed));
+      const bh = Math.max(8, h * v * level);
+      VK.rrect(x + i * bw + bw * 0.2, y - bh / 2, bw * 0.6, bh, bw * 0.3, col);
+    }
+  }
+  function avatar(x, y, r, col = T.accent2) {
+    VK.rrect(x - r, y - r, 2 * r, 2 * r, r, col + '30', col, 4);
+    VK.text(NAME[0], x, y + 4, { size: r, weight: 700, color: col });
+  }
+  function handset(x, y, s, col, rot = 0) {
+    const c = ctx(); c.save(); c.translate(x, y); c.rotate(rot);
+    c.lineCap = 'round'; c.strokeStyle = col; c.lineWidth = s * 0.22;
+    c.beginPath(); c.arc(0, s * 0.55, s * 0.55, -Math.PI * 0.78, -Math.PI * 0.22); c.stroke(); c.restore();
+  }
+  function bubble(x, y, w, str, k, o = {}) {
+    if (k <= 0) return;
+    const c = ctx(), h = o.h ?? 110;
+    c.save(); c.globalAlpha *= Math.min(1, k * 2); c.translate(x + (o.right ? w : 0), y + h / 2); c.scale(spring(k), spring(k)); c.translate(-(x + (o.right ? w : 0)), -(y + h / 2));
+    VK.rrect(x, y, w, h, 30, o.fill ?? '#22252D', o.stroke ?? null, 3);
+    VK.text(str, x + 36, y + h / 2 + 2, { size: o.size ?? 40, weight: 600, fam: o.fam ?? HEAD, color: o.color ?? T.ink, align: 'left', maxW: w - 72 });
+    c.restore();
+  }
+  function stamp(str, x, y, col, k, rot = -0.1) {
+    VK.pop(spring(k), x, y, () => { const c = ctx(); c.save(); c.rotate(rot); VK.font(46, 700, HEAD);
+      const w = c.measureText(str).width + 60; VK.rrect(-w / 2, -44, w, 88, 18, col + '29', col, 5); VK.text(str, 0, 3, { size: 46, weight: 700, color: col }); c.restore(); });
+  }
+
+  // ---------- incoming call ----------
+  function callCard(lt, o = {}) {
+    VK.card(CX, o.y ?? 470, CW, o.h ?? 760, 56);
+    const y0 = o.y ?? 470;
+    if (o.topPill) VK.pop(spring(o.topPill), 540, y0 + 80, () => VK.pill('needs money right now', 0, 0, T.bad, 'rgba(15,16,19,0.95)', 34));
+    else VK.text(o.top ?? 'incoming call', 540, y0 + 80, { size: 34, weight: 500, fam: BODY, color: T.sub });
+    avatar(540, y0 + 220, 90);
+    VK.text(NAME, 540, y0 + 370, { size: 64, weight: 700 });
+    VK.text(o.sub ?? 'mobile', 540, y0 + 430, { size: 34, weight: 500, fam: BODY, color: T.sub });
+    if (o.wave !== false) bars(250, y0 + 540, 580, 90, lt, o.waveCol ?? T.accent, 2, o.level ?? 1);
+  }
+  function sceneHook({ p, lt, cd }) {
+    VK.wordsIn("It's your son, crying.", 90, 300, 84, lt, 0.05, { maxW: 900 });
+    VK.wordsIn('Is it really him?', 90, 405, 84, lt, 0.78 * cd, { color: T.accent });
+    const c = ctx(), ring = Math.sin(lt * 18) * 4 * (1 - seg(p, 0.2, 0.3));
+    rise(seg(lt, 0, 0.6), () => {
+      c.save(); c.translate(ring, 0);
+      callCard(lt, { level: seg(p, 0.15, 0.25), topPill: seg(p, 0.42, 0.52) });
+      c.restore();
+      VK.rrect(250, 1130, 130, 130, 65, T.bad); handset(315, 1205, 70, '#0F1013', Math.PI);
+      VK.rrect(700, 1130, 130, 130, 65, T.good); handset(765, 1185, 70, '#0F1013');
+    });
+  }
+
+  // ---------- a short clip from a video posted online ----------
+  function sceneClip({ p, lt }) {
+    VK.headline('A short clip is enough', 'from a video posted online', lt);
+    const c = ctx();
+    rise(seg(lt, 0.1, 0.7), () => {
+      VK.card(CX, 430, CW, 820, 48);
+      avatar(170, 510, 40);
+      VK.text(NAME, 230, 495, { size: 40, weight: 700, align: 'left' });
+      VK.text('posted a video  ·  public', 230, 538, { size: 30, weight: 500, fam: BODY, color: T.sub, align: 'left' });
+      // video frame
+      const g = c.createLinearGradient(140, 590, 940, 1000);
+      g.addColorStop(0, '#2A2F3D'); g.addColorStop(1, '#1D2029');
+      VK.rrect(140, 590, 800, 420, 30, g);
+      VK.rrect(470, 730, 140, 140, 70, 'rgba(15,16,19,0.7)'); VK.icon('play', 545, 800, 60, T.ink);
+      VK.text('"Happy birthday, Ma!"', 540, 960, { size: 36, weight: 600, fam: BODY, color: T.ink });
+      // the video's sound, with a short part selected
+      bars(140, 1110, 800, 80, lt, 'rgba(244,242,238,0.35)', 3, 1, 40);
+      const sel = easeInOut(seg(p, 0.3, 0.5)), sx = 470, sw = 200 * sel;
+      if (sel > 0) {
+        c.save(); c.beginPath(); c.rect(sx, 1050, sw, 120); c.clip(); bars(140, 1110, 800, 80, lt, T.accent, 3, 1, 40); c.restore();
+        VK.rrect(sx - 6, 1052, sw + 12, 116, 18, null, T.accent, 4);
+      }
+      VK.alpha(seg(p, 0.48, 0.56), () => VK.pill('short clip', 570, 1220, T.accent, 'rgba(15,16,19,0.95)', 30));
+    });
+  }
+
+  // ---------- voice cloning ----------
+  function sceneClone({ p, lt }) {
+    VK.headline('A program copies the voice', 'then it says anything the scammer types', lt);
+    const c = ctx();
+    rise(seg(lt, 0.05, 0.5), () => {
+      VK.card(CX, 430, CW, 300, 44);
+      VK.text('Voice sample', 140, 490, { size: 34, weight: 600, color: T.sub, align: 'left' });
+      bars(140, 600, 320, 90, lt, T.accent, 3, 1, 14);
+      // arrow into the cloning box
+      const ak = seg(p, 0.15, 0.3);
+      VK.rrect(490, 597, 100 * ak, 6, 3, T.sub);
+      VK.rrect(610, 520, 330, 160, 30, '#22252D', T.border, 2);
+      VK.icon('mic', 670, 585, 56, T.accent2);
+      VK.text('Voice copy', 715, 570, { size: 36, weight: 700, align: 'left' });
+      const learn = seg(p, 0.2, 0.5);
+      VK.rrect(715, 615, 190, 14, 7, T.track); if (learn > 0.03) VK.rrect(715, 615, 190 * learn, 14, 7, T.accent2);
+      VK.text(learn < 1 ? 'learning…' : 'ready', 715, 652, { size: 26, weight: 500, fam: BODY, color: T.sub, align: 'left' });
+    });
+    // the scammer types; the copy speaks it
+    rise(seg(p, 0.45, 0.6), () => {
+      VK.card(CX, 780, CW, 470, 44);
+      VK.icon('robot', 160, 850, 50, T.sub);
+      VK.text('Scammer types:', 210, 852, { size: 34, weight: 600, color: T.sub, align: 'left' });
+      const line = 'Ma, I had an accident. Send money now.';
+      const k = seg(p, 0.55, 0.82), shown = line.slice(0, Math.round(line.length * k));
+      VK.rrect(140, 900, 800, 110, 26, '#121318', T.border, 2);
+      VK.text(shown + (k < 1 && Math.floor(lt * 3) % 2 ? '|' : ''), 170, 957, { size: 38, weight: 600, align: 'left', maxW: 740 });
+      VK.alpha(seg(p, 0.84, 0.92), () => {
+        avatar(180, 1130, 46);
+        bars(260, 1130, 560, 80, lt, T.accent, 2, 1, 24);
+        VK.text(`sounds like ${NAME}`, 540, 1205, { size: 30, weight: 500, fam: BODY, color: T.sub });
+      });
+    }, 120);
+  }
+
+  // ---------- pressure ----------
+  function scenePressure({ p, lt, cd }) {
+    VK.headline('Then the pressure', '', lt);
+    const c = ctx();
+    callCard(lt, { y: 410, h: 620, top: `00:${String(8 + Math.floor(lt)).padStart(2, '0')}`, sub: 'on a call', waveCol: T.bad });
+    const items = [['Accident!', 0.25, -0.06, 300, 1110], ['Send money now', 0.45, 0.05, 750, 1120], ["Don't tell anyone", 0.68, -0.04, 540, 1250]];
+    items.forEach(([str, t0, rot, x, y]) => {
+      const k = seg(p, t0, t0 + 0.08);
+      if (k <= 0) return;
+      c.save(); VK.shakeAt(lt, t0 * cd, 12, 0.3);
+      stamp(str, x, y, T.bad, k, rot);
+      c.restore();
+    });
+  }
+
+  // ---------- don't trust the voice: hang up, call back ----------
+  function sceneRule({ p, lt }) {
+    VK.headline("Don't trust the voice alone", 'hang up, then call the number you have', lt);
+    const c = ctx();
+    const steps = [
+      { y: 430, t0: 0.12, draw: y => { VK.rrect(140, y + 30, 110, 110, 55, T.bad); handset(195, y + 95, 60, '#0F1013', Math.PI);
+          VK.text('Hang up', 290, y + 85, { size: 50, weight: 700, align: 'left' }); } },
+      { y: 630, t0: 0.4, draw: y => { avatar(195, y + 85, 55, T.good);
+          VK.text(`Call ${NAME}`, 290, y + 62, { size: 50, weight: 700, align: 'left' });
+          VK.text('on the number already in your phone', 290, y + 118, { size: 32, weight: 500, fam: BODY, color: T.sub, align: 'left', maxW: 620 }); } },
+    ];
+    steps.forEach(s => rise(seg(p, s.t0, s.t0 + 0.14), () => { VK.card(CX, s.y, CW, 170, 40); s.draw(s.y); }, 100));
+    // the real son answers
+    rise(seg(p, 0.66, 0.8), () => {
+      VK.card(CX, 840, CW, 400, 44);
+      VK.text(`${NAME}, real number`, 140, 905, { size: 34, weight: 600, color: T.good, align: 'left' });
+      bubble(140, 960, 760, "Ma? I'm fine, I'm at school.", seg(p, 0.72, 0.82), { fill: '#22252D', size: 42 });
+      VK.pop(spring(seg(p, 0.86, 0.94)), 760, 1160, () => VK.pill('it was a scam', 0, 0, T.good, 'rgba(15,16,19,0.95)', 30));
+    }, 140);
+  }
+
+  // ---------- family code word ----------
+  function sceneCode({ p, lt }) {
+    VK.headline('Agree on a family code word', 'the FBI recommends it', lt);
+    rise(seg(lt, 0.1, 0.6), () => {
+      VK.card(CX, 430, CW, 820, 48);
+      VK.rrect(140, 480, 800, 150, 30, 'rgba(255,194,74,0.10)', T.accent, 3);
+      VK.icon('lock', 220, 555, 60, T.accent);
+      VK.text('Family code word', 290, 530, { size: 40, weight: 700, align: 'left' });
+      VK.text('•  •  •  •  •  •', 290, 585, { size: 36, weight: 700, color: T.accent, align: 'left' });
+      bubble(380, 690, 560, "What's our family word?", seg(p, 0.45, 0.55), { right: true, fill: T.accent2 + '33', stroke: T.accent2, size: 38 });
+      bubble(140, 840, 560, 'Uh... what word?', seg(p, 0.62, 0.72), { fill: '#22252D', size: 38 });
+      VK.alpha(seg(p, 0.62, 0.72), () => { avatar(190, 1020, 40, T.bad); bars(260, 1020, 300, 60, lt, T.bad, 5, 0.8, 14); });
+      stamp('Hang up', 760, 1110, T.bad, seg(p, 0.8, 0.9));
+    });
+  }
+
+  // ---------- lesson ----------
+  function sceneLesson({ p, lt, cd }) {
+    bars(190, 640, 700, 220, lt, 'rgba(255,194,74,0.85)', 4, easeOut(seg(lt, 0, 0.6)), 30);
+    VK.wordsIn('A familiar voice', 540, 960, 92, lt, 0.2, { align: 'center' });
+    VK.wordsIn("isn't proof anymore.", 540, 1070, 92, lt, 0.45, { align: 'center', color: T.accent, maxW: 900 });
+    VK.alpha(seg(p, 0.55, 0.65), () => VK.text('Check before you send money.', 540, 1180, { size: 46, weight: 500, fam: BODY, color: T.sub }));
+  }
+
+  const S = (layout, draw) => ({ layout, draw });
+  VK.start({
+    cues: CUES, theme: 'v2', noCaptions: ['hook', 'outro'],
+    scenes: {
+      hook: S('hook', sceneHook), clip: S('clip', sceneClip), clone: S('clone', sceneClone), pressure: S('pressure', scenePressure),
+      rule: S('rule', sceneRule), code: S('code', sceneCode), lesson: S('lesson', sceneLesson), outro: S('outro', VK.sceneOutro),
+    },
+  });
+  window.SIM.cover = VK.cueStart('clip') - 0.1;
+}
+
+if (new URLSearchParams(location.search).get('video') === '1') initVideo(); else initInteractive();
+})();
+</script>
+</body>
+</html>

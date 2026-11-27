@@ -1,0 +1,579 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Scam text in your bank's thread · IT in 60 Seconds</title>
+<meta name="description" content="A fake cell tower in a car (an SMS blaster) can put a scam text right under your bank's real messages. How it works, and the one phone setting that makes it much harder.">
+<style>
+  :root { --bg: #0F1013; --card: #181A20; --line: rgba(255,255,255,0.08); --ink: #F4F2EE; --sub: #9A9EA8; --accent: #FFC24A; --good: #5BD58A; --bad: #FF6B6B; --radius: 18px; }
+  * { box-sizing: border-box; }
+  html { color-scheme: dark; background: var(--bg); }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 17px/1.55 "Segoe UI Variable Text", "Segoe UI", Inter, Roboto, system-ui, sans-serif; }
+  main { max-width: 760px; margin: 0 auto; padding: 32px 16px 48px; }
+  .brand { margin: 0 0 8px; color: var(--accent); font: 600 14px Bahnschrift, "Segoe UI", sans-serif; letter-spacing: .06em; }
+  h1, h2 { font-family: Bahnschrift, "Segoe UI", sans-serif; font-weight: 700; }
+  h1 { margin: 0 0 8px; font-size: clamp(28px, 6vw, 40px); line-height: 1.15; }
+  h2 { margin: 0 0 8px; font-size: 20px; }
+  .lead { margin: 0 0 24px; color: var(--sub); }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 20px; margin: 0 0 16px; }
+  .q { border-top: 1px solid var(--line); padding: 14px 0; }
+  .q:first-of-type { border-top: 0; }
+  .row { display: flex; gap: 8px; margin-top: 8px; flex-wrap: wrap; }
+  button { font: inherit; color: inherit; padding: 8px 14px; border-radius: 12px; border: 1px solid var(--line); background: #22252D; cursor: pointer; font-weight: 700; }
+  button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .res { margin: 8px 0 0; min-height: 1.4em; }
+  .good { color: var(--good); } .bad { color: var(--bad); }
+  ul, ol { margin: 0; padding-left: 20px; } li { margin: 6px 0; }
+  footer { color: var(--sub); font-size: 13px; }
+  a { color: var(--accent); }
+  #stage { display: none; }
+  body.video { background: #000; display: grid; place-items: center; min-height: 100vh; overflow: hidden; }
+  body.video main { display: none; }
+  body.video #stage { display: block; width: min(100vw, calc(100vh * 9 / 16)); height: auto; aspect-ratio: 9 / 16; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <p class="brand">IT in 60 Seconds</p>
+    <h1>A scam text can land right under your bank's real messages</h1>
+    <p class="lead">An SMS blaster is a fake cell tower that fits in a car. Its signal is stronger than the real tower, so nearby phones connect to it. It pushes them down to old 2G, where a phone can't check if a tower is real, and sends texts with any sender name. So a scam can show up in your bank's own thread.</p>
+  </header>
+  <section class="card" id="quiz">
+    <h2>Safe or not?</h2>
+  </section>
+  <section class="card">
+    <h2>Block 2G</h2>
+    <ul>
+      <li><strong>Android (Pixel and many others):</strong> Settings › Network &amp; internet › SIMs › turn off <em>Allow 2G</em>. On Android 16 the switch is called <em>2G network protection</em>: turn it on.</li>
+      <li><strong>Samsung:</strong> Settings › Connections › Mobile networks › turn off <em>Allow 2G service</em> (newer models and updates only).</li>
+      <li><strong>iPhone:</strong> there is no 2G switch. Settings › Privacy &amp; Security › Lockdown Mode turns 2G off, but it also limits other features.</li>
+      <li>Emergency calls still work with 2G blocked. If you lose signal in a place that only has 2G, you can allow it again.</li>
+    </ul>
+  </section>
+  <section class="card">
+    <h2>Any phone</h2>
+    <ul>
+      <li>A text in your bank's usual thread is not proof it came from your bank.</li>
+      <li>Banks here don't send clickable links by text or email (Bangko Sentral, since 2022). Never tap a link in a "bank" text.</li>
+      <li>Open your bank's or e-wallet's app yourself, or call the number on your card.</li>
+    </ul>
+  </section>
+  <footer>
+    <p>Sources: PNP Anti-Cybercrime Group arrests, Makati and Mandaluyong (GMA News, Oct 20, 2025); Globe on fake cell towers that hijack real message threads; GCash spoofing advisory (Dec 2024); BSP: banks don't send clickable links (Memorandum M-2022-015, advisory Nov 2025); Android "Allow 2G" / "2G network protection" (Android Open Source Project, 9to5Google, Kaspersky); Apple: Lockdown Mode turns off 2G.</p>
+    <p><a href="?video=1">Watch the video version</a></p>
+  </footer>
+</main>
+
+<canvas id="stage" width="1080" height="1920" aria-label="SMS blaster animation"></canvas>
+<script src="../shared/lucide-icons.js"></script>
+<script src="../shared/video-kit.js"></script>
+<script>
+(() => {
+'use strict';
+const $ = s => document.querySelector(s);
+function initInteractive() {
+  const Q = [
+    ['A text in your bank\'s usual thread says your account will be locked, with a link to verify.', false, 'Not safe. The thread is not proof, and banks here don\'t send clickable links by text.'],
+    ['A text from "GCash" says your points expire today. It has a link.', false, 'Not safe. Open the GCash app yourself to check.'],
+    ['You open your bank\'s app yourself to check your account.', true, 'Safe. That is the right way to check.'],
+    ['On your Android phone you block 2G ("Allow 2G" off, or "2G network protection" on).', true, 'Good. Fake towers need 2G for this trick, and emergency calls still work.'],
+  ];
+  Q.forEach(([text, safe, why]) => {
+    const d = document.createElement('div'); d.className = 'q';
+    d.innerHTML = `<div>${text}</div><div class="row"><button type="button">Safe</button><button type="button">Not safe</button></div><p class="res" aria-live="polite"></p>`;
+    const [b1, b2] = d.querySelectorAll('button'), res = d.querySelector('.res');
+    const answer = pick => { const ok = pick === safe; res.className = 'res ' + (ok ? 'good' : 'bad'); res.textContent = (ok ? 'Right. ' : 'Careful. ') + why; };
+    b1.onclick = () => answer(true); b2.onclick = () => answer(false);
+    $('#quiz').append(d);
+  });
+}
+
+function initVideo() {
+  const VK = window.VideoKit;
+  const { seg, easeOut, easeInOut, spring, clamp } = VK;
+  const T = VK.T, BODY = VK.BODY, HEAD = VK.HEAD;
+  const ctx = () => VK.ctx;
+  const W = (id, word, from) => VK.wordTime(id, word, from); // when a caption word is spoken (s into its cue)
+
+  const CUES = [
+    { id: 'hook', d: 5.4, say: "This scam text showed up right under your bank's real messages. It was sent from a car.",
+      cap: "This scam text showed up right under your bank's real messages. It was sent from a car." },
+    { id: 'tower', d: 3.2, say: 'Your phone connects to the strongest cell signal near you.',
+      cap: 'Your phone connects to the strongest cell signal near you.' },
+    { id: 'fake', d: 5.6, say: 'Scammers hide a fake cell tower in a car. Its signal is stronger, so nearby phones switch to it.',
+      cap: 'Scammers hide a fake cell tower in a car. Its signal is stronger, so nearby phones switch to it.' },
+    { id: 'twog', d: 7.4, say: "It pushes them down to old two G, where phones can't check if a tower is real. Then it texts everyone nearby, with any sender name.",
+      cap: "It pushes them down to old 2G, where phones can't check if a tower is real. Then it texts everyone nearby, with any sender name." },
+    { id: 'real', d: 5.6, say: 'This happened here. Last year, police caught two drivers taking these around Makati, B G C and Mall of Asia.',
+      cap: 'This happened here. Last year, police caught two drivers taking these around Makati, BGC and Mall of Asia.' },
+    { id: 'proof', d: 7.0, say: "So your bank's thread is not proof. Banks here don't send links by text, so never tap one. Open your bank's app yourself.",
+      cap: "So your bank's thread is not proof. Banks here don't send links by text, so never tap one. Open your bank's app yourself." },
+    { id: 'action', d: 7.2, say: 'On Android, block two G in your network settings. On iPhone, only Lockdown Mode does it, and it limits other features.',
+      cap: 'On Android, block 2G in your network settings. On iPhone, only Lockdown Mode does it, and it limits other features.' },
+    { id: 'ask', d: 4.0, say: 'Has a scam text ever landed in your bank or G-Cash messages?',
+      cap: 'Has a scam text ever landed in your bank or GCash messages?' },
+    { id: 'outro', d: 2.6, say: 'Follow for more IT in sixty seconds.', cap: 'Follow for more IT in 60 Seconds.' },
+  ];
+  const CX = 90, CW = 900;
+  const SKIN = { base: '#C68E63', shade: '#A0683F', light: '#DBA67C', nail: '#EAC6A8' };
+  const BLUE = '#1F6FEB', INK = '#14161A', GREY = '#6B7280';
+
+  function stamp(str, x, y, col, k, rot = -0.12, size = 50) {
+    VK.pop(spring(k), x, y, () => { const c = ctx(); c.save(); c.rotate(rot); VK.font(size, 700, HEAD);
+      const w = c.measureText(str).width + 60; VK.rrect(-w / 2, -size * 0.95, w, size * 1.9, 18, 'rgba(255,107,107,0.16)', col, 5);
+      VK.text(str, 0, 4, { size, weight: 700, color: col, fam: HEAD }); c.restore(); });
+  }
+
+  // ---------- phone with the "Your Bank" message thread (local 580 x 1060) ----------
+  const PW = 580, PH = 1060;
+  const OLD = 'Your OTP is 4•••••. Never share this code with anyone.';
+  const SCAM = 'URGENT: May unusual login sa account mo. I-verify agad para hindi ma-lock:';
+  const LINK = 'bit.ly/3x••••';
+  function bubble(x, y, lines, o = {}) {
+    const lh = 40, pad = 22, c = ctx();
+    VK.font(30, 500, BODY);
+    const w = Math.max(...lines.map(l => c.measureText(l).width)) + pad * 2, h = lines.length * lh + pad * 2 - 6;
+    c.save(); c.beginPath(); c.roundRect(x, y, w, h, [28, 28, 28, 8]); c.fillStyle = o.fill ?? '#E5E7EB'; c.fill();
+    if (o.border) { c.lineWidth = 4; c.strokeStyle = o.border; c.stroke(); }
+    c.restore();
+    lines.forEach((l, i) => {
+      const isLink = o.link && i === lines.length - 1;
+      VK.text(l, x + pad, y + pad + 17 + i * lh, { size: 30, weight: isLink ? 600 : 500, fam: BODY, color: isLink ? BLUE : INK, align: 'left' });
+      if (isLink) {
+        VK.font(30, 600, BODY); const lw = c.measureText(l).width;
+        VK.rrect(x + pad, y + pad + 34 + i * lh, lw, 3, 1, BLUE);
+        if (o.strike > 0) { VK.rrect(x + pad - 6, y + pad + 15 + i * lh, (lw + 12) * easeOut(o.strike), 6, 3, T.bad); }
+      }
+    });
+    return { w, h };
+  }
+  function phoneThread(st) {
+    const c = ctx();
+    c.save(); c.shadowColor = 'rgba(0,0,0,0.55)'; c.shadowBlur = 60; c.shadowOffsetY = 26;
+    VK.rrect(0, 0, PW, PH, 70, '#0B0C10'); c.restore();
+    VK.rrect(0, 0, PW, PH, 70, null, 'rgba(255,255,255,0.16)', 3);
+    c.save(); c.beginPath(); c.roundRect(16, 16, PW - 32, PH - 32, 56); c.clip();
+    c.fillStyle = '#F4F3F0'; c.fillRect(16, 16, PW - 32, PH - 32);
+    // status bar
+    VK.text('7:12', 66, 58, { size: 26, weight: 700, fam: BODY, color: INK, align: 'left' });
+    [0, 1, 2, 3].forEach(k => VK.rrect(420 + k * 13, 66 - 8 - k * 5, 9, 12 + k * 5, 2, k < 3 ? INK : '#B8BCC4'));
+    VK.text(st.net ?? '4G', 476, 58, { size: 24, weight: 700, fam: BODY, color: st.net === '2G' ? '#C0392B' : INK, align: 'left' });
+    VK.rrect(512, 47, 38, 22, 6, null, INK, 2.5); VK.rrect(516, 51, 26, 14, 3, INK);
+    // header
+    VK.lucide('chevron-left', 52, 142, 40, BLUE);
+    VK.rrect(84, 106, 72, 72, 36, '#DCE6F8'); VK.lucide('landmark', 120, 142, 38, '#2B5FB8');
+    VK.text('Your Bank', 176, 128, { size: 34, weight: 700, fam: BODY, color: INK, align: 'left' });
+    VK.text('Text message', 176, 164, { size: 24, weight: 500, fam: BODY, color: GREY, align: 'left' });
+    VK.rrect(16, 212, PW - 32, 2, 1, '#DADCE1');
+    // messages
+    VK.text('Nov 20', PW / 2, 262, { size: 22, weight: 600, fam: BODY, color: '#8A8F98' });
+    const b1 = bubble(40, 290, VK.wrap(OLD, 330, 30, 500, BODY));
+    if (st.labels > 0) VK.alpha(st.labels, () => VK.pop(spring(st.labels), 40 + b1.w + 70, 290 + b1.h / 2, () => VK.pill('real', 0, 0, '#1E8E4E', '#DDF5E6', 24)));
+    const chipY = 290 + b1.h + 36, y2 = chipY + 30;
+    VK.text('Today 7:12 AM', PW / 2, chipY, { size: 22, weight: 600, fam: BODY, color: '#8A8F98' });
+    if (st.newK > 0) {
+      c.save(); c.globalAlpha *= Math.min(1, st.newK * 2); c.translate(0, (1 - spring(st.newK)) * 50);
+      const lines = [...VK.wrap(SCAM, 340, 30, 500, BODY), LINK];
+      const b2 = bubble(40, y2, lines, { link: true, strike: st.strike ?? 0, border: st.redBorder > 0 ? `rgba(229,57,53,${0.9 * st.redBorder})` : null });
+      if (st.scamLabel > 0) VK.alpha(st.scamLabel, () => VK.pop(spring(st.scamLabel), 40 + b2.w + 70, y2 + b2.h / 2, () => VK.pill('scam', 0, 0, '#C0392B', '#FBE3E1', 24)));
+      if (st.strike > 0) VK.pop(spring(st.strike), 40 + b2.w - 30, y2 + b2.h - 40, () => { VK.rrect(-30, -30, 60, 60, 30, '#FFFFFF'); VK.lucide('ban', 0, 0, 50, '#C0392B'); });
+      c.restore();
+    }
+    // reply box
+    VK.rrect(40, PH - 150, PW - 80, 76, 38, '#FFFFFF', '#D5D8DE', 2);
+    VK.text('Text message', 80, PH - 112, { size: 26, weight: 500, fam: BODY, color: '#9AA0A8', align: 'left' });
+    c.restore();
+    // camera dot
+    VK.rrect(PW / 2 - 9, 30, 18, 18, 9, '#05060A');
+  }
+
+  // illustrated right hand holding the phone (local phone coordinates): palm behind, thumb + fingers in front
+  function handBack() {
+    const c = ctx();
+    c.save();
+    const g = c.createLinearGradient(0, 900, 0, 1460); g.addColorStop(0, SKIN.base); g.addColorStop(1, SKIN.shade);
+    c.fillStyle = g;
+    c.beginPath(); c.moveTo(-40, 1010);
+    c.bezierCurveTo(-60, 860, 640, 840, 640, 1000);
+    c.bezierCurveTo(650, 1100, 600, 1180, 560, 1260); c.lineTo(540, 1480); c.lineTo(150, 1480); c.lineTo(130, 1250);
+    c.bezierCurveTo(40, 1180, -30, 1110, -40, 1010); c.fill();
+    // side of the fingers, behind the fingertips (shows between them, so they read as one hand)
+    const g2 = c.createLinearGradient(560, 0, 680, 0); g2.addColorStop(0, '#8A5634'); g2.addColorStop(1, SKIN.shade);
+    c.fillStyle = g2; c.beginPath(); c.roundRect(556, 552, 116, 470, 50); c.fill();
+    // sleeve
+    c.fillStyle = '#2F3B57'; c.beginPath(); c.moveTo(118, 1330); c.quadraticCurveTo(345, 1300, 572, 1330); c.lineTo(590, 1480); c.lineTo(100, 1480); c.closePath(); c.fill();
+    c.fillStyle = 'rgba(255,255,255,0.08)'; c.fillRect(100, 1330, 490, 10);
+    c.restore();
+  }
+  function finger(x0, y, len, th, rot = 0) {
+    // a finger curling over the right edge of the phone: knuckle at x0 (right), tip and nail at x0 - len (left)
+    const c = ctx();
+    c.save(); c.translate(x0, y); c.rotate(rot);
+    const g = c.createLinearGradient(0, -th / 2, 0, th / 2); g.addColorStop(0, SKIN.light); g.addColorStop(0.55, SKIN.base); g.addColorStop(1, SKIN.shade);
+    c.shadowColor = 'rgba(0,0,0,0.35)'; c.shadowBlur = 18; c.shadowOffsetY = 6;
+    c.fillStyle = g; c.beginPath(); c.roundRect(-len, -th / 2, len + th * 0.45, th, th / 2); c.fill();
+    c.shadowBlur = 0; c.shadowOffsetY = 0;
+    const g2 = c.createLinearGradient(-len * 0.2, 0, th * 0.45, 0); g2.addColorStop(0, 'rgba(110,62,32,0)'); g2.addColorStop(1, 'rgba(110,62,32,0.45)');
+    c.fillStyle = g2; c.beginPath(); c.roundRect(-len, -th / 2, len + th * 0.45, th, th / 2); c.fill(); // turns away at the knuckle
+    c.fillStyle = SKIN.nail; c.globalAlpha = 0.85; c.beginPath(); c.roundRect(-len + 9, -th / 2 + 14, th * 0.4, th - 28, th * 0.18); c.fill();
+    c.restore();
+  }
+  function handFront() {
+    const c = ctx();
+    [[640, 610, 92, 90, 0.05], [646, 708, 98, 94, 0.02], [644, 806, 96, 92, -0.01], [632, 900, 84, 86, -0.05]].forEach(([x, y, l, th, r]) => finger(x, y, l, th, r));
+    // thumb along the left edge, tip on the screen
+    c.save(); c.translate(36, 1066); c.rotate(0.2);
+    const g = c.createLinearGradient(-50, 0, 50, 0); g.addColorStop(0, SKIN.shade); g.addColorStop(0.45, SKIN.base); g.addColorStop(1, SKIN.light);
+    c.shadowColor = 'rgba(0,0,0,0.4)'; c.shadowBlur = 24; c.shadowOffsetX = 8;
+    c.fillStyle = g; c.beginPath(); c.roundRect(-50, -300, 100, 360, [50, 50, 30, 30]); c.fill();
+    c.shadowBlur = 0; c.shadowOffsetX = 0;
+    c.fillStyle = SKIN.nail; c.globalAlpha = 0.85; c.beginPath(); c.roundRect(-30, -284, 60, 76, [28, 28, 16, 16]); c.fill();
+    c.globalAlpha = 0.25; c.fillStyle = SKIN.shade; c.fillRect(-36, -150, 72, 4);
+    c.restore();
+  }
+
+  function sceneHook({ lt }) {
+    const tScam = W('hook', 'scam'), tReal = W('hook', 'real'), tSent = W('hook', 'sent');
+    VK.wordsIn('Same thread as your bank.', 90, 300, 78, lt, 0.25, { maxW: 900 });
+    VK.wordsIn('Sent from a car.', 90, 395, 78, lt, tSent, { color: T.accent, maxW: 900 });
+    const c = ctx();
+    c.save(); c.translate(250, 480);
+    handBack();
+    phoneThread({ net: '2G', newK: seg(lt, 0.0, 0.4), labels: seg(lt, tReal, tReal + 0.4), scamLabel: seg(lt, tScam, tScam + 0.4), redBorder: seg(lt, tScam, tScam + 0.3) });
+    handFront();
+    c.restore();
+    // the car the text came from: a red badge next to "Sent from a car."
+    VK.pop(spring(seg(lt, tSent + 0.2, tSent + 0.6)), 742, 368, () => VK.ldisc('car', 0, 0, 52, T.bad));
+  }
+
+  // ---------- street: mall, condos, jeepney, real tower, phones, fake tower car ----------
+  const PHONES = [[470, 1046], [598, 1066], [726, 1042], [858, 1064]];
+  const TOWER = [238, 598];
+  function windows(x, y, w, h, seed) {
+    const c = ctx(); let s = seed;
+    for (let yy = y + 24; yy < y + h - 20; yy += 40) for (let xx = x + 16; xx < x + w - 18; xx += 30) {
+      s = (s * 16807) % 2147483647;
+      if (s % 3 === 0) continue;
+      c.fillStyle = s % 5 === 0 ? 'rgba(255,194,74,0.55)' : 'rgba(255,214,140,0.16)'; c.fillRect(xx, yy, 14, 20);
+    }
+  }
+  function palm(x, y, s) {
+    const c = ctx();
+    c.save(); c.translate(x, y); c.scale(s, s); c.strokeStyle = '#2E5E49'; c.lineCap = 'round';
+    c.lineWidth = 12; c.beginPath(); c.moveTo(0, 0); c.quadraticCurveTo(10, -90, 0, -180); c.stroke();
+    c.lineWidth = 10;
+    [[-1, -0.2], [-1, 0.35], [1, -0.2], [1, 0.35], [0.2, -1]].forEach(([dx, dy]) => {
+      c.beginPath(); c.moveTo(0, -180); c.quadraticCurveTo(dx * 50, -230 + dy * 20, dx * 105, -170 + dy * 70); c.stroke();
+    });
+    c.restore();
+  }
+  function jeepney(x, y) {
+    const c = ctx();
+    c.save(); c.translate(x, y);
+    VK.rrect(0, -78, 300, 70, 14, '#E9E3D2');              // body
+    VK.rrect(222, -58, 100, 50, 12, '#E9E3D2');            // hood
+    VK.rrect(6, -100, 220, 26, 8, '#C9C2AE');              // roof
+    for (let k = 0; k < 6; k++) VK.rrect(16 + k * 34, -70, 26, 26, 5, '#20232B'); // windows
+    VK.rrect(236, -74, 40, 30, 6, '#2C3140');              // windshield
+    VK.rrect(0, -36, 300, 8, 3, '#D94B4B'); VK.rrect(0, -26, 300, 6, 3, T.accent); VK.rrect(0, -18, 300, 4, 2, '#4C7BD9');
+    VK.rrect(314, -40, 12, 12, 4, '#FFE7A8');               // headlight
+    [52, 250].forEach(wx => { VK.rrect(wx - 22, -22, 44, 44, 22, '#0D0E12'); VK.rrect(wx - 9, -9, 18, 18, 9, '#8C919C'); });
+    c.restore();
+  }
+  function blasterCar(x, y, k, t = 0) {
+    // dark car with the hidden device glowing red in the back window
+    const c = ctx();
+    c.save(); c.translate(x, y);
+    VK.rrect(-150, -74, 300, 66, 22, '#3A3F4B');
+    c.fillStyle = '#3A3F4B'; c.beginPath(); c.moveTo(-104, -72); c.lineTo(-72, -122); c.lineTo(60, -122); c.lineTo(104, -72); c.closePath(); c.fill();
+    c.fillStyle = '#1B1E25'; c.beginPath(); c.moveTo(-90, -78); c.lineTo(-66, -114); c.lineTo(-10, -114); c.lineTo(-10, -78); c.closePath(); c.fill();
+    c.beginPath(); c.moveTo(2, -78); c.lineTo(2, -114); c.lineTo(54, -114); c.lineTo(88, -78); c.closePath(); c.fill();
+    if (k > 0) { c.save(); c.globalAlpha = k * (0.8 + 0.2 * Math.sin(t * 8)); c.shadowColor = T.bad; c.shadowBlur = 30; VK.rrect(-62, -104, 34, 20, 5, T.bad); c.restore(); }
+    VK.rrect(136, -60, 12, 12, 4, '#FFE7A8'); VK.rrect(-150, -60, 10, 14, 4, '#B33939');
+    [-92, 92].forEach(wx => { VK.rrect(wx - 24, -30, 48, 48, 24, '#0D0E12'); VK.rrect(wx - 10, -16, 20, 20, 10, '#8C919C'); });
+    c.restore();
+  }
+  function waves(x, y, t, col, maxR, n = 3, speed = 0.55, lw = 6) {
+    const c = ctx();
+    for (let k = 0; k < n; k++) {
+      const ph = ((t * speed + k / n) % 1);
+      c.save(); c.globalAlpha *= (1 - ph) * 0.9; c.strokeStyle = col; c.lineWidth = lw; c.lineCap = 'round';
+      c.beginPath(); c.arc(x, y, 30 + ph * maxR, -Math.PI * 0.85, -Math.PI * 0.15); c.stroke(); c.restore();
+    }
+  }
+  function linkLine(x1, y1, x2, y2, col, t) {
+    const c = ctx();
+    c.save(); c.strokeStyle = col; c.globalAlpha = 0.75; c.lineWidth = 4; c.setLineDash([14, 12]); c.lineDashOffset = -t * 60;
+    c.beginPath(); c.moveTo(x1, y1); c.lineTo(x2, y2); c.stroke(); c.restore();
+  }
+  function street(t, st) {
+    const c = ctx();
+    VK.card(CX, 430, CW, 860, 44);
+    c.save(); c.beginPath(); c.roundRect(CX, 430, CW, 860, 44); c.clip();
+    const sky = c.createLinearGradient(0, 430, 0, 1110); sky.addColorStop(0, '#151821'); sky.addColorStop(1, '#262A36');
+    c.fillStyle = sky; c.fillRect(CX, 430, CW, 700);
+    // condos far away
+    [[520, 600, 84, '#232733', 3], [612, 520, 92, '#262A36', 5], [870, 580, 110, '#232733', 9]].forEach(([x, y, w, col, sd]) => {
+      c.fillStyle = col; c.fillRect(x, y, w, 1110 - y); windows(x, y, w, 1110 - y - 250, sd);
+    });
+    // mall
+    c.fillStyle = '#2E323E'; c.fillRect(380, 880, 610, 230);
+    c.fillStyle = '#383D4B'; c.fillRect(380, 870, 610, 18);
+    c.fillStyle = '#383D4B'; c.fillRect(800, 846, 8, 26); c.fillRect(906, 846, 8, 26);
+    VK.rrect(752, 790, 210, 64, 14, 'rgba(255,194,74,0.14)', T.accent, 3);
+    c.save(); c.letterSpacing = '8px'; VK.text('MALL', 861, 824, { size: 42, weight: 700, fam: HEAD, color: T.accent, glow: 'rgba(255,194,74,0.6)', blur: 22 }); c.restore();
+    c.fillStyle = 'rgba(127,167,255,0.18)'; c.fillRect(600, 1000, 150, 110);
+    c.fillStyle = '#20232B'; c.fillRect(672, 1000, 4, 110);
+    palm(345, 1112, 0.95);
+    // road
+    c.fillStyle = '#16181D'; c.fillRect(CX, 1110, CW, 180);
+    c.fillStyle = '#23262E'; c.fillRect(CX, 1110, CW, 14);
+    for (let x = CX + 20; x < CX + CW; x += 110) { c.fillStyle = '#3A3D46'; c.fillRect(x, 1222, 60, 8); }
+    // real tower
+    const [tx, ty] = TOWER;
+    c.strokeStyle = '#9AA3B5'; c.lineWidth = 6; c.lineCap = 'round';
+    c.beginPath(); c.moveTo(tx - 52, 1110); c.lineTo(tx - 12, ty + 20); c.moveTo(tx + 52, 1110); c.lineTo(tx + 12, ty + 20); c.stroke();
+    c.lineWidth = 3; c.beginPath();
+    for (let k = 0; k < 6; k++) { const y0 = 1110 - k * 82, y1 = y0 - 82, w0 = 52 - k * 6.8, w1 = 52 - (k + 1) * 6.8; c.moveTo(tx - w0, y0); c.lineTo(tx + w1, y1); c.moveTo(tx + w0, y0); c.lineTo(tx - w1, y1); }
+    c.stroke();
+    [-26, 0, 26].forEach(dx => VK.rrect(tx + dx - 7, ty - 10, 14, 44, 4, '#C9CED9'));
+    VK.rrect(tx - 6, ty - 30, 12, 12, 6, Math.floor(t * 1.5) % 2 ? '#FF5252' : '#7A2A2A');
+    waves(tx, ty, t, T.accent2, 170 * (st.towerPower ?? 1));
+    // jeepney passing
+    if (st.jeep != null) jeepney(st.jeep, 1222);
+    // fake tower car
+    if (st.carX != null) {
+      blasterCar(st.carX, 1250, st.glow, t);
+      if (st.glow > 0) VK.alpha(st.glow, () => waves(st.carX - 45, 1140, t, T.bad, 440, 4, 0.7, 10));
+    }
+    // phones and their links
+    PHONES.forEach(([x, y], k) => {
+      const sw = st.switched ? st.switched[k] : 0;
+      if (sw < 1) VK.alpha(1 - sw, () => linkLine(x, y - 30, tx, ty + 10, T.accent2, t));
+      if (sw > 0) VK.alpha(sw, () => linkLine(x, y - 30, st.carX - 45, 1150, T.bad, t));
+      // a person holding the phone
+      c.fillStyle = '#3A4050'; c.beginPath(); c.arc(x + 4, y - 96, 24, 0, Math.PI * 2); c.fill();
+      c.beginPath(); c.roundRect(x - 40, y - 66, 88, 130, [40, 40, 8, 8]); c.fill();
+      VK.rrect(x - 30, y - 50, 60, 100, 14, '#0B0C10', sw > 0.5 ? T.bad : 'rgba(255,255,255,0.5)', 4);
+      VK.rrect(x - 22, y - 40, 44, 74, 8, sw > 0.5 ? 'rgba(255,107,107,0.35)' : 'rgba(127,167,255,0.35)');
+    });
+    c.restore();
+  }
+
+  function sceneTower({ lt, t }) {
+    VK.headline('Phones pick the strongest signal', '', lt);
+    const t0 = VK.cueStart('tower');
+    VK.rise(seg(lt, 0.05, 0.55), () => street(t, { jeep: 40 + (t - t0) * 150 }));
+  }
+  function sceneFake({ p, lt, t }) {
+    VK.headline('A fake tower, hidden in a car', 'its signal is stronger', lt);
+    const t0 = VK.cueStart('tower');
+    const tCar = W('fake', 'car'), tStrong = W('fake', 'stronger'), tSw = W('fake', 'switch');
+    const carX = 1180 - 500 * easeOut(seg(lt, tCar - 0.6, tCar + 0.5));
+    const switched = PHONES.map((_, k) => easeInOut(seg(lt, tSw + k * 0.16, tSw + k * 0.16 + 0.35)));
+    street(t, { jeep: 40 + (t - t0) * 150, carX, glow: seg(lt, tStrong - 0.2, tStrong + 0.2), towerPower: 1 - 0.35 * seg(lt, tStrong, tStrong + 0.5), switched });
+    VK.alpha(seg(lt, tStrong, tStrong + 0.3), () => VK.pill('stronger signal', 560, 760, T.bad, 'rgba(15,16,19,0.92)', 30));
+  }
+
+  // ---------- 2G: the phone can't check the tower; texts go out with any sender name ----------
+  function netBadge(x, y, label, col, glitch) {
+    const c = ctx();
+    if (glitch > 0) {
+      const j = Math.sin(glitch * 60) * 14 * (1 - glitch);
+      VK.alpha(0.6, () => VK.text(label, x + j, y, { size: 170, weight: 700, fam: HEAD, color: '#4FD1FF' }));
+      VK.alpha(0.6, () => VK.text(label, x - j, y + 4, { size: 170, weight: 700, fam: HEAD, color: '#FF4F8B' }));
+    }
+    VK.text(label, x, y, { size: 170, weight: 700, fam: HEAD, color: col });
+    [0, 1, 2, 3].forEach(k => VK.rrect(x + 130 + k * 22, y + 50 - 22 - k * 18, 14, 22 + k * 18, 4, col === T.bad && k > 0 ? '#3A3D46' : col));
+  }
+  function sceneTwoG({ lt, t }) {
+    VK.headline('Then it drops phones to 2G', '', lt);
+    const t2 = W('twog', '2G'), tCant = W('twog', "can't"), tTexts = W('twog', 'texts'), tSender = W('twog', 'sender');
+    VK.rise(seg(lt, 0.05, 0.55), () => {
+      VK.card(CX, 410, CW, 380, 44);
+      const flipped = lt >= t2;
+      netBadge(250, 590, flipped ? '2G' : '4G', flipped ? T.bad : T.accent2, flipped ? seg(lt, t2, t2 + 0.35) : 0);
+      VK.text(flipped ? 'old network' : 'today\'s network', 250, 720, { size: 32, weight: 600, fam: BODY, color: T.sub });
+      const bad = lt >= tCant;
+      VK.ldisc(bad ? 'shield-x' : 'shield-check', 690, 560, 78, bad ? T.bad : T.good);
+      VK.text(bad ? "can't check" : 'checks', 690, 690, { size: 38, weight: 700, fam: HEAD, color: bad ? T.bad : T.good });
+      VK.text('if the tower is real', 690, 734, { size: 30, weight: 500, fam: BODY, color: T.sub });
+    });
+    VK.rise(seg(lt, tTexts - 0.5, tTexts), () => {
+      VK.card(CX, 830, CW, 470, 44);
+      const cx = 540, cy = 1250;
+      VK.alpha(1, () => waves(cx - 45, cy - 110, t, T.bad, 330, 4, 0.7));
+      ctx().save(); ctx().translate(cx, cy); ctx().scale(0.7, 0.7); blasterCar(0, 0, 1, t); ctx().restore();
+      const names = ['Your Bank', 'E-wallet', 'Courier', 'Your Bank', 'Promo', 'Your Bank'];
+      names.forEach((nm, k) => {
+        const a = (200 + k * 28) * Math.PI / 180, x = cx + 300 * Math.cos(a), y = cy - 30 + 300 * Math.sin(a);
+        const kk = seg(lt, tTexts + k * 0.16, tTexts + k * 0.16 + 0.4);
+        // message flying from the car to the phone
+        if (kk > 0 && kk < 1) VK.alpha(1 - kk, () => { const mx = cx + (x - cx) * easeOut(kk), my = cy - 80 + (y - cy + 80) * easeOut(kk); VK.lucide('mail', mx, my, 40, T.bad); });
+        VK.rrect(x - 26, y - 42, 52, 86, 12, '#0B0C10', kk >= 1 ? T.bad : 'rgba(255,255,255,0.5)', 4);
+        VK.rrect(x - 19, y - 34, 38, 62, 7, kk >= 1 ? 'rgba(255,107,107,0.4)' : 'rgba(127,167,255,0.25)');
+        if (kk >= 1) VK.pop(spring(seg(lt, tTexts + k * 0.16 + 0.4, tTexts + k * 0.16 + 0.7)), x, y - 74, () => {
+          VK.font(22, 700, HEAD); const w = ctx().measureText(nm).width + 28;
+          const hi = lt >= tSender;
+          VK.rrect(-w / 2, -20, w, 40, 14, hi ? 'rgba(255,194,74,0.18)' : '#22252D', hi ? T.accent : T.border, 2);
+          VK.text(nm, 0, 1, { size: 22, weight: 700, fam: HEAD, color: hi ? T.accent : T.ink });
+        });
+      });
+      VK.alpha(seg(lt, tSender, tSender + 0.3), () => VK.pill('any sender name', 810, 1250, T.accent, 'rgba(15,16,19,0.92)', 28));
+    }, 100);
+  }
+
+  // ---------- it happened here: PNP-ACG, Oct 2025 ----------
+  function sceneReal({ p, lt, t }) {
+    VK.headline('This happened here', 'Metro Manila, October 2025', lt);
+    const tCaught = W('real', 'caught'), tMak = W('real', 'Makati'), tBgc = W('real', 'BGC'), tMoa = W('real', 'Mall');
+    VK.rise(seg(lt, 0.05, 0.55), () => {
+      VK.card(CX, 430, CW, 870, 44);
+      VK.ldisc('newspaper', 172, 512, 44, T.accent);
+      VK.text('PNP Anti-Cybercrime Group', 240, 496, { size: 36, weight: 700, fam: HEAD, align: 'left', maxW: 700 });
+      VK.text('arrests, October 2025', 240, 536, { size: 28, weight: 500, fam: BODY, color: T.sub, align: 'left' });
+      const c = ctx();
+      c.save(); c.beginPath(); c.roundRect(130, 590, 820, 470, 30); c.clip();
+      c.fillStyle = '#1E2129'; c.fillRect(130, 590, 820, 470);
+      // Manila Bay on the left, Pasig River across the top
+      c.fillStyle = '#132235';
+      c.beginPath(); c.moveTo(130, 590); c.lineTo(330, 590); c.bezierCurveTo(318, 690, 290, 760, 300, 850);
+      c.lineTo(355, 880); c.lineTo(352, 935); c.lineTo(296, 950); c.bezierCurveTo(270, 990, 262, 1030, 270, 1060); c.lineTo(130, 1060); c.closePath(); c.fill();
+      c.strokeStyle = '#132235'; c.lineWidth = 18; c.lineCap = 'round';
+      c.beginPath(); c.moveTo(318, 640); c.bezierCurveTo(470, 610, 520, 700, 640, 690); c.bezierCurveTo(760, 680, 820, 730, 950, 700); c.stroke();
+      c.save(); c.globalAlpha = 0.35; VK.text('Manila Bay', 200, 760, { size: 26, weight: 600, fam: BODY, color: '#7FA7FF' }); c.restore();
+      // route MOA -> Makati -> BGC, drawn as it is said
+      const P = { moa: [355, 905], mak: [585, 820], bgc: [770, 832] };
+      const k = seg(lt, tCaught, tMoa + 0.6);
+      c.strokeStyle = T.bad; c.lineWidth = 6; c.setLineDash([16, 12]); c.lineDashOffset = -t * 50; c.globalAlpha = 0.9;
+      const path = new Path2D(`M${P.moa} Q470 960 ${P.mak} T${P.bgc} Q860 950 700 990 T${P.moa}`);
+      c.save(); c.beginPath(); c.rect(130, 590, 140 + 680 * k, 470); c.clip(); c.stroke(path); c.restore();
+      c.setLineDash([]); c.globalAlpha = 1;
+      [['mak', 'Makati', tMak], ['bgc', 'BGC', tBgc], ['moa', 'Mall of Asia', tMoa]].forEach(([key, label, tt]) => {
+        const [x, y] = P[key], kk = seg(lt, tt - 0.1, tt + 0.3);
+        VK.pop(spring(kk), x, y, () => {
+          VK.lucide('map-pin', 0, -30, 64, T.accent, { sw: 2.2 });
+          VK.text(label, 0, 34, { size: 28, weight: 700, fam: HEAD, color: T.ink });
+        });
+      });
+      c.restore();
+      VK.rise(seg(lt, tCaught - 0.1, tCaught + 0.4), () => {
+        VK.rrect(130, 1090, 820, 170, 30, 'rgba(255,107,107,0.10)', 'rgba(255,107,107,0.5)', 2);
+        VK.text('2', 215, 1176, { size: 120, weight: 700, fam: HEAD, color: T.bad });
+        VK.text('drivers caught', 300, 1150, { size: 42, weight: 700, fam: HEAD, align: 'left' });
+        VK.text('fake towers in their cars', 300, 1202, { size: 32, weight: 500, fam: BODY, color: T.sub, align: 'left' });
+      }, 80);
+      VK.alpha(seg(lt, tCaught + 0.3, tCaught + 0.6), () => VK.text('Source: PNP-ACG via GMA News, Oct 20, 2025', 540, 1280, { size: 22, weight: 500, fam: BODY, color: T.sub }));
+    });
+  }
+
+  // ---------- the thread is not proof ----------
+  function sceneProof({ lt }) {
+    VK.headline("Your bank's thread is not proof", '', lt, 0.12, { size: 70 });
+    const tNot = W('proof', 'not'), tBanks = W('proof', 'Banks', 7), tNever = W('proof', 'never'), tOpen = W('proof', 'Open');
+    const c = ctx();
+    VK.rise(seg(lt, 0.05, 0.5), () => {
+      c.save(); c.translate(314, 400); c.scale(0.78, 0.78);
+      c.beginPath(); c.rect(-80, -80, PW + 160, 926); c.clip(); // bottom hides behind the first card
+      phoneThread({ net: '4G', newK: 1, labels: 0, scamLabel: 0, redBorder: 1, strike: seg(lt, tNever, tNever + 0.4) });
+      c.restore();
+    });
+    stamp('NOT PROOF', 540, 880, T.bad, seg(lt, tNot, tNot + 0.35), -0.12, 64);
+    VK.rise(seg(lt, tBanks, tBanks + 0.4), () => {
+      VK.card(CX, 1046, CW, 124, 36);
+      VK.ldisc('landmark', 160, 1108, 38, T.accent);
+      VK.text("Banks don't send links by text", 220, 1094, { size: 38, weight: 700, fam: HEAD, align: 'left', maxW: 740 });
+      VK.text('Bangko Sentral rule, since 2022', 220, 1138, { size: 26, weight: 500, fam: BODY, color: T.sub, align: 'left' });
+    }, 80);
+    VK.rise(seg(lt, tOpen, tOpen + 0.4), () => {
+      VK.card(CX, 1190, CW, 120, 36);
+      VK.ldisc('smartphone', 160, 1250, 38, T.good);
+      VK.text("Open your bank's app yourself", 220, 1250, { size: 38, weight: 700, fam: HEAD, align: 'left', maxW: 740 });
+      const k = seg(lt, tOpen + 0.4, tOpen + 1.2);
+      if (k > 0 && k < 1) VK.alpha(1 - k, () => VK.rrect(160 - 70 * k - 38, 1250 - 70 * k - 38, 76 + 140 * k, 76 + 140 * k, 38 + 70 * k, null, T.good, 4));
+    }, 80);
+  }
+
+  // ---------- turn off 2G ----------
+  function toggle(x, y, on) {
+    // on: 0..1 (animated)
+    const col = on > 0.5 ? T.good : '#4A4E58';
+    VK.rrect(x - 60, y - 32, 120, 64, 32, col);
+    VK.rrect(x - 52 + 56 * on, y - 26, 52, 52, 26, '#FFFFFF');
+  }
+  function sceneAction({ lt }) {
+    VK.headline('Turn off 2G', 'menu names differ by phone', lt);
+    const tBlock = W('action', 'block'), tIph = W('action', 'iPhone'), tLock = W('action', 'Lockdown'), tLimits = W('action', 'limits');
+    VK.rise(seg(lt, 0.05, 0.5), () => {
+      VK.card(CX, 410, CW, 450, 44);
+      VK.ldisc('smartphone', 190, 486, 48, T.good);
+      VK.text('Android', 266, 468, { size: 50, weight: 700, fam: HEAD, align: 'left' });
+      VK.text('Settings › Network & internet › SIMs', 266, 514, { size: 30, weight: 500, fam: BODY, color: T.sub, align: 'left', maxW: 680 });
+      VK.rrect(130, 560, 820, 104, 26, '#121318', T.border, 2);
+      VK.text('Allow 2G', 170, 612, { size: 42, weight: 700, fam: HEAD, align: 'left' });
+      toggle(870, 612, 1 - easeInOut(seg(lt, tBlock, tBlock + 0.3)));
+      VK.rrect(130, 678, 820, 104, 26, '#121318', T.border, 2);
+      VK.text('Android 16:', 170, 712, { size: 26, weight: 600, fam: BODY, color: T.sub, align: 'left' });
+      VK.text('2G network protection', 170, 748, { size: 36, weight: 700, fam: HEAD, align: 'left', maxW: 600 });
+      toggle(870, 730, easeInOut(seg(lt, tBlock + 0.25, tBlock + 0.55)));
+      VK.text('Samsung: Connections › Mobile networks › Allow 2G service', 130, 822, { size: 27, weight: 500, fam: BODY, color: T.sub, align: 'left', maxW: 820 });
+    });
+    VK.rise(seg(lt, tIph - 0.2, tIph + 0.3), () => {
+      VK.card(CX, 890, CW, 400, 44);
+      VK.ldisc('smartphone', 190, 966, 48, T.accent2);
+      VK.text('iPhone', 266, 948, { size: 50, weight: 700, fam: HEAD, align: 'left' });
+      VK.text('Settings › Privacy & Security', 266, 994, { size: 30, weight: 500, fam: BODY, color: T.sub, align: 'left', maxW: 680 });
+      VK.rrect(130, 1040, 820, 110, 26, '#121318', T.border, 2);
+      VK.text('Lockdown Mode', 170, 1095, { size: 42, weight: 700, fam: HEAD, align: 'left' });
+      toggle(870, 1095, easeInOut(seg(lt, tLock, tLock + 0.3)));
+      VK.alpha(seg(lt, tLimits - 0.1, tLimits + 0.2), () => {
+        VK.lucide('triangle-exclamation-point', 150, 1218, 40, T.accent);
+        VK.text('Turns off 2G, but limits other features', 190, 1218, { size: 30, weight: 600, fam: BODY, color: T.accent, align: 'left', maxW: 760 });
+      });
+    }, 100);
+  }
+
+  // ---------- the question ----------
+  function sceneAsk({ lt }) {
+    VK.pop(spring(seg(lt, 0, 0.45)), 540, 640, () => VK.ldisc('message-square-exclamation-point', 0, 0, 120, T.accent));
+    VK.wordsIn('Has a scam text', 540, 920, 84, lt, 0.1, { align: 'center' });
+    VK.wordsIn('ever landed in your', 540, 1020, 84, lt, W('ask', 'ever') - 0.1, { align: 'center' });
+    VK.wordsIn('bank or GCash messages?', 540, 1120, 84, lt, W('ask', 'bank') - 0.1, { align: 'center', color: T.accent, maxW: 940 });
+  }
+
+  const S = (layout, draw) => ({ layout, draw });
+  VK.start({
+    cues: CUES, theme: 'v2', noCaptions: ['hook', 'ask', 'outro'], lead: 0.35,
+    scenes: { hook: S('hook', sceneHook), tower: S('street', sceneTower), fake: S('street', sceneFake), twog: S('twog', sceneTwoG),
+      real: S('real', sceneReal), proof: S('proof', sceneProof), action: S('action', sceneAction), ask: S('ask', sceneAsk),
+      outro: S('outro', VK.sceneOutro) },
+    sfx: {
+      transitions: 'swish',
+      events: [
+        { cue: 'hook', at: 0.0, kind: 'ding' },
+        { cue: 'hook', word: 'scam', kind: 'pop', gain: 0.8 },
+        { cue: 'hook', word: 'sent', kind: 'whoosh', gain: 0.8 },
+        { cue: 'fake', word: 'car', shift: -0.6, kind: 'whoosh' },
+        { cue: 'fake', word: 'switch', kind: 'pop' }, { cue: 'fake', word: 'switch', shift: 0.16, kind: 'pop' },
+        { cue: 'fake', word: 'switch', shift: 0.32, kind: 'pop' }, { cue: 'fake', word: 'switch', shift: 0.48, kind: 'pop' },
+        { cue: 'twog', word: '2G', kind: 'glitch' },
+        { cue: 'twog', word: 'texts', shift: 0.4, kind: 'ping' }, { cue: 'twog', word: 'texts', shift: 0.72, kind: 'ping', gain: 0.8 },
+        { cue: 'twog', word: 'texts', shift: 1.04, kind: 'ping', gain: 0.6 },
+        { cue: 'real', word: 'caught', kind: 'thump', gain: 0.8 },
+        { cue: 'proof', word: 'not', kind: 'thump' },
+        { cue: 'proof', word: 'never', kind: 'tick' },
+        { cue: 'action', word: 'block', kind: 'tick' }, { cue: 'action', word: 'block', shift: 0.25, kind: 'tick' },
+        { cue: 'action', word: 'Lockdown', kind: 'tick' },
+        { cue: 'outro', at: 0.05, kind: 'pop', gain: 0.7 },
+      ],
+    },
+  });
+  window.SIM.cover = VK.cueStart('tower') - 0.1;
+}
+if (new URLSearchParams(location.search).get('video') === '1') initVideo(); else initInteractive();
+})();
+</script>
+</body>
+</html>

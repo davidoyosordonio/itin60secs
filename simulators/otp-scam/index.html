@@ -1,0 +1,337 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Never Share Your OTP · IT in 60 Seconds</title>
+<meta name="description" content="A caller says they're from your bank and asks for the code you just got. Learn why that code is the last lock on your account, and practice spotting the scam.">
+<style>
+  :root {
+    --bg: #070b14; --bg2: #0e1830; --card: #111c33; --field: #0a1224; --line: #22314f;
+    --text: #eef3ff; --dim: #93a1c3; --cyan: #38d9ff; --green: #39ff88; --red: #ff3b5c; --yellow: #ffd23f;
+    --radius: 16px;
+  }
+  * { box-sizing: border-box; }
+  html { color-scheme: dark; background: var(--bg2); }
+  body { margin: 0; background: linear-gradient(180deg, var(--bg), var(--bg2)) fixed; color: var(--text);
+    font: 16px/1.5 "Segoe UI", Inter, Roboto, system-ui, sans-serif; }
+  main { max-width: 760px; margin: 0 auto; padding: 32px 16px 48px; }
+  .brand { margin: 0 0 8px; color: var(--cyan); font-weight: 800; letter-spacing: .12em; text-transform: uppercase; font-size: 13px; }
+  h1 { margin: 0 0 8px; font-size: clamp(28px, 6vw, 40px); line-height: 1.15; }
+  h2 { margin: 0 0 8px; font-size: 20px; }
+  .lead { margin: 0 0 24px; color: var(--dim); }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 20px; margin: 0 0 16px; }
+  .scenario { font-size: 19px; background: var(--field); border: 1px solid var(--line); border-radius: 12px; padding: 16px; margin: 8px 0 12px; }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; }
+  button { font: inherit; color: inherit; padding: 12px 18px; border-radius: 12px; border: 1px solid var(--line); background: #16233f; cursor: pointer; font-weight: 800; }
+  button.share { border-color: var(--red); }
+  button.keep { border-color: var(--green); }
+  button:focus-visible { outline: 2px solid var(--cyan); outline-offset: 2px; }
+  .feedback { margin: 12px 0 0; min-height: 3em; }
+  .good { color: var(--green); } .bad { color: var(--red); }
+  .progress { color: var(--dim); font-size: 14px; }
+  ul { margin: 0; padding-left: 20px; } li { margin: 6px 0; }
+  footer { color: var(--dim); font-size: 13px; }
+  a { color: var(--cyan); }
+
+  #stage { display: none; }
+  body.video { background: #000; display: grid; place-items: center; min-height: 100vh; overflow: hidden; }
+  body.video main { display: none; }
+  body.video #stage { display: block; width: min(100vw, calc(100vh * 9 / 16)); height: auto; aspect-ratio: 9 / 16; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <p class="brand">IT in 60 Seconds</p>
+    <h1>"I'm from your bank. What's the code?"</h1>
+    <p class="lead">An OTP (one-time PIN) is sent when someone tries to log in or move money from your account. If a caller asks for it, they are the one trying.</p>
+  </header>
+
+  <section class="card">
+    <h2>Share the code, or keep it?</h2>
+    <p class="progress" id="progress"></p>
+    <p class="scenario" id="scenario"></p>
+    <div class="row">
+      <button id="share" class="share" type="button">Share the code</button>
+      <button id="keep" class="keep" type="button">Keep it to myself</button>
+    </div>
+    <p id="feedback" class="feedback" aria-live="polite"></p>
+    <button id="next" type="button" hidden>Next situation</button>
+  </section>
+
+  <section class="card">
+    <h2>Remember</h2>
+    <ul>
+      <li>Real banks never call, text, or email to ask for your OTP.</li>
+      <li>The code is the last lock: the caller may already have your password or card number.</li>
+      <li>Rushing you ("your account will be blocked, act now") is part of the trick.</li>
+      <li>Hang up. Call the number on the back of your card, or open your bank's app yourself.</li>
+    </ul>
+  </section>
+
+  <footer>
+    <p>Bangko Sentral ng Pilipinas, BPI, BDO and Metrobank all say they never ask for your OTP by call, text, or email.</p>
+    <p><a href="?video=1">Watch the video version</a></p>
+  </footer>
+</main>
+
+<canvas id="stage" width="1080" height="1920" aria-label="OTP scam animation"></canvas>
+
+<script src="../shared/video-kit.js"></script>
+<script>
+(() => {
+'use strict';
+const $ = s => document.querySelector(s);
+
+// ============ interactive mode ============
+const SITUATIONS = [
+  { text: 'You open your bank app yourself and log in. A text with a code arrives, and the app asks for it.', share: true,
+    why: 'Fine: you started this login, and you type the code into the official app yourself. Never read it out to a person.' },
+  { text: 'Someone calls: "I\'m from your bank. Your account will be blocked. Read me the code we just sent."', share: false,
+    why: 'Scam. Real banks never ask for your OTP. The caller is the one trying to get in. Hang up.' },
+  { text: 'A text says: "Unusual transfer detected. Reply with your OTP to cancel it."', share: false,
+    why: 'Scam. Banks never ask you to send your OTP back. Open your bank\'s app yourself, or call the number on your card.' },
+  { text: 'A "delivery rider" says they need the code just sent to your phone to confirm your parcel.', share: false,
+    why: 'Scam. That code can open an account in your name, like your bank or e-wallet. Never share it.' },
+  { text: 'You get an OTP text, but you did not try to log in or pay for anything.', share: false,
+    why: 'Someone may be trying to get into your account. Do not share it. Change your password and call your bank using the number on your card.' },
+];
+function initInteractive() {
+  let i = 0, score = 0;
+  const fb = $('#feedback'), next = $('#next');
+  function show() {
+    $('#progress').textContent = `Situation ${i + 1} of ${SITUATIONS.length}`;
+    $('#scenario').textContent = SITUATIONS[i].text;
+    fb.textContent = ''; fb.className = 'feedback'; next.hidden = true;
+    $('#share').disabled = false; $('#keep').disabled = false;
+  }
+  function answer(share) {
+    const s = SITUATIONS[i], right = share === s.share;
+    if (right) score++;
+    fb.textContent = (right ? 'Right. ' : 'Careful. ') + s.why;
+    fb.className = 'feedback ' + (right ? 'good' : 'bad');
+    $('#share').disabled = true; $('#keep').disabled = true;
+    next.hidden = false;
+    next.textContent = i < SITUATIONS.length - 1 ? 'Next situation' : `Done: ${score} of ${SITUATIONS.length}. Start again`;
+  }
+  $('#share').addEventListener('click', () => answer(true));
+  $('#keep').addEventListener('click', () => answer(false));
+  next.addEventListener('click', () => { if (i < SITUATIONS.length - 1) i++; else { i = 0; score = 0; } show(); });
+  show();
+}
+
+// ============ video mode (?video=1) ============
+function initVideo() {
+  const VK = window.VideoKit;
+  const { COL, seg, easeOut, easeInOut, easeBack, clamp } = VK;
+  const CODE = '482 917';   // example code, not a real one
+
+  const CUES = [
+    { id: 'hook', d: 4.4, say: "Someone says they're from your bank, and asks for the code you just got. Hang up.",
+      cap: "Someone says they're from your bank, and asks for the code you just got. Hang up." },
+    { id: 'what', d: 6.0, say: "That code is a one-time pin, or O-T-P. It's sent when someone tries to log in, or move money, from your account.",
+      cap: "That code is a one-time PIN, or OTP. It's sent when someone tries to log in, or move money, from your account." },
+    { id: 'trying', d: 4.6, say: 'The caller is the one trying, right now. They may already have your password.',
+      cap: 'The caller is the one trying, right now. They may already have your password.' },
+    { id: 'lock', d: 3.8, say: "Your code is the last lock. Read it out, and they're in.",
+      cap: "Your code is the last lock. Read it out, and they're in." },
+    { id: 'pressure', d: 5.0, say: "They'll rush you: your account will be blocked, act now. The rush is the trick.",
+      cap: "They'll rush you: your account will be blocked, act now. The rush is the trick." },
+    { id: 'rule', d: 3.8, say: 'Real banks never call, text, or email to ask for your O-T-P.',
+      cap: 'Real banks never call, text, or email to ask for your OTP.' },
+    { id: 'tip', d: 5.4, say: "Hang up. Then call the number on the back of your card, or open your bank's app yourself.",
+      cap: "Hang up. Then call the number on the back of your card, or open your bank's app yourself." },
+    { id: 'lesson', d: 3.8, say: 'Nobody needs your O-T-P but you. Not even bank staff.',
+      cap: 'Nobody needs your OTP but you. Not even bank staff.' },
+    { id: 'outro', d: 2.6, say: 'Follow for more IT in sixty seconds.', cap: 'Follow for more IT in 60 seconds.' },
+  ];
+
+  // ---------- drawing helpers ----------
+  function phone(x, y, w, h) {
+    VK.rrect(x, y, w, h, 56, '#0b1426', COL.dim, 6);
+    VK.rrect(x + w / 2 - 60, y + 18, 120, 22, 11, '#1b2740');
+    const s = { x: x + 22, y: y + 56, w: w - 44, h: h - 84 };
+    VK.rrect(s.x, s.y, s.w, s.h, 30, '#0f1d36');
+    return s;
+  }
+  function smsBanner(x, y, w, k = 1) {
+    VK.alpha(k, () => {
+      VK.rrect(x, y, w, 150, 24, 'rgba(238,243,255,0.96)');
+      VK.text('YOUR BANK', x + 26, y + 36, { size: 26, weight: 900, align: 'left', color: '#1b4fd1' });
+      VK.text('Your OTP is', x + 26, y + 78, { size: 28, weight: 700, align: 'left', color: '#18233b' });
+      VK.text(CODE, x + 26, y + 118, { size: 40, weight: 900, align: 'left', mono: true, color: '#18233b' });
+      if (w >= 420) VK.text('never share it', x + w - 22, y + 118, { size: 22, weight: 700, align: 'right', color: '#c0263f' });
+    });
+  }
+  function check(x, y, s, color) {
+    const ctx = VK.ctx;
+    ctx.save(); ctx.strokeStyle = color; ctx.lineWidth = s * 0.22; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    ctx.beginPath(); ctx.moveTo(x - s * 0.45, y); ctx.lineTo(x - s * 0.12, y + s * 0.35); ctx.lineTo(x + s * 0.5, y - s * 0.35); ctx.stroke(); ctx.restore();
+  }
+  function handset(x, y, s, color) {
+    const ctx = VK.ctx;
+    ctx.save(); ctx.translate(x, y); ctx.rotate(Math.PI * 0.75); ctx.strokeStyle = color; ctx.lineWidth = s * 0.3; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.arc(0, 0, s * 0.55, Math.PI * 1.2, Math.PI * 1.8); ctx.stroke(); ctx.restore();
+  }
+  function callButtons(s, t) {
+    const y = s.y + s.h - 110, pulse = 1 + 0.06 * Math.sin(t * 8);
+    VK.pop(1, s.x + s.w * 0.27, y, () => { VK.ctx.fillStyle = COL.red; VK.ctx.beginPath(); VK.ctx.arc(0, 0, 52, 0, Math.PI * 2); VK.ctx.fill(); handset(0, 6, 60, '#fff'); });
+    VK.pop(pulse, s.x + s.w * 0.73, y, () => { VK.ctx.fillStyle = '#22c55e'; VK.ctx.beginPath(); VK.ctx.arc(0, 0, 52, 0, Math.PI * 2); VK.ctx.fill(); handset(0, -4, 60, '#fff'); });
+  }
+  function incomingCall(s, t) {
+    const ctx = VK.ctx;
+    ctx.fillStyle = 'rgba(141,155,189,0.35)'; ctx.beginPath(); ctx.arc(s.x + s.w / 2, s.y + 320, 70, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = 'rgba(238,243,255,0.8)'; ctx.beginPath(); ctx.arc(s.x + s.w / 2, s.y + 300, 26, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(s.x + s.w / 2, s.y + 360, 44, 26, 0, Math.PI, 0); ctx.fill();
+    VK.text('Unknown number', s.x + s.w / 2, s.y + 435, { size: 38, weight: 900 });
+    VK.text('incoming call', s.x + s.w / 2, s.y + 485, { size: 28, color: COL.dim });
+    callButtons(s, t);
+  }
+  function laptop(x, y, w, h) {
+    VK.rrect(x, y, w, h, 20, '#0b1426', COL.dim, 5);
+    const ctx = VK.ctx; ctx.fillStyle = COL.dim;
+    ctx.beginPath(); ctx.moveTo(x - 40, y + h + 8); ctx.lineTo(x + w + 40, y + h + 8); ctx.lineTo(x + w + 10, y + h + 40); ctx.lineTo(x - 10, y + h + 40); ctx.closePath(); ctx.fill();
+    return { x: x + 20, y: y + 20, w: w - 40, h: h - 40 };
+  }
+  function padlock(x, y, s, open) {
+    const ctx = VK.ctx, lift = open * s * 0.35;
+    ctx.save(); ctx.strokeStyle = open > 0.5 ? COL.red : COL.yellow; ctx.lineWidth = s * 0.14; ctx.lineCap = 'round';
+    ctx.translate(x + s * 0.32, y - s * 0.12 - lift); ctx.rotate(-0.6 * open); ctx.translate(-(x + s * 0.32), -(y - s * 0.12 - lift));
+    ctx.beginPath(); ctx.arc(x, y - s * 0.12 - lift, s * 0.32, Math.PI, 0); ctx.lineTo(x + s * 0.32, y + s * 0.1 - lift); ctx.moveTo(x - s * 0.32, y - s * 0.12 - lift); ctx.lineTo(x - s * 0.32, y + s * 0.1 - lift); ctx.stroke();
+    ctx.restore();
+    VK.rrect(x - s * 0.5, y, s, s * 0.78, s * 0.12, open > 0.5 ? COL.red : COL.yellow);
+    ctx.fillStyle = COL.dark; ctx.beginPath(); ctx.arc(x, y + s * 0.32, s * 0.09, 0, Math.PI * 2); ctx.fill();
+    ctx.fillRect(x - s * 0.035, y + s * 0.32, s * 0.07, s * 0.22);
+  }
+  function shield(x, y, s, color) {
+    const ctx = VK.ctx;
+    ctx.fillStyle = color; ctx.beginPath();
+    ctx.moveTo(x, y - s * 0.55); ctx.lineTo(x + s * 0.45, y - s * 0.38); ctx.lineTo(x + s * 0.42, y + s * 0.08);
+    ctx.quadraticCurveTo(x + s * 0.3, y + s * 0.42, x, y + s * 0.6); ctx.quadraticCurveTo(x - s * 0.3, y + s * 0.42, x - s * 0.42, y + s * 0.08);
+    ctx.lineTo(x - s * 0.45, y - s * 0.38); ctx.closePath(); ctx.fill();
+  }
+  function bankCard(x, y, s) {
+    VK.rrect(x - s * 0.7, y - s * 0.44, s * 1.4, s * 0.88, s * 0.1, '#2b4c8c');
+    VK.ctx.fillStyle = '#0b1426'; VK.ctx.fillRect(x - s * 0.7, y - s * 0.26, s * 1.4, s * 0.18);
+    VK.rrect(x - s * 0.55, y + s * 0.08, s * 0.7, s * 0.1, 4, 'rgba(238,243,255,0.6)');
+    VK.rrect(x - s * 0.55, y + s * 0.24, s * 0.45, s * 0.08, 4, 'rgba(238,243,255,0.35)');
+  }
+  function keyIcon(x, y, s, color) {
+    const ctx = VK.ctx;
+    ctx.save(); ctx.strokeStyle = color; ctx.lineWidth = s * 0.12; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.arc(x - s * 0.35, y, s * 0.25, 0, Math.PI * 2); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(x - s * 0.1, y); ctx.lineTo(x + s * 0.6, y); ctx.moveTo(x + s * 0.4, y); ctx.lineTo(x + s * 0.4, y + s * 0.2);
+    ctx.moveTo(x + s * 0.55, y); ctx.lineTo(x + s * 0.55, y + s * 0.15); ctx.stroke(); ctx.restore();
+  }
+  function bubble(x, y, w, str, color, k) {
+    VK.alpha(k, () => {
+      VK.rrect(x, y, w, 110, 30, COL.panel, color, 4);
+      VK.text(str, x + 30, y + 55, { size: 42, weight: 900, align: 'left', color, maxW: w - 60 });
+    });
+  }
+
+  function sceneHook({ t, lt, p }) {
+    VK.pop(easeBack(seg(lt, -0.1, 0.2)), 540, 380, () => VK.text('"I\'M FROM YOUR BANK."', 0, 0, { size: 72, weight: 900, maxW: 960 }));
+    VK.pop(easeBack(seg(lt, 0.25, 0.55)), 540, 470, () => VK.text('NEVER GIVE THEM THIS CODE', 0, 0, { size: 60, weight: 900, color: COL.yellow, maxW: 960 }));
+    const s = phone(300, 560, 480, 760);
+    incomingCall(s, t);
+    smsBanner(s.x + 14, s.y + 24, s.w - 28, easeOut(seg(lt, 0.4, 0.7)));
+    const ctx = VK.ctx;
+    VK.pop(easeBack(seg(p, 0.86, 0.95)), 540, 1000, () => {
+      ctx.rotate(-0.1);
+      VK.rrect(-270, -85, 540, 170, 24, 'rgba(6,16,28,0.92)', COL.red, 10);
+      VK.text('HANG UP', 0, 6, { size: 112, weight: 900, color: COL.red });
+    });
+  }
+  function sceneWhat({ p }) {
+    VK.pop(easeBack(seg(p, 0, 0.1)), 540, 400, () => VK.text('OTP', 0, 0, { size: 150, weight: 900, color: COL.yellow }));
+    VK.alpha(seg(p, 0.05, 0.15), () => VK.text('= ONE-TIME PIN', 540, 510, { size: 60, weight: 900 }));
+    smsBanner(140, 600, 800, easeOut(seg(p, 0.1, 0.22)));
+    VK.alpha(seg(p, 0.42, 0.52), () => VK.text('sent when someone tries to', 540, 860, { size: 44, weight: 800, color: COL.dim }));
+    VK.pop(easeBack(seg(p, 0.55, 0.65)), 320, 990, () => VK.pill('LOG IN', 0, 0, COL.cyan, 'rgba(6,16,28,0.92)', 52));
+    VK.pop(easeBack(seg(p, 0.68, 0.78)), 760, 990, () => VK.pill('MOVE MONEY', 0, 0, COL.cyan, 'rgba(6,16,28,0.92)', 52));
+  }
+  function sceneTrying({ t, p }) {
+    VK.text('THE CALLER IS TRYING', 540, 380, { size: 70, weight: 900, color: COL.red, maxW: 960 });
+    VK.text('RIGHT NOW', 540, 470, { size: 60, weight: 900, color: COL.red });
+    VK.text('THE CALLER', 300, 590, { size: 36, weight: 900, color: COL.red });
+    const L = laptop(60, 630, 480, 360);
+    VK.text('YOUR BANK: LOG IN', L.x + 20, L.y + 40, { size: 28, weight: 900, align: 'left', color: COL.cyan });
+    VK.rrect(L.x + 20, L.y + 80, L.w - 40, 70, 12, 'rgba(141,155,189,0.15)');
+    VK.text('password  ********', L.x + 40, L.y + 115, { size: 28, weight: 800, align: 'left', mono: true });
+    VK.alpha(seg(p, 0.55, 0.65), () => check(L.x + L.w - 60, L.y + 115, 40, COL.green));
+    VK.rrect(L.x + 20, L.y + 175, L.w - 40, 70, 12, 'rgba(255,210,63,0.12)', COL.yellow, 3);
+    const cursor = Math.floor(t * 2) % 2 ? '_' : ' ';
+    VK.text(`OTP  ${cursor}`, L.x + 40, L.y + 210, { size: 30, weight: 900, align: 'left', mono: true, color: COL.yellow });
+    VK.text('YOU', 850, 560, { size: 36, weight: 900, color: COL.green });
+    const s = phone(700, 600, 300, 520);
+    smsBanner(s.x + 6, s.y + 20, s.w - 12, easeOut(seg(p, 0.15, 0.3)));
+    VK.alpha(seg(p, 0.6, 0.72), () => VK.text('they may have your password', 300, 1090, { size: 36, weight: 800, color: COL.dim }));
+  }
+  function sceneLock({ p }) {
+    VK.pop(easeBack(seg(p, 0, 0.12)), 540, 400, () => VK.text('THE LAST LOCK', 0, 0, { size: 96, weight: 900, color: COL.yellow }));
+    const open = easeOut(seg(p, 0.66, 0.8));
+    padlock(540, 700, 300, open);
+    const fly = easeInOut(seg(p, 0.4, 0.66));
+    if (fly < 1) VK.text(CODE, 540, 1180 - (1180 - 800) * fly, { size: 80 - 40 * fly, weight: 900, mono: true, color: COL.yellow });
+    VK.pop(easeBack(seg(p, 0.78, 0.9)), 540, 1150, () => VK.text("THEY'RE IN", 0, 0, { size: 110, weight: 900, color: COL.red }));
+  }
+  function scenePressure({ t, p }) {
+    const ctx = VK.ctx, left = Math.max(0, 59 - Math.floor(p * 12));
+    VK.alpha(seg(p, 0, 0.08), () => {
+      ctx.lineWidth = 14; ctx.strokeStyle = 'rgba(255,59,92,0.25)'; ctx.beginPath(); ctx.arc(540, 470, 100, 0, Math.PI * 2); ctx.stroke();
+      ctx.strokeStyle = COL.red; ctx.beginPath(); ctx.arc(540, 470, 100, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * (left / 60)); ctx.stroke();
+      VK.text(`0:${String(left).padStart(2, '0')}`, 540, 472, { size: 52, weight: 900, mono: true, color: COL.red });
+    });
+    bubble(90, 640, 900, 'Your account will be blocked!', COL.red, easeOut(seg(p, 0.12, 0.24)));
+    bubble(90, 790, 620, 'Act now!', COL.orange, easeOut(seg(p, 0.42, 0.52)));
+    VK.pop(easeBack(seg(p, 0.65, 0.78)), 540, 1080, () => VK.text('THE RUSH IS THE TRICK', 0, 0, { size: 76, weight: 900, color: COL.yellow, maxW: 960 }));
+  }
+  function sceneRule({ p }) {
+    VK.pop(easeBack(seg(p, 0, 0.15)), 540, 560, () => { shield(0, 0, 280, COL.green); check(0, 10, 110, COL.dark); });
+    VK.alpha(seg(p, 0.05, 0.15), () => VK.text('REAL BANKS NEVER', 540, 830, { size: 80, weight: 900 }));
+    VK.alpha(seg(p, 0.3, 0.42), () => VK.text('CALL, TEXT, OR EMAIL', 540, 935, { size: 70, weight: 900, color: COL.cyan, maxW: 960 }));
+    VK.alpha(seg(p, 0.6, 0.72), () => VK.text('TO ASK FOR YOUR OTP', 540, 1040, { size: 70, weight: 900, color: COL.yellow, maxW: 960 }));
+    VK.alpha(seg(p, 0.75, 0.85), () => VK.text('the BSP and major PH banks say this', 540, 1140, { size: 34, color: COL.dim }));
+  }
+  function step(y, n, label, icon, k) {
+    VK.alpha(k, () => {
+      VK.rrect(90, y - 95, 900, 190, 30, COL.panel, COL.line, 3);
+      VK.ctx.fillStyle = COL.yellow; VK.ctx.beginPath(); VK.ctx.arc(170, y, 44, 0, Math.PI * 2); VK.ctx.fill();
+      VK.text(String(n), 170, y + 3, { size: 54, weight: 900, color: COL.dark });
+      icon(300, y);
+      VK.text(label[0], 390, y - (label[1] ? 28 : 0), { size: 50, weight: 900, align: 'left', maxW: 580 });
+      if (label[1]) VK.text(label[1], 390, y + 34, { size: 40, weight: 800, align: 'left', color: COL.dim, maxW: 580 });
+    });
+  }
+  function sceneTip({ p }) {
+    step(470, 1, ['HANG UP'], (x, y) => { VK.ctx.fillStyle = COL.red; VK.ctx.beginPath(); VK.ctx.arc(x, y, 46, 0, Math.PI * 2); VK.ctx.fill(); handset(x, y + 6, 54, '#fff'); },
+      easeOut(seg(p, 0.02, 0.1)));
+    step(720, 2, ['CALL THE NUMBER', 'on the back of your card'], (x, y) => bankCard(x, y, 90), easeOut(seg(p, 0.25, 0.35)));
+    step(970, 3, ["OR OPEN YOUR BANK'S", 'app yourself'], (x, y) => { VK.rrect(x - 30, y - 52, 60, 104, 12, '#0b1426', COL.cyan, 4); }, easeOut(seg(p, 0.62, 0.72)));
+  }
+  function sceneLesson({ p }) {
+    VK.pop(easeBack(seg(p, 0, 0.15)), 540, 600, () => keyIcon(0, 0, 340, COL.yellow));
+    VK.alpha(seg(p, 0.05, 0.15), () => VK.text('NOBODY NEEDS YOUR OTP', 540, 850, { size: 70, weight: 900, maxW: 960 }));
+    VK.pop(easeBack(seg(p, 0.25, 0.38)), 540, 960, () => VK.text('BUT YOU', 0, 0, { size: 110, weight: 900, color: COL.yellow }));
+    VK.alpha(seg(p, 0.55, 0.65), () => VK.text('not even bank staff', 540, 1080, { size: 48, weight: 800, color: COL.dim }));
+  }
+
+  const S = (layout, draw) => ({ layout, draw });
+  VK.start({
+    cues: CUES, cover: 1.3, noCaptions: ['hook'],
+    scenes: {
+      hook: S('hook', sceneHook), what: S('what', sceneWhat), trying: S('trying', sceneTrying), lock: S('lock', sceneLock),
+      pressure: S('pressure', scenePressure), rule: S('rule', sceneRule), tip: S('tip', sceneTip), lesson: S('lesson', sceneLesson),
+      outro: S('outro', VK.sceneOutro),
+    },
+  });
+  window.OTP_STATS = { exampleCode: CODE, cues: CUES.length };
+}
+
+if (new URLSearchParams(location.search).get('video') === '1') initVideo(); else initInteractive();
+})();
+</script>
+</body>
+</html>

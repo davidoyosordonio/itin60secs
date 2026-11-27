@@ -1,0 +1,253 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>QR sticker scam · IT in 60 Seconds</title>
+<meta name="description" content="Someone sticks their own QR code over a store's real one, and your payment goes to them. Read the name on the screen before you tap Pay.">
+<style>
+  :root { --bg: #0F1013; --card: #181A20; --line: rgba(255,255,255,0.08); --ink: #F4F2EE; --sub: #9A9EA8; --accent: #FFC24A; --radius: 18px; }
+  * { box-sizing: border-box; } html { color-scheme: dark; background: var(--bg); }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 17px/1.55 "Segoe UI Variable Text", "Segoe UI", Inter, Roboto, system-ui, sans-serif; }
+  main { max-width: 760px; margin: 0 auto; padding: 32px 16px 48px; }
+  .brand { margin: 0 0 8px; color: var(--accent); font: 600 14px Bahnschrift, "Segoe UI", sans-serif; letter-spacing: .06em; }
+  h1, h2 { font-family: Bahnschrift, "Segoe UI", sans-serif; font-weight: 700; }
+  h1 { margin: 0 0 8px; font-size: clamp(28px, 6vw, 40px); line-height: 1.15; } h2 { margin: 0 0 8px; font-size: 20px; }
+  .lead { margin: 0 0 24px; color: var(--sub); }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 20px; margin: 0 0 16px; }
+  ol { margin: 0; padding-left: 20px; } li { margin: 6px 0; } footer { color: var(--sub); font-size: 13px; } a { color: var(--accent); }
+  #stage { display: none; }
+  body.video { background: #000; display: grid; place-items: center; min-height: 100vh; overflow: hidden; }
+  body.video main { display: none; }
+  body.video #stage { display: block; width: min(100vw, calc(100vh * 9 / 16)); height: auto; aspect-ratio: 9 / 16; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <p class="brand">IT in 60 Seconds</p>
+    <h1>A QR sticker on top of the store's QR code</h1>
+    <p class="lead">Scammers stick their own payment QR code over a store's real one. Both look the same and your phone can't tell. The name on your payment screen can.</p>
+  </header>
+  <section class="card">
+    <h2>Before you tap Pay</h2>
+    <ol>
+      <li>Read the name on the confirmation screen. It should match the store.</li>
+      <li>A stranger's name or random letters? Stop and ask the cashier.</li>
+      <li>Report suspicious codes to the store, and to the PNP Anti-Cybercrime Group or CICC (hotline 1326).</li>
+    </ol>
+  </section>
+  <footer>
+    <p>Sources: PNP Anti-Cybercrime Group warning on fake QR codes replacing real payment codes ("quishing"), July 2026 (Daily Tribune); GCash 2026 warning to confirm merchant names before approving; Baguio police advice to check with staff. "Aling Nena's Store" is made up.</p>
+    <p><a href="?video=1">Watch the video version</a></p>
+  </footer>
+</main>
+
+<canvas id="stage" width="1080" height="1920" aria-label="QR sticker scam animation"></canvas>
+<script src="../shared/lucide-icons.js"></script>
+<script src="../shared/video-kit.js"></script>
+<script src="../shared/scam-kit.js"></script>
+<script>
+(() => {
+'use strict';
+function initVideo() {
+  const VK = window.VideoKit, SK = window.ScamKit;
+  const { seg, easeOut, easeInOut, spring } = VK;
+  const T = VK.T, BODY = VK.BODY, HEAD = VK.HEAD;
+  const ctx = () => VK.ctx;
+  const W = (id, word, from) => VK.wordTime(id, word, from);
+  const CX = 90, CW = 900, STORE = "Aling Nena's Store";
+
+  const CUES = [
+    { id: 'hook', d: 5.4, say: "You pay at the store by scanning its QR code. But someone stuck their own QR sticker on top.",
+      cap: "You pay at the store by scanning its QR code. But someone stuck their own QR sticker on top." },
+    { id: 'same', d: 4.4, say: "Both codes look the same, and your phone can't tell the difference.",
+      cap: "Both codes look the same, and your phone can't tell the difference." },
+    { id: 'money', d: 4.4, say: 'So your money goes to the scammer, and the store never gets paid.',
+      cap: 'So your money goes to the scammer, and the store never gets paid.' },
+    { id: 'real', d: 4.6, say: 'This year, police warned that fake QR codes are replacing real payment codes.',
+      cap: 'This year, police warned that fake QR codes are replacing real payment codes.' },
+    { id: 'check', d: 5.4, say: 'Before you tap Pay, read the name on the screen. It should match the store.',
+      cap: 'Before you tap Pay, read the name on the screen. It should match the store.' },
+    { id: 'stop', d: 4.0, say: "A stranger's name, or random letters? Stop, and ask the cashier.",
+      cap: "A stranger's name, or random letters? Stop, and ask the cashier." },
+    { id: 'ask', d: 2.8, say: 'Where do you scan QR codes most?', cap: 'Where do you scan QR codes most?' },
+    { id: 'outro', d: 2.6, say: 'Follow for more IT in sixty seconds.', cap: 'Follow for more IT in 60 Seconds.' },
+  ];
+
+  // a QR-like pattern (not a real code), deterministic from a seed
+  function qr(x, y, size, seed, col = '#0F1013') {
+    const c = ctx(), n = 25, m = size / n;
+    VK.rrect(x - 10, y - 10, size + 20, size + 20, 10, '#FFFFFF');
+    let s = seed;
+    c.fillStyle = col;
+    for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) {
+      const finder = (i < 8 && j < 8) || (i < 8 && j > n - 9) || (i > n - 9 && j < 8);
+      if (finder) continue;
+      s = (Math.imul(s, 1103515245) + 12345) >>> 0;
+      if ((s >>> 16) & 1) c.fillRect(x + j * m, y + i * m, m + 0.5, m + 0.5);
+    }
+    [[0, 0], [0, n - 7], [n - 7, 0]].forEach(([i, j]) => {
+      c.fillRect(x + j * m, y + i * m, 7 * m, 7 * m);
+      c.fillStyle = '#FFFFFF'; c.fillRect(x + (j + 1) * m, y + (i + 1) * m, 5 * m, 5 * m);
+      c.fillStyle = col; c.fillRect(x + (j + 2) * m, y + (i + 2) * m, 3 * m, 3 * m);
+    });
+  }
+  function standee(x, y, sticker, t) {
+    const c = ctx();
+    c.save(); c.translate(x, y);
+    c.save(); c.shadowColor = 'rgba(0,0,0,0.5)'; c.shadowBlur = 40; c.shadowOffsetY = 18;
+    VK.rrect(-210, -330, 420, 600, 30, '#FFFFFF'); c.restore();
+    VK.rrect(-210, -330, 420, 110, [30, 30, 0, 0].length ? 30 : 30, '#0B5ED7');
+    VK.rrect(-210, -260, 420, 40, 0, '#0B5ED7');
+    VK.text('Scan to pay', 0, -284, { size: 40, weight: 700, fam: HEAD, color: '#FFFFFF' });
+    qr(-150, -190, 300, 7);
+    VK.text(STORE, 0, 150, { size: 32, weight: 700, fam: BODY, color: '#0F1013' });
+    VK.text('E-wallet · Bank QR', 0, 192, { size: 24, weight: 500, fam: BODY, color: '#5A5F6A' });
+    VK.rrect(-120, 270, 240, 40, 10, '#C9CED9');
+    if (sticker > 0) {
+      const k = easeOut(sticker), sx = 260 * (1 - k), sy = -260 * (1 - k);
+      c.save(); c.translate(sx, sy); c.rotate(0.05 * (1 - k) + 0.025);
+      c.shadowColor = 'rgba(0,0,0,0.35)'; c.shadowBlur = 16; c.shadowOffsetY = 6;
+      VK.rrect(-172, -212, 344, 344, 12, '#FFFFFF'); c.shadowBlur = 0; c.shadowOffsetY = 0;
+      qr(-150, -190, 300, 991, '#141414');
+      c.fillStyle = '#E9E9E9'; c.beginPath(); c.moveTo(172, 132); c.lineTo(132, 132); c.lineTo(172, 92); c.closePath(); c.fill(); // peeled corner
+      c.restore();
+    }
+    c.restore();
+  }
+  function store(lt, t, sticker) {
+    const c = ctx();
+    VK.card(CX, 430, CW, 900, 44);
+    c.save(); c.beginPath(); c.roundRect(CX, 430, CW, 900, 44); c.clip();
+    c.fillStyle = '#2B2622'; c.fillRect(CX, 430, CW, 900);
+    // shelves with snacks
+    for (let r = 0; r < 3; r++) {
+      VK.rrect(CX, 520 + r * 150, CW, 14, 0, '#5A4636');
+      for (let k = 0; k < 9; k++) VK.rrect(CX + 30 + k * 96, 440 + r * 150, 70, 80, 8, ['#D94B4B', '#F2B53A', '#4C7BD9', '#3FA66B', '#E07A2E'][(k + r) % 5]);
+    }
+    VK.rrect(CX, 980, CW, 360, 0, '#7A5638'); VK.rrect(CX, 980, CW, 24, 0, '#9C7148');
+    c.restore();
+    standee(540, 960, sticker, t);
+  }
+  function sceneHook({ lt, t }) {
+    const tStuck = W('hook', 'stuck');
+    VK.wordsIn('Scan to pay?', 90, 300, 84, lt, 0.2);
+    VK.wordsIn('Look at the sticker.', 90, 395, 70, lt, tStuck - 0.2, { color: T.accent });
+    store(lt, t, seg(lt, tStuck - 0.1, tStuck + 0.5));
+    VK.alpha(seg(lt, tStuck + 0.6, tStuck + 0.9), () => VK.pill('sticker on top', 760, 640, T.bad, 'rgba(15,16,19,0.92)', 30));
+  }
+
+  function sceneSame({ lt }) {
+    VK.headline('Both look the same', "your phone can't tell", lt);
+    const tPhone = W('same', 'phone');
+    VK.rise(seg(lt, 0.05, 0.5), () => {
+      VK.card(CX, 430, CW, 560, 44);
+      qr(160, 520, 300, 7); qr(620, 520, 300, 991, '#141414');
+      VK.text('store', 310, 880, { size: 36, weight: 700, fam: HEAD, color: T.good });
+      VK.text('scammer', 770, 880, { size: 36, weight: 700, fam: HEAD, color: T.bad });
+      VK.text('=', 540, 670, { size: 90, weight: 700, fam: HEAD, color: T.sub });
+    });
+    VK.rise(seg(lt, tPhone - 0.2, tPhone + 0.3), () => {
+      VK.card(CX, 1030, CW, 240, 40);
+      VK.ldisc('scan-line', 200, 1150, 58, T.accent2);
+      VK.text('Both are real payment codes', 290, 1124, { size: 42, weight: 700, fam: HEAD, align: 'left', maxW: 640 });
+      VK.text('the camera just reads them', 290, 1180, { size: 32, weight: 500, fam: BODY, color: T.sub, align: 'left' });
+    }, 90);
+  }
+
+  function sceneMoney({ lt, t }) {
+    VK.headline('Your money goes to them', '', lt);
+    const tScam = W('money', 'scammer'), tStore = W('money', 'store');
+    VK.rise(seg(lt, 0.05, 0.5), () => {
+      const c = ctx();
+      VK.card(CX, 430, CW, 760, 44);
+      VK.ldisc('smartphone', 540, 560, 80, T.accent2);
+      VK.text('₱120', 540, 690, { size: 54, weight: 700, fam: HEAD });
+      // arrow to scammer (left) and dashed blocked arrow to store (right)
+      const k = easeInOut(seg(lt, 0.3, tScam + 0.2));
+      c.save(); c.strokeStyle = T.bad; c.lineWidth = 8; c.lineCap = 'round';
+      c.beginPath(); c.moveTo(500, 740); c.lineTo(500 - 230 * k, 740 + 200 * k); c.stroke(); c.restore();
+      const bx = 500 - 230 * k, by = 740 + 200 * k; if (k > 0.05) VK.pop(1, bx, by, () => VK.lucide('banknote', 0, 0, 48, T.bad));
+      c.save(); c.strokeStyle = 'rgba(154,158,168,0.5)'; c.lineWidth = 6; c.setLineDash([12, 12]);
+      c.beginPath(); c.moveTo(580, 740); c.lineTo(810, 940); c.stroke(); c.restore();
+      VK.pop(spring(seg(lt, tScam - 0.1, tScam + 0.3)), 270, 1040, () => { VK.ldisc('user-x', 0, 0, 70, T.bad); VK.text('scammer', 0, 110, { size: 34, weight: 700, fam: HEAD, color: T.bad }); });
+      VK.pop(spring(seg(lt, tStore - 0.1, tStore + 0.3)), 810, 1040, () => { VK.ldisc('store', 0, 0, 70, T.sub); VK.text('store: ₱0', 0, 110, { size: 34, weight: 700, fam: HEAD, color: T.sub }); VK.lucide('x', 50, -50, 46, T.bad, { sw: 3 }); });
+    });
+  }
+
+  function sceneReal({ lt }) {
+    VK.headline('Police warned about this', 'PNP Anti-Cybercrime Group, July 2026', lt);
+    const tFake = W('real', 'fake');
+    VK.rise(seg(lt, 0.05, 0.5), () => {
+      VK.card(CX, 430, CW, 560, 44);
+      VK.ldisc('siren', 180, 530, 48, T.bad);
+      VK.text('"Quishing" warning', 260, 530, { size: 46, weight: 700, fam: HEAD, align: 'left' });
+      VK.alpha(seg(lt, tFake - 0.1, tFake + 0.3), () => {
+        VK.text('Fake QR codes are', 140, 680, { size: 56, weight: 700, fam: HEAD, align: 'left' });
+        VK.text('replacing real', 140, 750, { size: 56, weight: 700, fam: HEAD, align: 'left' });
+        VK.text('payment codes.', 140, 820, { size: 56, weight: 700, fam: HEAD, color: T.accent, align: 'left' });
+      });
+      VK.text('Source: PNP-ACG, via Daily Tribune, Jul 22, 2026', 540, 950, { size: 22, weight: 500, fam: BODY, color: T.sub });
+    });
+  }
+
+  // the payment confirmation screen
+  function payScreen(name, sub, ok, k) {
+    VK.rrect(16, 86, SK.PW - 32, 110, 0, '#0B5ED7');
+    VK.text('Pay QR', SK.PW / 2, 142, { size: 34, weight: 700, fam: HEAD, color: '#FFFFFF' });
+    VK.text('Pay to', 60, 260, { size: 28, weight: 600, fam: BODY, color: SK.GREY, align: 'left' });
+    VK.rrect(50, 290, 480, 150, 22, ok === null ? '#FFFFFF' : ok ? 'rgba(30,142,78,0.10)' : 'rgba(229,57,53,0.10)', ok === null ? '#E1E3E8' : ok ? '#1E8E4E' : '#E53935', ok === null ? 2 : 4);
+    VK.text(name, 80, 350, { size: 40, weight: 700, fam: HEAD, color: SK.INK, align: 'left', maxW: 420 });
+    VK.text(sub, 80, 400, { size: 24, weight: 500, fam: BODY, color: SK.GREY, align: 'left' });
+    if (ok !== null) VK.lucide(ok ? 'circle-check' : 'circle-x', 482, 365, 56, ok ? '#1E8E4E' : '#E53935', { sw: 2.4 });
+    VK.text('Amount', 60, 500, { size: 28, weight: 600, fam: BODY, color: SK.GREY, align: 'left' });
+    VK.text('₱120.00', 60, 560, { size: 64, weight: 700, fam: HEAD, color: SK.INK, align: 'left' });
+    VK.rrect(50, 900, 480, 90, 22, '#0B5ED7'); VK.text('Pay', SK.PW / 2, 946, { size: 36, weight: 700, fam: HEAD, color: '#FFFFFF' });
+  }
+  function sceneCheck({ lt }) {
+    VK.headline('Read the name first', 'before you tap Pay', lt);
+    const tName = W('check', 'name'), tMatch = W('check', 'match');
+    VK.rise(seg(lt, 0.05, 0.5), () => SK.phone(250, 430, 0.86, () => payScreen(STORE, 'Merchant · verified', lt >= tMatch ? true : null, 1), { time: '12:05' }));
+    VK.alpha(seg(lt, tName, tName + 0.3), () => {
+      const c = ctx(); c.lineWidth = 6; c.strokeStyle = T.accent; c.beginPath(); c.roundRect(286, 672, 427, 143, 26); c.stroke();
+    });
+  }
+  function sceneStop({ lt }) {
+    VK.headline('A stranger? Stop.', 'ask the cashier', lt);
+    const tRand = W('stop', 'random'), tAsk = W('stop', 'ask');
+    VK.rise(seg(lt, 0.05, 0.4), () => SK.phone(250, 430, 0.86, () => payScreen(lt >= tRand ? 'XJ82q' : 'R**** M******', lt >= tRand ? 'Personal account' : 'Personal account', false, 1), { time: '12:05' }));
+    SK.stamp('STOP', 540, 1060, T.bad, seg(lt, tAsk - 0.4, tAsk), -0.1, 90);
+  }
+
+  function sceneAsk({ lt }) {
+    VK.pop(spring(seg(lt, 0, 0.45)), 540, 640, () => VK.ldisc('qr-code', 0, 0, 120, T.accent));
+    VK.wordsIn('Where do you scan', 540, 920, 88, lt, 0.1, { align: 'center' });
+    VK.wordsIn('QR codes most?', 540, 1030, 88, lt, W('ask', 'QR') - 0.1, { align: 'center', color: T.accent });
+  }
+
+  const S = (layout, draw) => ({ layout, draw });
+  VK.start({
+    cues: CUES, theme: 'v2', noCaptions: ['hook', 'ask', 'outro'], lead: 0.3,
+    scenes: { hook: S('hook', sceneHook), same: S('same', sceneSame), money: S('money', sceneMoney), real: S('real', sceneReal),
+      check: S('pay', sceneCheck), stop: S('pay', sceneStop), ask: S('ask', sceneAsk), outro: S('outro', VK.sceneOutro) },
+    sfx: {
+      transitions: 'swish',
+      events: [
+        { cue: 'hook', at: 0.05, kind: 'pop', gain: 0.6 },
+        { cue: 'hook', word: 'stuck', shift: -0.1, kind: 'whoosh', gain: 0.7 }, { cue: 'hook', word: 'stuck', shift: 0.4, kind: 'thump', gain: 0.6 },
+        { cue: 'money', word: 'scammer', kind: 'pop' }, { cue: 'money', word: 'store', kind: 'glitch', gain: 0.7 },
+        { cue: 'real', word: 'fake', kind: 'pop' },
+        { cue: 'check', word: 'match', kind: 'ding', gain: 0.7 },
+        { cue: 'stop', word: 'random', kind: 'glitch', gain: 0.7 }, { cue: 'stop', word: 'ask', shift: -0.4, kind: 'thump' },
+        { cue: 'outro', at: 0.05, kind: 'pop', gain: 0.7 },
+      ],
+    },
+  });
+  window.SIM.cover = VK.cueStart('same') - 0.1;
+}
+if (new URLSearchParams(location.search).get('video') === '1') initVideo();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,237 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Full bars, nothing loads · IT in 60 Seconds</title>
+<meta name="description" content="Signal bars show how strong your connection to the tower is, not how fast it is. Everyone nearby shares the tower. Move the slider and watch each phone's share shrink.">
+<style>
+  :root { --bg: #0F1013; --card: #181A20; --line: rgba(255,255,255,0.08); --track: #2A2D35; --ink: #F4F2EE; --sub: #9A9EA8; --accent: #FFC24A; --good: #5BD58A; --bad: #FF6B6B; --radius: 18px; }
+  * { box-sizing: border-box; }
+  html { color-scheme: dark; background: var(--bg); }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 17px/1.55 "Segoe UI Variable Text", "Segoe UI", Inter, Roboto, system-ui, sans-serif; }
+  main { max-width: 760px; margin: 0 auto; padding: 32px 16px 48px; }
+  .brand { margin: 0 0 8px; color: var(--accent); font: 600 14px Bahnschrift, "Segoe UI", sans-serif; letter-spacing: .06em; }
+  h1, h2 { font-family: Bahnschrift, "Segoe UI", sans-serif; font-weight: 700; }
+  h1 { margin: 0 0 8px; font-size: clamp(28px, 6vw, 40px); line-height: 1.15; }
+  h2 { margin: 0 0 8px; font-size: 20px; }
+  .lead { margin: 0 0 24px; color: var(--sub); }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 20px; margin: 0 0 16px; }
+  label { display: block; font-weight: 700; margin: 0 0 6px; }
+  input[type=range] { width: 100%; accent-color: var(--accent); }
+  .row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 14px; }
+  .box { background: #121318; border: 1px solid var(--line); border-radius: 12px; padding: 14px; }
+  .box span { display: block; color: var(--sub); font-size: 14px; }
+  .box b { font: 700 26px Bahnschrift, sans-serif; }
+  .bar { height: 12px; border-radius: 6px; background: var(--track); overflow: hidden; margin-top: 8px; }
+  .bar i { display: block; height: 100%; background: var(--good); transition: width .2s; }
+  ul { margin: 0; padding-left: 20px; } li { margin: 6px 0; }
+  footer { color: var(--sub); font-size: 13px; }
+  a { color: var(--accent); }
+  #stage { display: none; }
+  body.video { background: #000; display: grid; place-items: center; min-height: 100vh; overflow: hidden; }
+  body.video main { display: none; }
+  body.video #stage { display: block; width: min(100vw, calc(100vh * 9 / 16)); height: auto; aspect-ratio: 9 / 16; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <p class="brand">IT in 60 Seconds</p>
+    <h1>Full bars, but nothing loads?</h1>
+    <p class="lead">Signal bars show how strong your link to the nearest tower is. They don't show how busy that tower is. When many phones nearby use data at once, each one gets a smaller share.</p>
+  </header>
+  <section class="card">
+    <label for="n">Phones using the same tower: <span id="nv">1</span></label>
+    <input id="n" type="range" min="1" max="200" value="1">
+    <div class="row">
+      <div class="box"><span>Your signal bars</span><b>Full (4 of 4)</b></div>
+      <div class="box"><span>Your share of the tower</span><b id="share">100%</b><div class="bar"><i id="bar" style="width:100%"></i></div></div>
+    </div>
+    <p id="msg" aria-live="polite"></p>
+  </section>
+  <section class="card">
+    <h2>What helps</h2>
+    <ul>
+      <li>Use Wi-Fi if there is one you trust.</li>
+      <li>Try again later: speeds are often slowest at peak hours and in crowds.</li>
+      <li>It's usually not your phone: full bars with slow data points to a busy network.</li>
+    </ul>
+  </section>
+  <footer>
+    <p>Simple model: real towers also manage traffic in smarter ways. Sources: T-Mobile on what bars mean; Tutela study of speed tests with full bars.</p>
+    <p><a href="?video=1">Watch the video version</a></p>
+  </footer>
+</main>
+
+<canvas id="stage" width="1080" height="1920" aria-label="Signal bars vs speed animation"></canvas>
+<script src="../shared/video-kit.js"></script>
+<script>
+(() => {
+'use strict';
+const $ = s => document.querySelector(s);
+function initInteractive() {
+  const up = () => {
+    const n = Number($('#n').value), share = 100 / n;
+    $('#nv').textContent = n; $('#share').textContent = share >= 1 ? `${Math.round(share)}%` : `${share.toFixed(1)}%`;
+    $('#bar').style.width = `${Math.max(0.5, share)}%`;
+    $('#bar').style.background = share > 30 ? 'var(--good)' : share > 5 ? 'var(--accent)' : 'var(--bad)';
+    $('#msg').textContent = n === 1 ? 'Only you: the whole tower is yours.' : n < 20 ? 'A few people: still fine.' : 'A crowd: same full bars, but a tiny share each. Pages load slowly.';
+  };
+  $('#n').addEventListener('input', up); up();
+}
+
+function initVideo() {
+  const VK = window.VideoKit;
+  const { seg, easeOut, easeInOut, spring, clamp } = VK;
+  const T = VK.T, BODY = VK.BODY;
+  const ctx = () => VK.ctx;
+
+  const CUES = [
+    { id: 'hook', d: 4.0, say: "Full bars, but nothing loads? Your phone isn't broken.", cap: "Full bars, but nothing loads? Your phone isn't broken." },
+    { id: 'bars', d: 4.6, say: 'Those bars only show how strong the signal is, between your phone and the tower.',
+      cap: 'Those bars only show how strong the signal is, between your phone and the tower.' },
+    { id: 'share', d: 6.0, say: 'But everyone nearby shares that same tower. At a mall, a concert, or rush hour, lots of phones want data at the same time.',
+      cap: 'But everyone nearby shares that same tower. At a mall, a concert, or rush hour, lots of phones want data at the same time.' },
+    { id: 'slice', d: 4.2, say: 'The tower splits its speed between them, so each phone gets a smaller slice.',
+      cap: 'The tower splits its speed between them, so each phone gets a smaller slice.' },
+    { id: 'tip', d: 5.8, say: 'Full bars but slow usually means a crowded tower. Use Wi-Fi if you can, or try again when the crowd thins out.',
+      cap: 'Full bars but slow usually means a crowded tower. Use Wi-Fi if you can, or try again when the crowd thins out.' },
+    { id: 'lesson', d: 3.0, say: 'Bars show signal, not speed.', cap: 'Bars show signal, not speed.' },
+    { id: 'outro', d: 2.6, say: 'Follow for more IT in sixty seconds.', cap: 'Follow for more IT in 60 Seconds.' },
+  ];
+  const CX = 90, CW = 900;
+
+  function bars(x, y, h, col, n = 4, k = 1) {      // signal bars, bottom-left at (x, y)
+    const w = h * 0.22, gap = h * 0.1;
+    for (let i = 0; i < 4; i++) {
+      const bh = h * (0.35 + 0.65 * i / 3) * clamp(k * 4 - i, 0, 1);
+      VK.rrect(x + i * (w + gap), y - h * (0.35 + 0.65 * i / 3), w, h * (0.35 + 0.65 * i / 3), w * 0.3, 'rgba(255,255,255,0.10)');
+      if (i < n && bh > 0) VK.rrect(x + i * (w + gap), y - bh, w, bh, w * 0.3, col);
+    }
+  }
+  function spinner(x, y, r, lt, col) {
+    const c = ctx(), a = lt * 6;
+    c.save(); c.lineWidth = r * 0.25; c.lineCap = 'round'; c.strokeStyle = col;
+    c.beginPath(); c.arc(x, y, r, a, a + Math.PI * 1.3); c.stroke(); c.restore();
+  }
+  function waves(x0, y0, x1, y1, lt, col, k = 1) {   // radio waves travelling from tower to phone
+    const c = ctx(), ang = Math.atan2(y1 - y0, x1 - x0), dist = Math.hypot(x1 - x0, y1 - y0);
+    for (let i = 0; i < 5; i++) {
+      const ph = ((lt * 0.8 + i / 5) % 1), r = ph * dist;
+      c.save(); c.globalAlpha *= k * (1 - ph) * 0.9; c.strokeStyle = col; c.lineWidth = 7; c.lineCap = 'round';
+      c.beginPath(); c.arc(x0, y0, Math.max(1, r), ang - 0.25, ang + 0.25); c.stroke(); c.restore();
+    }
+  }
+
+  // ---------- hook: phone with full bars, page still loading ----------
+  function sceneHook({ p, lt, cd }) {
+    VK.wordsIn('Full bars.', 90, 300, 100, lt, 0.05);
+    VK.wordsIn('Nothing loads?', 90, 418, 100, lt, 0.35 * cd, { color: T.accent });
+    const k = spring(seg(lt, 0.1, 0.7)), c = ctx();
+    c.save(); c.translate(540, 950 + (1 - k) * 300); c.globalAlpha *= Math.min(1, k * 2);
+    VK.card(-220, -420, 440, 840, 64);
+    VK.rrect(-200, -400, 400, 800, 48, '#121318');
+    VK.text('9:41', -150, -350, { size: 30, weight: 600, align: 'left' });
+    bars(70, -334, 34, T.good, 4, seg(lt, 0.3, 0.9));
+    VK.text('4G', 160, -350, { size: 26, weight: 700, color: T.ink });
+    // address bar + skeleton page
+    VK.rrect(-170, -290, 340, 56, 28, '#22252D');
+    VK.text('news site', -130, -262, { size: 26, weight: 500, fam: BODY, color: T.sub, align: 'left' });
+    for (let i = 0; i < 5; i++) VK.rrect(-170, -190 + i * 70, 340 - (i % 2) * 90, 40, 12, 'rgba(255,255,255,0.05)');
+    spinner(0, 220, 46, lt, T.accent);
+    VK.text('Loading…', 0, 310, { size: 32, weight: 600, color: T.sub });
+    c.restore();
+  }
+
+  // ---------- bars = link strength ----------
+  function sceneBars({ p, lt }) {
+    VK.headline('Bars = signal strength', 'between your phone and the tower', lt);
+    VK.rise(seg(lt, 0.1, 0.6), () => {
+      VK.card(CX, 430, CW, 820, 48);
+      VK.disc('tower', 760, 650, 100, T.accent2);
+      VK.text('tower', 760, 790, { size: 34, weight: 600, color: T.sub });
+      VK.rrect(220, 860, 200, 330, 36, '#121318', T.border, 3);
+      bars(270, 960, 70, T.good, 4, seg(p, 0.2, 0.5));
+      VK.text('you', 320, 1130, { size: 34, weight: 600, color: T.sub });
+      waves(760, 650, 320, 1000, p * 4, T.good, seg(p, 0.15, 0.3));
+      VK.pop(spring(seg(p, 0.55, 0.68)), 700, 1060, () => VK.pill('strong signal', 0, 0, T.good, 'rgba(15,16,19,0.95)', 32));
+    });
+  }
+
+  // ---------- everyone shares the tower ----------
+  const PH = [];   // fixed positions for the crowd of phones
+  for (let i = 0, s = 68; i < 40; i++) { s = (Math.imul(s, 1103515245) + 12345) >>> 0; const a = (s >>> 8) / 16777216; s = (Math.imul(s, 1103515245) + 12345) >>> 0; const r = (s >>> 8) / 16777216;
+    PH.push([540 + Math.cos(a * Math.PI * 2) * (170 + r * 230), 880 + Math.sin(a * Math.PI * 2) * (100 + r * 150)]); }
+  function crowd(nVis, lt, showLines) {
+    const c = ctx();
+    if (showLines) PH.slice(0, nVis).forEach(([x, y]) => { c.save(); c.strokeStyle = 'rgba(127,167,255,0.18)'; c.lineWidth = 2; c.beginPath(); c.moveTo(540, 600); c.lineTo(x, y); c.stroke(); c.restore(); });
+    PH.slice(0, nVis).forEach(([x, y], i) => VK.icon('phone', x, y, 46, i === 0 ? T.accent : T.sub));
+  }
+  function sceneShare({ p, lt }) {
+    VK.headline('Everyone shares the tower', 'at a mall, a concert, or rush hour', lt);
+    VK.rise(seg(lt, 0.1, 0.6), () => {
+      VK.card(CX, 430, CW, 820, 48);
+      VK.disc('tower', 540, 600, 80, T.accent2);
+      const n = 1 + Math.floor(39 * easeOut(seg(p, 0.25, 0.85)));
+      crowd(n, lt, true);
+      VK.text(n === 1 ? 'just you' : `${n} phones`, 540, 1205, { size: 40, weight: 700, color: n > 20 ? T.bad : T.ink });
+    });
+  }
+  function sceneSlice({ p, lt }) {
+    VK.headline('Each phone gets a slice', 'more phones, smaller slices', lt);
+    VK.card(CX, 430, CW, 820, 48);
+    VK.text("The tower's speed", 140, 510, { size: 36, weight: 600, color: T.sub, align: 'left' });
+    const steps = [1, 2, 4, 10, 40], si = Math.min(steps.length - 1, Math.floor(seg(p, 0.05, 0.85) * steps.length)), n = steps[si];
+    const x0 = 140, w = 800, y = 560, h = 110, c = ctx();
+    for (let i = 0; i < n; i++) {
+      const sw = w / n;
+      VK.rrect(x0 + i * sw + 1.5, y, Math.max(1, sw - 3), h, Math.min(16, sw / 3), i === 0 ? T.accent : 'rgba(127,167,255,0.35)');
+    }
+    VK.text(n === 1 ? 'all yours' : `shared by ${n} phones`, 540, 720, { size: 40, weight: 700, color: n >= 10 ? T.bad : T.ink });
+    // your share meter
+    VK.text('Your share', 140, 840, { size: 36, weight: 600, color: T.sub, align: 'left' });
+    VK.rrect(140, 880, 800, 40, 20, T.track);
+    const share = 1 / n;
+    VK.rrect(140, 880, Math.max(40, 800 * share), 40, 20, share > 0.3 ? T.good : share > 0.08 ? T.accent : T.bad);
+    VK.text(`${Math.round(share * 100)}%`, 940, 960, { size: 44, weight: 700, align: 'right' });
+    // bars stay full
+    VK.text('Your bars', 140, 1080, { size: 36, weight: 600, color: T.sub, align: 'left' });
+    bars(360, 1110, 60, T.good, 4, 1);
+    VK.text('still full', 540, 1090, { size: 38, weight: 700, color: T.good, align: 'left' });
+  }
+
+  // ---------- tip ----------
+  function sceneTip({ p, lt }) {
+    VK.headline('Strong signal, slow internet?', 'usually a crowded tower', lt);
+    const rows = [
+      { y: 440, t0: 0.32, icon: 'wifi', col: T.good, title: 'Use Wi-Fi if you can', sub: 'one you trust, at home or work' },
+      { y: 800, t0: 0.6, icon: 'clock', col: T.accent, title: 'Try again later', sub: 'when the crowd thins out' },
+    ];
+    rows.forEach(r => VK.rise(seg(p, r.t0, r.t0 + 0.14), () => {
+      VK.card(CX, r.y, CW, 320, 44);
+      VK.disc(r.icon, 210, r.y + 160, 64, r.col);
+      VK.text(r.title, 310, r.y + 130, { size: 54, weight: 700, align: 'left', maxW: 640 });
+      VK.text(r.sub, 310, r.y + 200, { size: 38, weight: 500, fam: BODY, color: r.col, align: 'left', maxW: 640 });
+    }));
+  }
+
+  function sceneLesson({ p, lt }) {
+    VK.pop(spring(seg(lt, 0, 0.5)), 540, 650, () => bars(-120, 120, 240, T.good, 4, 1));
+    VK.wordsIn('Bars show signal,', 540, 1000, 92, lt, 0.2, { align: 'center' });
+    VK.wordsIn('not speed.', 540, 1110, 92, lt, 0.5, { align: 'center', color: T.accent });
+  }
+
+  const S = (layout, draw) => ({ layout, draw });
+  VK.start({
+    cues: CUES, theme: 'v2', noCaptions: ['hook', 'outro'],
+    scenes: { hook: S('hook', sceneHook), bars: S('bars', sceneBars), share: S('share', sceneShare), slice: S('slice', sceneSlice),
+      tip: S('tip', sceneTip), lesson: S('lesson', sceneLesson), outro: S('outro', VK.sceneOutro) },
+  });
+  window.SIM.cover = VK.cueStart('bars') - 0.1;
+}
+if (new URLSearchParams(location.search).get('video') === '1') initVideo(); else initInteractive();
+})();
+</script>
+</body>
+</html>

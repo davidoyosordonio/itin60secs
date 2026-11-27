@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Online task job scam · IT in 60 Seconds</title>
+<meta name="description" content="An easy online job: do simple tasks, earn hundreds of pesos each. First a small deposit, then bigger and bigger recharges. How the tasking and recharging scam works.">
+<style>
+  :root { --bg: #0F1013; --card: #181A20; --line: rgba(255,255,255,0.08); --ink: #F4F2EE; --sub: #9A9EA8; --accent: #FFC24A; --radius: 18px; }
+  * { box-sizing: border-box; } html { color-scheme: dark; background: var(--bg); }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 17px/1.55 "Segoe UI Variable Text", "Segoe UI", Inter, Roboto, system-ui, sans-serif; }
+  main { max-width: 760px; margin: 0 auto; padding: 32px 16px 48px; }
+  .brand { margin: 0 0 8px; color: var(--accent); font: 600 14px Bahnschrift, "Segoe UI", sans-serif; letter-spacing: .06em; }
+  h1, h2 { font-family: Bahnschrift, "Segoe UI", sans-serif; font-weight: 700; }
+  h1 { margin: 0 0 8px; font-size: clamp(28px, 6vw, 40px); line-height: 1.15; } h2 { margin: 0 0 8px; font-size: 20px; }
+  .lead { margin: 0 0 24px; color: var(--sub); }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 20px; margin: 0 0 16px; }
+  ol { margin: 0; padding-left: 20px; } li { margin: 6px 0; } footer { color: var(--sub); font-size: 13px; } a { color: var(--accent); }
+  #stage { display: none; }
+  body.video { background: #000; display: grid; place-items: center; min-height: 100vh; overflow: hidden; }
+  body.video main { display: none; }
+  body.video #stage { display: block; width: min(100vw, calc(100vh * 9 / 16)); height: auto; aspect-ratio: 9 / 16; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <p class="brand">IT in 60 Seconds</p>
+    <h1>"Easy online job, earn per task": the tasking and recharging scam</h1>
+    <p class="lead">The SEC warns about job offers where you must deposit money, or "recharge", to do online tasks for promised earnings. It starts small and keeps growing.</p>
+  </header>
+  <section class="card">
+    <h2>Remember</h2>
+    <ol>
+      <li>A real job pays you. It never asks you to pay first.</li>
+      <li>"Recharge to unlock your earnings" means stop.</li>
+      <li>Check the SEC advisories, and report to the CICC (hotline 1326).</li>
+    </ol>
+  </section>
+  <footer>
+    <p>Sources: SEC advisories on "tasking and recharging" job offer scams (deposits from ₱119, tasks such as "grabbing orders", promised ₱320 to ₱650; "The cycle continues until the deposited amount balloons"), via Manila Bulletin (Jul 2025) and Inquirer (Apr 2026); Scam Watch Pilipinas on task scams in messaging apps. Amounts after ₱119 in the video are examples.</p>
+    <p><a href="?video=1">Watch the video version</a></p>
+  </footer>
+</main>
+
+<canvas id="stage" width="1080" height="1920" aria-label="Task scam animation"></canvas>
+<script src="../shared/lucide-icons.js"></script>
+<script src="../shared/video-kit.js"></script>
+<script src="../shared/scam-kit.js"></script>
+<script>
+(() => {
+'use strict';
+function initVideo() {
+  const VK = window.VideoKit, SK = window.ScamKit;
+  const { seg, easeOut, easeInOut, spring } = VK;
+  const T = VK.T, BODY = VK.BODY, HEAD = VK.HEAD;
+  const ctx = () => VK.ctx;
+  const W = (id, word, from) => VK.wordTime(id, word, from);
+  const CX = 90, CW = 900;
+
+  const CUES = [
+    { id: 'hook', d: 6.0, say: 'A message offers an easy online job: do simple tasks, like grabbing orders, and earn up to six hundred fifty pesos each.',
+      cap: 'A message offers an easy online job: do simple tasks, like grabbing orders, and earn up to ₱650 each.' },
+    { id: 'deposit', d: 5.0, say: 'But first, you deposit money to start. The SEC says it can begin at just one hundred nineteen pesos.',
+      cap: 'But first, you deposit money to start. The SEC says it can begin at just ₱119.' },
+    { id: 'recharge', d: 6.6, say: "Then every level asks you to recharge more, to unlock your earnings. The SEC says the cycle goes on until your deposit balloons.",
+      cap: 'Then every level asks you to recharge more, to unlock your earnings. The SEC says the cycle goes on until your deposit balloons.' },
+    { id: 'who', d: 4.2, say: 'They often pretend to work for a well-known shopping site.',
+      cap: 'They often pretend to work for a well-known shopping site.' },
+    { id: 'rule', d: 4.4, say: 'Remember: a real job pays you. It never asks you to pay first.',
+      cap: 'Remember: a real job pays you. It never asks you to pay first.' },
+    { id: 'ask', d: 3.8, say: 'Got one of these job messages? How did you reply?', cap: 'Got one of these job messages? How did you reply?' },
+    { id: 'outro', d: 2.6, say: 'Follow for more IT in sixty seconds.', cap: 'Follow for more IT in 60 Seconds.' },
+  ];
+
+  function offerChat(lt, tTask, tEarn) {
+    SK.chatHeader('Lyn | Hiring Team', 'online', { dark: true, initials: 'L', avatar: '#6D4C41' });
+    let y = 250;
+    [[0.1, 'Hi po! Need extra income? Part-time online job, work from home.'],
+     [tTask - 0.3, 'Simple tasks lang: grab orders, rate products.'],
+     [tEarn - 0.3, 'Earn ₱320 to ₱650 per task. Interested po?']].forEach(([t0, m]) => {
+      const k = seg(lt, t0, t0 + 0.35); if (k <= 0) return;
+      const c = ctx(); c.save(); c.globalAlpha *= Math.min(1, k * 2); c.translate(0, (1 - spring(k)) * 40);
+      const b = SK.bubble(40, y, m, { dark: true, maxW: 380 }); c.restore(); y += b.h + 18;
+    });
+    SK.replyBox('Message', true);
+  }
+  function sceneHook({ lt }) {
+    const tTask = W('hook', 'simple'), tEarn = W('hook', 'earn');
+    VK.wordsIn('Easy online job?', 90, 300, 84, lt, 0.2);
+    VK.wordsIn('₱650 per task.', 90, 395, 74, lt, tEarn - 0.2, { color: T.accent });
+    SK.phone(250, 480, 1, () => offerChat(lt, tTask, tEarn), { hand: true, dark: true, time: '8:47' });
+  }
+
+  function walletScreen(lt, tDep, tSec) {
+    VK.rrect(16, 86, SK.PW - 32, 200, 0, '#4A148C');
+    VK.text('Task account', 60, 140, { size: 30, weight: 600, fam: BODY, color: '#E1D5F5', align: 'left' });
+    VK.text('Balance', 60, 190, { size: 24, weight: 500, fam: BODY, color: '#C9B6EC', align: 'left' });
+    VK.text('₱0.00', 60, 244, { size: 60, weight: 700, fam: HEAD, color: '#FFFFFF', align: 'left' });
+    VK.text('Start earning today!', 290, 360, { size: 32, weight: 700, fam: BODY, color: SK.INK });
+    VK.text('Deposit to activate your tasks', 290, 404, { size: 24, weight: 500, fam: BODY, color: SK.GREY });
+    VK.rrect(60, 450, 460, 150, 24, '#FFFFFF', lt >= tSec ? '#E53935' : '#E1E3E8', lt >= tSec ? 4 : 2);
+    VK.text('Starter deposit', 90, 500, { size: 26, weight: 600, fam: BODY, color: SK.GREY, align: 'left' });
+    VK.text('₱119.00', 90, 560, { size: 56, weight: 700, fam: HEAD, color: SK.INK, align: 'left' });
+    const press = seg(lt, tDep + 0.3, tDep + 0.6);
+    VK.rrect(60 + 6 * press, 900 + 4 * press, 460 - 12 * press, 90 - 8 * press, 22, '#7B1FA2'); VK.text('Deposit now', 290, 945, { size: 34, weight: 700, fam: HEAD, color: '#FFFFFF' });
+  }
+  function sceneDeposit({ lt }) {
+    VK.headline('First, you pay', 'a small "starter deposit"', lt);
+    const tDep = W('deposit', 'deposit'), tSec = W('deposit', 'SEC');
+    VK.rise(seg(lt, 0.05, 0.5), () => SK.phone(250, 430, 0.86, () => walletScreen(lt, tDep, tSec), { time: '8:52' }));
+  }
+
+  // the recharge staircase
+  function sceneRecharge({ lt }) {
+    VK.headline('Then: "recharge to unlock"', '', lt);
+    const tRe = W('recharge', 'recharge'), tUnlock = W('recharge', 'unlock'), tBall = W('recharge', 'balloons');
+    const steps = [['Level 1', 119], ['Level 2', 1500], ['Level 3', 8000], ['Level 4', 30000]];
+    VK.rise(seg(lt, 0.05, 0.5), () => {
+      const c = ctx();
+      VK.card(CX, 410, CW, 780, 44);
+      const base = 1080, maxH = 520;
+      steps.forEach(([lab, amt], i) => {
+        const k = easeOut(seg(lt, tRe - 0.3 + i * 0.45, tRe + 0.2 + i * 0.45));
+        const h = Math.max(30, maxH * Math.sqrt(amt / 30000)) * k, x = 170 + i * 200;
+        if (k <= 0) return;
+        VK.rrect(x, base - h, 140, h, 16, i === 3 ? T.bad : i === 0 ? T.accent2 : '#C77DFF');
+        VK.text('₱' + amt.toLocaleString('en-US'), x + 70, base - h - 34, { size: 36, weight: 700, fam: HEAD, color: T.ink });
+        VK.text(lab, x + 70, base + 40, { size: 28, weight: 600, fam: BODY, color: T.sub });
+      });
+      VK.alpha(seg(lt, tUnlock - 0.1, tUnlock + 0.3), () => {
+        VK.rrect(560, 470, 360, 90, 22, '#2A2D35', 'rgba(255,107,107,0.6)', 2);
+        VK.lucide('lock', 610, 515, 40, T.bad);
+        VK.text('Withdraw locked', 650, 515, { size: 32, weight: 700, fam: HEAD, color: T.bad, align: 'left' });
+      });
+      VK.text('amounts after ₱119 are examples', 540, 1160, { size: 22, weight: 500, fam: BODY, color: T.sub });
+    });
+    VK.alpha(seg(lt, tBall - 0.1, tBall + 0.3), () => VK.pill('SEC: "until the deposit balloons"', 540, 1290, T.bad, 'rgba(15,16,19,0.92)', 30));
+  }
+
+  // "we work for a big shopping site"
+  function sceneWho({ lt }) {
+    VK.headline('"We’re from a big shopping site"', 'they pretend to be employees', lt, 0.12, { size: 64 });
+    VK.rise(seg(lt, 0.05, 0.5), () => {
+      VK.card(CX, 430, CW, 400, 44);
+      VK.rrect(140, 480, 800, 160, 30, '#121318');
+      VK.rrect(170, 510, 100, 100, 50, '#6D4C41'); VK.text('L', 220, 562, { size: 50, weight: 700, fam: HEAD, color: '#FFFFFF' });
+      VK.text('Lyn, Hiring Team', 300, 540, { size: 40, weight: 700, fam: HEAD, align: 'left' });
+      VK.text('"Online Mall PH" partner', 300, 590, { size: 30, weight: 500, fam: BODY, color: T.sub, align: 'left' });
+      VK.lucide('badge-check', 860, 560, 54, T.accent2);
+      VK.alpha(seg(lt, 1.0, 1.4), () => VK.pill('fake "partner" badge', 540, 740, T.bad, 'rgba(15,16,19,0.92)', 32));
+    });
+  }
+
+  function sceneRule({ lt }) {
+    const tPays = W('rule', 'pays'), tNever = W('rule', 'never');
+    VK.pop(spring(seg(lt, 0, 0.45)), 540, 620, () => VK.ldisc('briefcase', 0, 0, 120, T.good));
+    VK.wordsIn('A real job pays you.', 540, 900, 86, lt, tPays - 0.4, { align: 'center' });
+    VK.wordsIn('It never asks you', 540, 1010, 86, lt, tNever - 0.2, { align: 'center', color: T.accent });
+    VK.wordsIn('to pay first.', 540, 1110, 86, lt, tNever + 0.1, { align: 'center', color: T.accent });
+  }
+
+  function sceneAsk({ lt }) {
+    VK.pop(spring(seg(lt, 0, 0.45)), 540, 640, () => VK.ldisc('message-circle-more', 0, 0, 120, T.accent));
+    VK.wordsIn('Got one of these', 540, 920, 88, lt, 0.1, { align: 'center' });
+    VK.wordsIn('job messages?', 540, 1030, 88, lt, W('ask', 'job') - 0.1, { align: 'center', color: T.accent });
+    VK.alpha(seg(lt, W('ask', 'How') - 0.1, W('ask', 'How') + 0.3), () => VK.text('How did you reply?', 540, 1140, { size: 52, weight: 500, fam: BODY, color: T.sub }));
+  }
+
+  const S = (layout, draw) => ({ layout, draw });
+  VK.start({
+    cues: CUES, theme: 'v2', noCaptions: ['hook', 'rule', 'ask', 'outro'], lead: 0.3,
+    scenes: { hook: S('hook', sceneHook), deposit: S('deposit', sceneDeposit), recharge: S('recharge', sceneRecharge), who: S('who', sceneWho),
+      rule: S('rule', sceneRule), ask: S('ask', sceneAsk), outro: S('outro', VK.sceneOutro) },
+    sfx: {
+      transitions: 'swish',
+      events: [
+        { cue: 'hook', at: 0.1, kind: 'pop', gain: 0.7 }, { cue: 'hook', word: 'simple', shift: -0.3, kind: 'pop', gain: 0.7 }, { cue: 'hook', word: 'earn', shift: -0.3, kind: 'ding', gain: 0.7 },
+        { cue: 'deposit', word: 'deposit', shift: 0.3, kind: 'tick' }, { cue: 'deposit', word: 'SEC', kind: 'pop' },
+        { cue: 'recharge', word: 'recharge', shift: -0.3, kind: 'pop' }, { cue: 'recharge', word: 'recharge', shift: 0.15, kind: 'pop' },
+        { cue: 'recharge', word: 'recharge', shift: 0.6, kind: 'pop' }, { cue: 'recharge', word: 'recharge', shift: 1.05, kind: 'pop' },
+        { cue: 'recharge', word: 'unlock', kind: 'thump', gain: 0.7 },
+        { cue: 'rule', word: 'never', kind: 'thump', gain: 0.6 },
+        { cue: 'outro', at: 0.05, kind: 'pop', gain: 0.7 },
+      ],
+    },
+  });
+  window.SIM.cover = VK.cueStart('deposit') - 0.1;
+}
+if (new URLSearchParams(location.search).get('video') === '1') initVideo();
+})();
+</script>
+</body>
+</html>
